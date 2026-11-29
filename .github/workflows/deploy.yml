@@ -39,3 +39,10 @@ jobs:
             **/.next/**
             **/.DS_Store
             **/npm-debug.log
+            **/.git*/**
+            **/config.php
+            **/*.sql
+            **/*.zip
+            **/.vscode/**
+            **/uploads/**
+            
