@@ -1,0 +1,105 @@
+/*
+ * Admin Panel — Desktop Scale-Up
+ * ------------------------------------------------------------
+ * Goal: make the admin panel feel more comfortable on large monitors
+ * WITHOUT redesigning it, changing layout/structure, colors, or
+ * typography style, and WITHOUT using zoom or transform: scale().
+ *
+ * Why root font-size:
+ * The admin panel is built entirely with Tailwind's default rem-based
+ * utility classes (padding, margin, gap, w-*, h-*, text-*, rounded-*,
+ * shadows, icon sizes, etc). rem units are relative to the root <html>
+ * font-size, so increasing that root size inside a desktop-only media
+ * query scales virtually every UI element proportionally at once —
+ * text, buttons, inputs, cards, icons, nav, headers, modals, spacing —
+ * with zero markup or component changes, and no risk of blur/pixelation
+ * the way transform: scale() can cause.
+ *
+ * Why the container also widens:
+ * Every admin page wraps its content in Tailwind's `max-w-md` (28rem),
+ * a mobile-first cap that was previously applied unchanged at every
+ * screen size. On desktop we widen that cap in step with the root
+ * font-size increase, so the larger UI has proportionally more room
+ * instead of just becoming a bigger version of a narrow phone column.
+ * All internal flex/grid layout, alignment, and spacing rules inside
+ * that container are untouched -- only the container's own ceiling
+ * width changes, so nothing shifts position relative to its siblings.
+ *
+ * Scope:
+ * Everything below is gated behind min-width desktop breakpoints.
+ * Mobile and tablet (< 1024px) receive no rule from this file at all
+ * and render exactly as before.
+ */
+
+/* ============================================================
+   Tier 1 -- small laptops / small desktop windows (1024-1279px)
+   ============================================================ */
+@media (min-width: 1024px) {
+  html {
+    font-size: 17px; /* base 16px -> 17px, ~+6% */
+  }
+
+  html body .max-w-md {
+    max-width: 40rem;
+  }
+}
+
+/* ============================================================
+   Tier 2 -- standard desktop monitors (1280-1535px)
+   ============================================================ */
+@media (min-width: 1280px) {
+  html {
+    font-size: 18.5px; /* ~+15.6% over base */
+  }
+
+  html body .max-w-md {
+    max-width: 46rem;
+  }
+}
+
+/* ============================================================
+   Tier 3 -- large / wide monitors (1536px and up)
+   ============================================================ */
+@media (min-width: 1536px) {
+  html {
+    font-size: 20px; /* +25% over base */
+  }
+
+  html body .max-w-md {
+    max-width: 52rem;
+  }
+}
+
+/* ============================================================
+   Desktop-only fine-tuning
+   ============================================================ */
+@media (min-width: 1024px) {
+
+  /* A handful of very small labels/badges use Tailwind arbitrary
+     values in raw px (text-[9px], text-[10px], text-[11px]). Raw px
+     values don't grow with the root font-size the way the rem-based
+     scale does, so without this they'd look disproportionately tiny
+     next to everything else once scaled. Bump them up slightly so
+     they stay legible and in proportion -- same elements, same
+     positions, just readable at the new comfortable scale. */
+  html body .text-\[9px\]  { font-size: 10px; }
+  html body .text-\[10px\] { font-size: 11.5px; }
+  html body .text-\[11px\] { font-size: 12.5px; }
+
+  /* Tables can be wider than their content area on data-heavy admin
+     pages (students, tuitions, accounting, etc). Give them a safety
+     horizontal scrollbar at the larger desktop scale so a wide table
+     never forces the whole page to overflow or overlap other UI. This
+     does not touch table markup, only guards against overflow. */
+  html body .max-w-md table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  html body .max-w-md table thead,
+  html body .max-w-md table tbody,
+  html body .max-w-md table tr {
+    display: table;
+    width: 100%;
+  }
+}

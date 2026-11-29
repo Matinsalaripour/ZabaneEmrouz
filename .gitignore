@@ -1,0 +1,7 @@
+config.php
+.env
+*.sql
+*.zip
+.vscode/
+# اگه کاربرا فایل آپلود می‌کنن:
+uploads/

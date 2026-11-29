@@ -1,0 +1,179 @@
+[30-Sep-2026 17:04:35 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:06 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:09 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:11 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:14 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:21 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:05:25 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[30-Sep-2026 17:06:14 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[10-Oct-2026 19:59:01 Asia/Tehran] PHP Warning:  Undefined array key "term_id" in /home/alucvpxt/public_html/teacher/scores.php on line 30
+[12-Oct-2026 21:14:27 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/evaluation.php:70
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/evaluation.php(70): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/evaluation.php on line 70
+[12-Oct-2026 21:14:31 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/evaluation.php:70
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/evaluation.php(70): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/evaluation.php on line 70
+[24-Oct-2026 22:37:53 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[24-Oct-2026 22:38:02 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[24-Oct-2026 22:38:06 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[24-Oct-2026 22:38:11 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:35
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(35): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 35
+[26-Oct-2026 23:14:35 Asia/Tehran] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000]: General error: 3988 Conversion from collation utf8mb4_general_ci into utf8mb3_general_ci impossible for parameter in /home/alucvpxt/public_html/teacher/messages.php:40
+Stack trace:
+#0 /home/alucvpxt/public_html/teacher/messages.php(40): PDOStatement->execute(Array)
+#1 {main}
+  thrown in /home/alucvpxt/public_html/teacher/messages.php on line 40
+[17-Nov-2026 17:19:14 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 17:19:48 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 17:37:09 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 17:57:53 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 17:57:55 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 18:56:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 19:23:12 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 19:23:31 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 19:24:28 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 19:55:34 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 19:55:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 20:20:19 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 20:32:07 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 20:33:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 20:38:41 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 22:32:28 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 22:50:57 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[17-Nov-2026 23:15:02 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 14:42:12 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 14:45:29 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 15:10:10 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 16:19:32 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 16:19:33 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 16:19:35 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 18:02:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 18:39:49 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 19:31:27 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 19:43:25 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 20:21:25 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 20:21:41 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 21:38:40 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 22:27:23 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[18-Nov-2026 22:27:41 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 07:49:03 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 08:17:49 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 09:26:32 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 09:27:30 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 11:10:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 11:20:04 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 12:12:17 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 13:04:26 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 13:32:23 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 13:38:04 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 15:06:52 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 16:04:35 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 16:33:33 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 16:37:32 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 18:04:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[19-Nov-2026 18:58:03 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[20-Nov-2026 03:29:01 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[20-Nov-2026 13:24:08 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[20-Nov-2026 22:29:50 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[20-Nov-2026 22:29:52 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 01:46:56 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 09:15:12 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 10:59:02 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 18:54:23 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 19:01:23 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 19:40:49 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[21-Nov-2026 20:45:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 01:37:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 01:47:03 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 01:47:09 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 13:08:52 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 13:09:59 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 19:06:38 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[22-Nov-2026 19:06:40 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 00:50:06 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 10:23:09 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 11:08:28 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 11:08:31 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 11:52:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 11:52:47 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 12:01:16 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 15:14:50 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 20:13:30 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[23-Nov-2026 21:56:50 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 00:11:48 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 00:11:51 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 11:38:40 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 14:22:04 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 18:55:27 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 22:35:05 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 22:35:43 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[24-Nov-2026 22:37:13 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 01:34:32 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 01:34:35 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 10:35:18 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 18:25:26 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 18:41:26 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 18:49:16 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 20:35:37 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 21:38:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[25-Nov-2026 23:50:15 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[26-Nov-2026 13:09:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[26-Nov-2026 15:07:03 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[26-Nov-2026 15:07:05 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[26-Nov-2026 19:39:58 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[26-Nov-2026 19:47:04 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[28-Nov-2026 16:14:36 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[28-Nov-2026 18:17:37 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[28-Nov-2026 18:55:46 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
+[28-Nov-2026 22:05:27 Asia/Tehran] PHP Warning:  Undefined array key "days" in /home/alucvpxt/public_html/includes/ranking.php on line 92
