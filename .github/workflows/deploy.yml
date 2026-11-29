@@ -33,7 +33,7 @@ jobs:
           local-dir: ./deploy/
           server-dir: /
 
-          dry-run: true
+          dry-run: false
           dangerous-clean-slate: false
 
           exclude: |
