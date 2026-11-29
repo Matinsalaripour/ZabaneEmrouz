@@ -1,2 +1,0 @@
-[14-Sep-2026 09:18:04 Asia/Tehran] PHP Warning:  Unknown: open_basedir restriction in effect. File(/home/alucvpxt/public_html/index.php) is not within the allowed path(s): (/www/wwwroot/site.hamshift.ir/:/tmp/) in Unknown on line 0
-[14-Sep-2026 09:18:04 Asia/Tehran] PHP Warning:  Unknown: Failed to open stream: Operation not permitted in Unknown on line 0

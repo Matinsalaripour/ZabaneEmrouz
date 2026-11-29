@@ -1,7 +1,13 @@
 config.php
 .env
+.env.*
 *.sql
 *.zip
 .vscode/
-# اگه کاربرا فایل آپلود می‌کنن:
 uploads/
+assets/avatars/students/
+*.log
+error_log
+.well-known/
+
+/ZabaneEmrouz.apk

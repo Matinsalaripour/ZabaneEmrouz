@@ -15,6 +15,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Prepare Deployment Files
+        run: |
+          mkdir deploy
+          git archive HEAD | tar -x -C deploy
+          rm -rf deploy/.github
+
       - name: Deploy via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -25,24 +31,22 @@ jobs:
           protocol: ftps
           port: 21
 
-          local-dir: ./
+          local-dir: ./deploy/
           server-dir: /
 
           dry-run: true
 
           exclude: |
-            **/.git*
-            **/.github/**
             **/node_modules/**
             **/.env
             **/.env.*
-            **/.next/**
-            **/.DS_Store
-            **/npm-debug.log
-            **/.git*/**
             **/config.php
             **/*.sql
             **/*.zip
-            **/.vscode/**
             **/uploads/**
-            
+            **/assets/avatars/students/**
+            **/*.log
+            **/error_log
+            **/.well-known/**
+            **/.DS_Store
+            **/npm-debug.log
