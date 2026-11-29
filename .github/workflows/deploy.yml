@@ -1,4 +1,3 @@
-
 name: Deploy ZabaneEmrouz
 
 on:
@@ -35,8 +34,11 @@ jobs:
           server-dir: /
 
           dry-run: true
+          dangerous-clean-slate: false
 
           exclude: |
+            **/.git*
+            **/.git*/**
             **/node_modules/**
             **/.env
             **/.env.*
@@ -44,6 +46,7 @@ jobs:
             **/*.sql
             **/*.zip
             **/uploads/**
+            **/assets/uploads/**
             **/assets/avatars/students/**
             **/*.log
             **/error_log
