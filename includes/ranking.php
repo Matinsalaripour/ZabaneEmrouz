@@ -89,7 +89,8 @@ function ranking_staff_page(string $role): void
     $ids = array_map(fn($c) => (int)$c['id'], $classes);
     $classId = (int)($_GET['class_id'] ?? ($ids[0] ?? 0));
     if (!in_array($classId, $ids, true)) $classId = $ids[0] ?? 0;
-    $days = in_array((int)($_GET['days'] ?? 30), [30, 60], true) ? (int)$_GET['days'] : 30;
+    $requestedDays = $_GET['days'] ?? 30;
+    $days = is_scalar($requestedDays) && in_array((int)$requestedDays, [30, 60], true) ? (int)$requestedDays : 30;
     $list = $classId ? ranking_for_class($pdo, $classId, $days) : [];
 
     ui_page_start('رتبه‌بندی فعال‌ترین دانش‌آموزان', 'dashboard.php', '../', $role === 'admin');

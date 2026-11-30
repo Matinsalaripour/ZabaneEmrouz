@@ -19,7 +19,8 @@ $st->execute([$child['id']]);
 $classes = $st->fetchAll();
 $classId = (int)($_GET['class_id'] ?? ($classes[0]['id'] ?? 0));
 if (!in_array($classId, array_map(fn($c) => (int)$c['id'], $classes), true)) $classId = (int)($classes[0]['id'] ?? 0);
-$days = in_array((int)($_GET['days'] ?? 30), [30, 60], true) ? (int)$_GET['days'] : 30;
+$requestedDays = $_GET['days'] ?? 30;
+$days = is_scalar($requestedDays) && in_array((int)$requestedDays, [30, 60], true) ? (int)$requestedDays : 30;
 $list = $classId ? ranking_for_class($pdo, $classId, $days) : [];
 
 ui_page_start('فعال‌ترین‌های کلاس', 'dashboard.php', '../');
