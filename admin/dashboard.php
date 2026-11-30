@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config.php';
 require_role(['admin']);
 require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
+require_once __DIR__ . '/../includes/admin_layout.php';
 $__tileIcons = admin_icons_load($pdo);
 if ($__tileIcons) ob_start(fn($html) => admin_icons_filter($html, $__tileIcons));   // اعمال آیکون‌های سفارشی کاشی‌ها
 
@@ -93,145 +94,179 @@ $absencesAreToday = (bool)$recentAbsences;
 if (!$recentAbsences) {
     $recentAbsences = $pdo->query($absenceSql . " ORDER BY cs.session_date DESC, a.id DESC LIMIT 15")->fetchAll();
 }
+$unexcusedAbsences = max(0, $totalAbsences - $totalExcused);
+$unexcusedShare = $totalAbsences > 0 ? (int)round($unexcusedAbsences / $totalAbsences * 100) : 0;
+$excusedShare = $totalAbsences > 0 ? 100 - $unexcusedShare : 0;
+ze_admin_layout_start(
+    'داشبورد مدیریت',
+    'dashboard.php',
+    [],
+    'نمای کلی امروز و دسترسی سریع به بخش‌های آموزشگاه.'
+);
 ?>
-<!DOCTYPE html>
-<html lang="fa" dir="rtl" class="<?= html_theme_class() ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>داشبورد مدیر | <?= e($appName) ?></title>
-    <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/images/icon-192.png">
-    <meta name="theme-color" content="#18181b">
-    <link href="../assets/css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-desktop-scale.css" rel="stylesheet">
-    <script src="../assets/js/tailwind.js"></script>
-    <script>tailwind.config = { darkMode: 'class' };</script>
-</head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
+<div class="ze-dashboard">
+    <section class="ze-dashboard-welcome">
+        <div class="ze-dashboard-welcome-copy">
+            <span class="ze-dashboard-date"><?= e(ui_jalali_dmy(date('Y-m-d'))) ?> <span aria-hidden="true">·</span> <?= e(date('H:i')) ?></span>
+            <h2>سلام، <?= e($user['full_name'] ?? 'مدیر') ?></h2>
+            <p>نمای کلی آموزشگاه و کارهای مهم امروز را از اینجا دنبال کنید.</p>
+            <div class="ze-dashboard-welcome-actions">
+                <a class="ze-dashboard-hero-action" href="classes.php?pending=1">
+                    <?= ze_admin_icon('calendar') ?><span>بررسی تعیین ترم</span>
+                    <?php if ($pendingRolloverCount > 0): ?><strong><?= number_format($pendingRolloverCount) ?></strong><?php endif; ?>
+                </a>
+                <a class="ze-dashboard-hero-link" href="students.php"><?= ze_admin_icon('people') ?><span>مدیریت دانش‌آموزان</span></a>
+            </div>
+        </div>
+        <div class="ze-dashboard-welcome-art" aria-hidden="true">
+            <span class="ze-dashboard-art-orbit ze-dashboard-art-orbit--one"></span>
+            <span class="ze-dashboard-art-orbit ze-dashboard-art-orbit--two"></span>
+            <span class="ze-dashboard-art-icon"><?= ze_admin_icon('chart') ?></span>
+            <span class="ze-dashboard-art-spark ze-dashboard-art-spark--one"></span>
+            <span class="ze-dashboard-art-spark ze-dashboard-art-spark--two"></span>
+        </div>
+    </section>
 
-        <!-- Header -->
-        <header class="bg-gradient-to-b from-zinc-900 to-zinc-800 dark:from-zinc-950 dark:to-zinc-900 px-5 pt-12 pb-8">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-3">
-                    <?php if ($appLogo): ?>
-                        <img src="<?= '../'.e($appLogo) ?>" class="w-11 h-11 rounded-full object-cover" alt="logo">
-                    <?php else: ?>
-                        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
-                            <?= e(mb_substr($appName, 0, 2)) ?>
+    <section class="ze-dashboard-stats" aria-label="آمار آموزشگاه">
+        <a class="ze-dashboard-stat ze-dashboard-stat--violet" href="classes.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('school') ?></span>
+            <span class="ze-dashboard-stat-label">کلاس‌های فعال</span>
+            <strong><?= number_format($totalClasses) ?></strong>
+            <span class="ze-dashboard-stat-note">مشاهدهٔ کلاس‌ها <?= ze_admin_icon('chevron') ?></span>
+        </a>
+        <a class="ze-dashboard-stat ze-dashboard-stat--blue" href="students.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('people') ?></span>
+            <span class="ze-dashboard-stat-label">دانش‌آموزان</span>
+            <strong><?= number_format($totalStudents) ?></strong>
+            <span class="ze-dashboard-stat-note">مدیریت دانش‌آموزان <?= ze_admin_icon('chevron') ?></span>
+        </a>
+        <a class="ze-dashboard-stat ze-dashboard-stat--teal" href="teachers.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('people') ?></span>
+            <span class="ze-dashboard-stat-label">معلمان فعال</span>
+            <strong><?= number_format($totalTeachers) ?></strong>
+            <span class="ze-dashboard-stat-note">مشاهدهٔ معلمان <?= ze_admin_icon('chevron') ?></span>
+        </a>
+        <a class="ze-dashboard-stat ze-dashboard-stat--rose" href="attendance_today.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('info') ?></span>
+            <span class="ze-dashboard-stat-label">غیبت‌های امروز</span>
+            <strong><?= number_format($totalAbsences) ?></strong>
+            <span class="ze-dashboard-stat-note"><?= number_format($unexcusedAbsences) ?> غیرموجه · <?= number_format($totalExcused) ?> موجه</span>
+        </a>
+        <a class="ze-dashboard-stat ze-dashboard-stat--amber" href="attendance_today.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('clock') ?></span>
+            <span class="ze-dashboard-stat-label">تأخیرهای امروز</span>
+            <strong><?= number_format($totalLate) ?></strong>
+            <span class="ze-dashboard-stat-note">بررسی حضور و غیاب <?= ze_admin_icon('chevron') ?></span>
+        </a>
+        <a class="ze-dashboard-stat ze-dashboard-stat--indigo" href="scores_approval.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('check') ?></span>
+            <span class="ze-dashboard-stat-label">نمرات در انتظار تأیید</span>
+            <strong><?= number_format($pendingScores) ?></strong>
+            <span class="ze-dashboard-stat-note">رفتن به تأیید نمرات <?= ze_admin_icon('chevron') ?></span>
+        </a>
+    </section>
+
+    <div class="ze-dashboard-columns">
+        <div class="ze-dashboard-main-column">
+            <section class="ze-dashboard-alerts ze-card" aria-labelledby="ze-dashboard-alerts-title">
+                <div class="ze-dashboard-panel-heading">
+                    <div>
+                        <span class="ze-dashboard-eyebrow">نیازمند پیگیری</span>
+                        <h2 id="ze-dashboard-alerts-title">هشدارهای مهم</h2>
+                    </div>
+                    <span class="ze-dashboard-alert-count"><?= number_format(count($tuitionWarnings) + ($pendingRolloverCount > 0 ? 1 : 0) + (($highBalanceThreshold && $highBalanceDebtorsCount > 0) ? 1 : 0)) ?></span>
+                </div>
+                <?php if (!$tuitionWarnings && $pendingRolloverCount <= 0 && !($highBalanceThreshold && $highBalanceDebtorsCount > 0)): ?>
+                    <div class="ze-dashboard-empty-alert">
+                        <?= ze_admin_icon('check') ?><span>در حال حاضر هشدار مهمی برای پیگیری وجود ندارد.</span>
+                    </div>
+                <?php endif; ?>
+                <?php foreach ($tuitionWarnings as $tw): ?>
+                    <div class="ze-dashboard-alert ze-dashboard-alert--danger">
+                        <span class="ze-dashboard-alert-icon"><?= ze_admin_icon('info') ?></span>
+                        <a href="tuitions.php" class="ze-dashboard-alert-copy">
+                            <strong>شهریهٔ کلاس <?= e(ui_class_number((string)$tw['name'])) ?> ثبت نشده است</strong>
+                            <span>پایان ترم این کلاس <?= e(ui_fa_digits((string)max(3, (int)floor((time() - strtotime($tw['pending_term_rollover_at'])) / 86400)))) ?> روز پیش اعلام شده است.</span>
+                        </a>
+                        <form method="POST" class="ze-dashboard-alert-action" onsubmit="return confirm('این هشدار برای این کلاس نادیده گرفته شود؟')">
+                            <input type="hidden" name="action" value="ack_tuition_warning">
+                            <input type="hidden" name="class_id" value="<?= (int)$tw['id'] ?>">
+                            <button type="submit">نادیده گرفتن</button>
+                        </form>
+                    </div>
+                <?php endforeach; ?>
+                <?php if ($pendingRolloverCount > 0): ?>
+                    <a href="classes.php?pending=1" class="ze-dashboard-alert ze-dashboard-alert--warning">
+                        <span class="ze-dashboard-alert-icon"><?= ze_admin_icon('clock') ?></span>
+                        <span class="ze-dashboard-alert-copy">
+                            <strong>تعیین کتاب و ترم جدید</strong>
+                            <span><?= number_format($pendingRolloverCount) ?> کلاس — <?= e(implode('، ', array_column(array_slice($pendingRolloverClasses, 0, 3), 'name'))) ?><?= $pendingRolloverCount > 3 ? ' و ...' : '' ?></span>
+                        </span>
+                        <?= ze_admin_icon('chevron') ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($highBalanceThreshold && $highBalanceDebtorsCount > 0): ?>
+                    <a href="high_balance_debtors.php" class="ze-dashboard-alert ze-dashboard-alert--danger">
+                        <span class="ze-dashboard-alert-icon"><?= ze_admin_icon('info') ?></span>
+                        <span class="ze-dashboard-alert-copy">
+                            <strong>بدهکاران با بدهی بالا</strong>
+                            <span><?= number_format($highBalanceDebtorsCount) ?> دانش‌آموز از آستانهٔ تعیین‌شده بیشتر بدهکارند.</span>
+                        </span>
+                        <?= ze_admin_icon('chevron') ?>
+                    </a>
+                <?php endif; ?>
+            </section>
+
+            <div class="ze-dashboard-overview-grid">
+                <section class="ze-card ze-dashboard-attendance" aria-labelledby="ze-dashboard-attendance-title">
+                    <div class="ze-dashboard-panel-heading">
+                        <div>
+                            <span class="ze-dashboard-eyebrow">وضعیت امروز</span>
+                            <h2 id="ze-dashboard-attendance-title">حضور و غیاب</h2>
                         </div>
-                    <?php endif; ?>
-                    <div>
-                        <h1 class="text-white text-sm font-medium"><?= e($user['full_name']) ?></h1>
-                        <p class="text-zinc-400 text-xs mt-0.5">مدیر سیستم</p>
+                        <a class="ze-dashboard-panel-link" href="attendance_today.php">جزئیات <?= ze_admin_icon('chevron') ?></a>
                     </div>
-                </div>
-                <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-colors">
-                    <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                    <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                </button>
+                    <div class="ze-dashboard-attendance-total">
+                        <strong><?= number_format($totalAbsences) ?></strong>
+                        <span>غیبت ثبت‌شده امروز</span>
+                    </div>
+                    <div class="ze-dashboard-attendance-bar" role="img" aria-label="<?= number_format($unexcusedAbsences) ?> غیبت غیرموجه و <?= number_format($totalExcused) ?> غیبت موجه">
+                        <span class="ze-dashboard-attendance-bar--unexcused" style="width: <?= $unexcusedShare ?>%"></span>
+                        <span class="ze-dashboard-attendance-bar--excused" style="width: <?= $excusedShare ?>%"></span>
+                    </div>
+                    <div class="ze-dashboard-attendance-legend">
+                        <span><i class="ze-dashboard-legend-dot ze-dashboard-legend-dot--danger"></i>غیرموجه <strong><?= number_format($unexcusedAbsences) ?></strong></span>
+                        <span><i class="ze-dashboard-legend-dot ze-dashboard-legend-dot--success"></i>موجه <strong><?= number_format($totalExcused) ?></strong></span>
+                        <span><i class="ze-dashboard-legend-dot ze-dashboard-legend-dot--warning"></i>تأخیر <strong><?= number_format($totalLate) ?></strong></span>
+                    </div>
+                </section>
+                <section class="ze-card ze-dashboard-search" aria-labelledby="ze-dashboard-search-title">
+                    <div class="ze-dashboard-panel-heading">
+                        <div>
+                            <span class="ze-dashboard-eyebrow">دسترسی سریع</span>
+                            <h2 id="ze-dashboard-search-title">جستجوی دانش‌آموز</h2>
+                        </div>
+                        <span class="ze-dashboard-search-icon"><?= ze_admin_icon('search') ?></span>
+                    </div>
+                    <p>نام دانش‌آموز یا کلاس را برای دسترسی سریع به اطلاعات وارد کنید.</p>
+                    <form action="search.php" method="GET" class="ze-dashboard-search-form" role="search">
+                        <label class="sr-only" for="ze-dashboard-search-input">جستجوی دانش‌آموز یا کلاس</label>
+                        <input id="ze-dashboard-search-input" type="search" name="q" placeholder="نام دانش‌آموز یا کلاس..." autocomplete="off">
+                        <button type="submit" aria-label="جستجو"><?= ze_admin_icon('search') ?></button>
+                    </form>
+                </section>
             </div>
-            <p class="text-zinc-300 text-sm"><?= e($appName) ?></p>
-        </header>
-
-        <!-- Stats -->
-        <div class="px-5 -mt-6">
-            <div class="bg-white dark:bg-zinc-800 rounded-2xl shadow-lg dark:shadow-none p-5 grid grid-cols-3 gap-y-4 border border-zinc-200 dark:border-zinc-700">
-                <div class="text-center">
-                    <div class="text-xl font-bold text-zinc-900 dark:text-white mb-1"><?= $totalClasses ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">کلاس‌ها</div>
-                </div>
-                <div class="text-center border-r border-l border-zinc-200 dark:border-zinc-700">
-                    <div class="text-xl font-bold text-zinc-900 dark:text-white mb-1"><?= $totalStudents ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">دانش‌آموزان</div>
-                </div>
-                <div class="text-center">
-                    <div class="text-xl font-bold text-zinc-900 dark:text-white mb-1"><?= $totalTeachers ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">معلمان</div>
-                </div>
-                <a href="attendance_today.php" class="text-center block">
-                    <div class="text-xl font-bold text-red-500 mb-1"><?= $totalAbsences ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">غیبت‌های امروز</div>
-                    <?php if ($totalAbsences > 0): ?><div class="text-[9px] text-zinc-400 mt-0.5"><?= $totalAbsences - $totalExcused ?> غیرموجه · <?= $totalExcused ?> موجه</div><?php endif; ?>
-                </a>
-                <a href="attendance_today.php" class="text-center border-r border-l border-zinc-200 dark:border-zinc-700 block">
-                    <div class="text-xl font-bold text-amber-500 mb-1"><?= $totalLate ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">تأخیرهای امروز</div>
-                </a>
-                <div class="text-center">
-                    <div class="text-xl font-bold text-zinc-900 dark:text-white mb-1"><?= date('H:i') ?></div>
-                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">به‌روزرسانی</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- هشدار: کلاس‌هایی که نمرات پایان‌ترم‌شان نهایی شده و منتظر تعیین کتاب/ترم جدید هستند -->
-        <?php foreach ($tuitionWarnings as $tw): ?>
-        <div class="mx-5 mb-3 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-800 rounded-2xl px-4 py-3 flex items-center gap-3">
-            <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-            <a href="tuitions.php" class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-red-700 dark:text-red-300">مدیر جان برای کلاس <?= e(ui_class_number((string)$tw['name'])) ?> شهریه ثبت نکردی</p>
-                <p class="text-[10px] text-red-500/80">پایان ترم این کلاس <?= e(ui_fa_digits((string)max(3, (int)floor((time() - strtotime($tw['pending_term_rollover_at'])) / 86400)))) ?> روز پیش اعلام شده است.</p>
-            </a>
-            <form method="POST" class="shrink-0" onsubmit="return confirm('این هشدار برای این کلاس نادیده گرفته شود؟')">
-                <input type="hidden" name="action" value="ack_tuition_warning"><input type="hidden" name="class_id" value="<?= (int)$tw['id'] ?>">
-                <button type="submit" class="text-[10px] text-red-500 border border-red-300 dark:border-red-700 rounded-lg px-2 py-1">نادیده گرفتن</button>
-            </form>
-        </div>
-        <?php endforeach; ?>
-
-        <?php if ($pendingRolloverCount > 0): ?>
-        <div class="px-5 mt-4">
-            <a href="classes.php?pending=1" class="flex items-center justify-between bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-200 dark:border-amber-900/40 px-4 py-3.5">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
-                        <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-amber-700 dark:text-amber-400">بخش ۱: نمرات پایان‌ترم این کلاس‌ها توسط معلمان ثبت شده و نیاز به تعیین کتاب و ترم جدید دارند.</p>
-                        <p class="text-[11px] text-amber-600/80 dark:text-amber-400/70 mt-0.5"><?= number_format($pendingRolloverCount) ?> کلاس — <?= e(implode('، ', array_column(array_slice($pendingRolloverClasses, 0, 3), 'name'))) ?><?= $pendingRolloverCount > 3 ? ' و ...' : '' ?></p>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-        </div>
-        <?php endif; ?>
-
-        <!-- بدهکاران با بدهی بالا (فقط وقتی آستانه تنظیم شده و بدهکاری وجود دارد نمایش داده می‌شود) -->
-        <?php if ($highBalanceThreshold && $highBalanceDebtorsCount > 0): ?>
-        <div class="px-5 mt-4">
-            <a href="high_balance_debtors.php" class="flex items-center justify-between bg-red-50 dark:bg-red-900/20 rounded-2xl border border-red-200 dark:border-red-900/40 px-4 py-3.5">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-full bg-red-500 flex items-center justify-center shrink-0">
-                        <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-medium text-red-600 dark:text-red-400">بدهکاران با بدهی بالا</p>
-                        <p class="text-[11px] text-red-500/80 dark:text-red-400/70"><?= number_format($highBalanceDebtorsCount) ?> دانش‌آموز از آستانه‌ی تعیین‌شده بیشتر بدهکارند</p>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-        </div>
-        <?php endif; ?>
-
-        <!-- جستجوی سریع -->
-        <div class="px-5 mt-6">
-            <form action="search.php" method="GET" class="relative">
-                <input type="text" name="q" placeholder="جستجوی دانش‌آموز یا کلاس..."
-                    class="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl pr-10 pl-4 py-2.5 text-sm text-zinc-900 dark:text-white outline-none focus:border-blue-500 transition-colors">
-                <svg class="w-4 h-4 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </form>
-        </div>
 
         <!-- Navigation Grid -->
-        <div class="px-5 py-6">
-            <h2 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-3">مدیریت</h2>
-            <div class="grid grid-cols-3 gap-3">
+        <section class="ze-card ze-dashboard-shortcuts" aria-labelledby="ze-dashboard-shortcuts-title">
+            <div class="ze-dashboard-panel-heading">
+                <div>
+                    <span class="ze-dashboard-eyebrow">میانبرها</span>
+                    <h2 id="ze-dashboard-shortcuts-title">دسترسی سریع به امکانات</h2>
+                </div>
+            </div>
+            <div class="ze-dashboard-shortcut-grid">
+                <h3 class="ze-dashboard-section-label">آموزشگاه و حضور و غیاب</h3>
                 <a href="classes.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2M19 21H5m0 0H3m4-14h2m-2 4h2m4-4h2m-2 4h2"/></svg>
@@ -268,8 +303,8 @@ if (!$recentAbsences) {
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">حضور و غیاب معلمان</span>
                 </a>
+                <h3 class="ze-dashboard-section-label">ارتباطات و پیام‌رسانی</h3>
                 <a href="messages.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-purple-500 transition-all active:scale-95 relative">
-                    
                     <div class="w-12 h-12 rounded-xl bg-purple-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
                     </div>
@@ -293,6 +328,7 @@ if (!$recentAbsences) {
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">لینک گروه‌های شاد</span>
                 </a>
+                <h3 class="ze-dashboard-section-label">گزارش‌ها و آمار</h3>
                 <a href="reports.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-rose-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-rose-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2"/></svg>
@@ -305,6 +341,7 @@ if (!$recentAbsences) {
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">گزارشات پیشرفته</span>
                 </a>
+                <h3 class="ze-dashboard-section-label">ابزارهای آموزشی</h3>
                  <a href="scores_approval.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-teal-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-teal-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,6 +365,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست</span>
 </a>
+<h3 class="ze-dashboard-section-label">امور مالی و شهریه</h3>
 <a href="tuitions.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-lime-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-lime-600 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -348,6 +386,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">بدهکاران انصرافی</span>
 </a>
+<h3 class="ze-dashboard-section-label">دفترچه‌ها و کاربران</h3>
 <a href="contacts.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
@@ -366,6 +405,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">مدیریت منشی‌ها</span>
 </a>
+<h3 class="ze-dashboard-section-label">نظرسنجی</h3>
 <a href="survey_questions.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -379,6 +419,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">گزارش نظرسنجی</span>
 </a>
+<h3 class="ze-dashboard-section-label">پیامک‌ها و اطلاع‌رسانی</h3>
 <a href="sms_templates.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-sky-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -430,6 +471,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">مشاوره اختصاصی</span>
 </a>
+<h3 class="ze-dashboard-section-label">فعالیت‌های آموزشی</h3>
 <a href="class_ranking.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
@@ -448,6 +490,7 @@ if (!$recentAbsences) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">جعبه لایتنر</span>
 </a>
+<h3 class="ze-dashboard-section-label">حساب و تنظیمات</h3>
 <a href="../fingerprint.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
@@ -471,67 +514,48 @@ if (!$recentAbsences) {
 
 
             </div>
+        </section>
         </div>
-   
-        <!-- آخرین غیبت‌ها -->
-        <?php if ($recentAbsences): ?>
-        <div class="px-5 pb-4">
-            <h2 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-3"><?= $absencesAreToday ? 'غایبین امروز (' . count($recentAbsences) . ' نفر)' : 'آخرین غیبت‌ها' ?></h2>
-            <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 divide-y divide-zinc-100 dark:divide-zinc-700">
-                <?php foreach ($recentAbsences as $row): ?>
-                <div class="flex items-center justify-between px-4 py-3">
+
+        <aside class="ze-dashboard-aside">
+            <section class="ze-card ze-dashboard-activity" aria-labelledby="ze-dashboard-activity-title">
+                <div class="ze-dashboard-panel-heading">
                     <div>
-                        <p class="text-sm text-zinc-800 dark:text-zinc-200"><?= e($row['full_name']) ?></p>
-                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400"><?= e($row['class_name']) ?></p>
+                        <span class="ze-dashboard-eyebrow">پیگیری حضور</span>
+                        <h2 id="ze-dashboard-activity-title"><?= $absencesAreToday ? 'غایبین امروز' : 'آخرین غیبت‌ها' ?></h2>
                     </div>
-                    <span class="flex items-center gap-2 shrink-0">
-                        <?php if (!$absencesAreToday): ?><span class="text-[11px] text-zinc-400"><?= e(gregorianToJalali($row['session_date'])) ?></span><?php endif; ?>
-                        <?php if ($row['status'] === 'excused'): ?>
-                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">موجه</span>
-                        <?php else: ?>
-                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">غیرموجه</span>
-                        <?php endif; ?>
+                    <span class="ze-dashboard-activity-count"><?= number_format(count($recentAbsences)) ?></span>
+                </div>
+                <?php if ($recentAbsences): ?>
+                <div class="ze-dashboard-activity-list">
+                <?php foreach ($recentAbsences as $row): ?>
+                <div class="ze-dashboard-activity-item">
+                    <span class="ze-dashboard-activity-avatar"><?= e(preg_match('/^./u', (string)$row['full_name'], $absenceInitial) ? $absenceInitial[0] : '؟') ?></span>
+                    <span class="ze-dashboard-activity-copy">
+                        <strong><?= e($row['full_name']) ?></strong>
+                        <span><?= e($row['class_name']) ?><?php if (!$absencesAreToday): ?> <i>·</i> <?= e(gregorianToJalali($row['session_date'])) ?><?php endif; ?></span>
                     </span>
+                    <span class="ze-dashboard-absence-status <?= $row['status'] === 'excused' ? 'is-excused' : 'is-unexcused' ?>"><?= $row['status'] === 'excused' ? 'موجه' : 'غیرموجه' ?></span>
                 </div>
                 <?php endforeach; ?>
-            </div>
-        </div>
-        <?php endif; ?>
+                </div>
+                <?php else: ?>
+                <div class="ze-dashboard-empty-activity">
+                    <?= ze_admin_icon('check') ?>
+                    <strong>غیبتی برای نمایش نیست</strong>
+                    <span>در این بخش، غیبت‌های امروز یا آخرین غیبت‌های ثبت‌شده نمایش داده می‌شوند.</span>
+                </div>
+                <?php endif; ?>
+                <a class="ze-dashboard-activity-link" href="attendance_today.php">مشاهدهٔ حضور و غیاب <?= ze_admin_icon('chevron') ?></a>
+            </section>
+        </aside>
     </div>
+</div>
 
-    <!-- Bottom Nav -->
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-around py-3 px-2">
-        <a href="dashboard.php" class="flex flex-col items-center gap-1 text-blue-500">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-            <span class="text-[10px] font-medium">داشبورد</span>
-        </a>
-        <a href="classes.php" class="flex flex-col items-center gap-1 text-zinc-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"/></svg>
-            <span class="text-[10px]">کلاس‌ها</span>
-        </a>
-        <a href="students.php" class="flex flex-col items-center gap-1 text-zinc-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z"/></svg>
-            <span class="text-[10px]">دانش‌آموزان</span>
-        </a>
-        <a href="settings.php" class="flex flex-col items-center gap-1 text-zinc-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            <span class="text-[10px]">تنظیمات</span>
-        </a>
-    
-
-        <a href="../logout.php" class="flex flex-col items-center gap-1 text-zinc-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-            <span class="text-[10px]">خروج</span>
-        </a>
-    </nav>
-
-    <?= theme_toggle_script() ?>
-    <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('<?= BASE_URL ?>/sw.js?v=1.2');
-        }
-    </script>
-    <script src="../assets/js/date-picker.js?v=1.4"></script>
-
-</body>
-</html>
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('<?= BASE_URL ?>/sw.js?v=1.2');
+    }
+</script>
+<script src="../assets/js/date-picker.js?v=1.4" defer></script>
+<?php ze_admin_layout_end(); ?>
