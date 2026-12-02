@@ -472,6 +472,12 @@ ze_admin_layout_start(
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">مشاوره اختصاصی</span>
 </a>
 <h3 class="ze-dashboard-section-label">فعالیت‌های آموزشی</h3>
+<a href="class_toppers.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
+    <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.2 5.2L20 9l-4.3 3.8 1.2 5.7L12 15.6l-4.9 2.9 1.2-5.7L4 9l5.8-.8L12 3z"/></svg>
+    </div>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">برترین‌های کلاس</span>
+</a>
 <a href="class_ranking.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>

@@ -24,7 +24,7 @@ function admin_icons_save(PDO $pdo, array $cfg): void
     if (function_exists('clear_settings_cache')) clear_settings_cache();
 }
 
-const ADMIN_TILE_RE = '#<a href="([^"]+)"([^>]*)hover:border-([a-z]+)-500([^>]*)>((?:(?!</a>).){0,700}?)<div class="w-12 h-12 rounded-xl bg-([a-z]+)-500 flex items-center justify-center">\s*<svg.*?</svg>\s*</div>(\s*<span[^>]*>)([^<]+)</span>#s';
+const ADMIN_TILE_RE = '#<a href="([^"]+)"([^>]*)hover:border-([a-z]+)-([0-9]{3})([^>]*)>((?:(?!</a>).){0,700}?)<div class="w-12 h-12 rounded-xl bg-([a-z]+)-([0-9]{3}) flex items-center justify-center">\s*<svg.*?</svg>\s*</div>(\s*<span[^>]*>)([^<]+)</span>\s*</a>#s';
 
 /** فهرست کاشی‌های داشبورد: [['href'=>, 'color'=>, 'label'=>], ...] */
 function admin_icons_tiles(): array
@@ -32,27 +32,66 @@ function admin_icons_tiles(): array
     $src = (string)@file_get_contents(__DIR__ . '/../admin/dashboard.php');
     $out = [];
     if (preg_match_all(ADMIN_TILE_RE, $src, $m, PREG_SET_ORDER)) {
-        foreach ($m as $t) $out[$t[1]] = ['href' => $t[1], 'color' => $t[6], 'label' => trim($t[8])];
+        foreach ($m as $t) $out[$t[1]] = ['href' => $t[1], 'color' => $t[7], 'label' => trim($t[10])];
     }
     return array_values($out);
+}
+
+/** ترتیب ذخیره‌شده را به فهرستی کامل و بدون لینک ناشناخته تبدیل می‌کند. */
+function admin_icons_resolve_order(array $requested, array $known): array
+{
+    $valid = array_fill_keys($known, true);
+    $order = [];
+    foreach ($requested as $href) {
+        if (is_string($href) && isset($valid[$href]) && !in_array($href, $order, true)) {
+            $order[] = $href;
+        }
+    }
+    foreach ($known as $href) {
+        if (!in_array($href, $order, true)) {
+            $order[] = $href;
+        }
+    }
+    return $order;
+}
+
+function admin_icons_render_tile(array $match, array $cfg): string
+{
+    $href = $match[1];
+    $custom = $cfg[$href] ?? null;
+    if (!$custom) return $match[0];
+
+    $color = in_array($custom['color'] ?? '', ADMIN_ICON_COLORS, true) ? $custom['color'] : $match[7];
+    if (!empty($custom['img']) && preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $custom['img'])) {
+        $icon = '<div class="w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center overflow-hidden"><img src="../' . htmlspecialchars($custom['img'], ENT_QUOTES) . '" alt="" class="w-full h-full object-cover"></div>';
+    } elseif (!empty($custom['emoji'])) {
+        $icon = '<div class="w-12 h-12 rounded-xl bg-' . $color . '-500 flex items-center justify-center text-2xl leading-none">' . htmlspecialchars($custom['emoji'], ENT_QUOTES) . '</div>';
+    } else {
+        return str_replace(
+            ['hover:border-' . $match[3] . '-' . $match[4], 'bg-' . $match[7] . '-' . $match[8]],
+            ['hover:border-' . $color . '-500', 'bg-' . $color . '-500'],
+            $match[0]
+        );
+    }
+
+    return '<a href="' . $href . '"' . $match[2] . 'hover:border-' . $color . '-500' . $match[5] . '>' . $match[6] . $icon . $match[9] . $match[10] . '</span></a>';
 }
 
 /** اعمال تنظیمات روی HTML داشبورد */
 function admin_icons_filter(string $html, array $cfg): string
 {
-    return (string)preg_replace_callback(ADMIN_TILE_RE, function ($m) use ($cfg) {
-        $href = $m[1]; $c = $cfg[$href] ?? null;
-        if (!$c) return $m[0];
-        $color = in_array($c['color'] ?? '', ADMIN_ICON_COLORS, true) ? $c['color'] : $m[6];
-        $inner = '';
-        if (!empty($c['img']) && preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $c['img'])) {
-            $inner = '<div class="w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center overflow-hidden"><img src="../' . htmlspecialchars($c['img'], ENT_QUOTES) . '" alt="" class="w-full h-full object-cover"></div>';
-        } elseif (!empty($c['emoji'])) {
-            $inner = '<div class="w-12 h-12 rounded-xl bg-' . $color . '-500 flex items-center justify-center text-2xl leading-none">' . htmlspecialchars($c['emoji'], ENT_QUOTES) . '</div>';
-        } else {
-            // فقط رنگ عوض شده: همان آیکون قبلی با رنگ جدید
-            return str_replace(['hover:border-' . $m[3] . '-500', 'bg-' . $m[6] . '-500'], ['hover:border-' . $color . '-500', 'bg-' . $color . '-500'], $m[0]);
-        }
-        return '<a href="' . $href . '"' . $m[2] . 'hover:border-' . $color . '-500' . $m[4] . '>' . $m[5] . $inner . $m[7] . $m[8] . '</span>';
+    if (!preg_match_all(ADMIN_TILE_RE, $html, $matches, PREG_SET_ORDER)) return $html;
+
+    $known = array_values(array_unique(array_column($matches, 1)));
+    $requestedOrder = $cfg['_order'] ?? [];
+    $order = admin_icons_resolve_order(is_array($requestedOrder) ? $requestedOrder : [], $known);
+    $tiles = [];
+    foreach ($matches as $match) {
+        $tiles[$match[1]] = admin_icons_render_tile($match, $cfg);
+    }
+    $orderedTiles = array_map(static fn(string $href): string => $tiles[$href], $order);
+    $index = 0;
+    return (string)preg_replace_callback(ADMIN_TILE_RE, static function ($match) use (&$index, $orderedTiles) {
+        return $orderedTiles[$index++] ?? $match[0];
     }, $html);
 }

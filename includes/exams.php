@@ -38,6 +38,7 @@ function exam_page(string $role): void
     $teacherId = $role === 'teacher' ? ui_teacher_id($pdo, (int)$user['id']) : 0;
     $classes   = cancel_allowed_classes($pdo, $role, $teacherId);
     $allowed   = array_map(fn($c) => (int)$c['id'], $classes);
+    $canSendSms = $role === 'admin';
     $flash = ''; $errors = [];
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -61,7 +62,7 @@ function exam_page(string $role): void
                         created_by = VALUES(created_by), created_by_role = VALUES(created_by_role), created_at = NOW()
                 ")->execute([$classId, $type, $date, $from, $to, $user['id'], $role]);
                 $flash = 'امتحان اعلام شد و در صفحه‌ی اولیای این کلاس نمایش داده می‌شود.';
-                if (!empty($_POST['send_sms'])) {
+                if ($canSendSms && !empty($_POST['send_sms'])) {
                     $eid = (int)$pdo->query("SELECT id FROM class_exams WHERE class_id=" . (int)$classId . " AND exam_type=" . $pdo->quote($type) . " AND exam_date=" . $pdo->quote($date))->fetchColumn();
                     $flash .= ' ' . exam_sms_flash($pdo, $eid);
                 }
@@ -70,7 +71,7 @@ function exam_page(string $role): void
             $id = (int)($_POST['id'] ?? 0);
             $st = $pdo->prepare("SELECT class_id FROM class_exams WHERE id=?"); $st->execute([$id]);
             $row = $st->fetch();
-            if ($row && in_array((int)$row['class_id'], $allowed, true)) $flash = exam_sms_flash($pdo, $id);
+            if ($canSendSms && $row && in_array((int)$row['class_id'], $allowed, true)) $flash = exam_sms_flash($pdo, $id);
         } elseif ($action === 'delete') {
             $id = (int)($_POST['id'] ?? 0);
             $st = $pdo->prepare("SELECT class_id FROM class_exams WHERE id=?"); $st->execute([$id]);
@@ -123,10 +124,12 @@ function exam_page(string $role): void
             <div><label class="block text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">تا صفحه</label>
                 <input type="number" name="to_page" min="1" max="9999" required inputmode="numeric" class="<?= UI_INPUT ?>"></div>
         </div>
+        <?php if ($canSendSms): ?>
         <label class="flex items-start gap-2 text-xs text-zinc-600 dark:text-zinc-300 leading-6">
             <input type="checkbox" name="send_sms" value="1" class="mt-1.5">
             <span>همزمان پیامک اعلام امتحان برای اولیا ارسال شود (به مادر، و اگر شماره‌ی مادر نبود به پدر؛ مطابق تنظیم «گیرنده‌ی پیامک امتحان»)</span>
         </label>
+        <?php endif; ?>
         <button type="submit" class="<?= UI_BTN ?>">اعلام امتحان</button>
         <p class="text-[10px] text-zinc-400 leading-5">نمونه‌ی متن برای اولیا: «کلاس ۱۰۹: امتحان میان‌ترم روز یکشنبه تاریخ ۳/۰۸/۱۴۰۵ از صفحه ۱۲ تا صفحه ۴۵ برگزار می‌شود.»</p>
     </form>
@@ -140,7 +143,7 @@ function exam_page(string $role): void
                 <p class="text-[10px] text-zinc-400">ثبت: <?= e($roleLabels[$r['created_by_role']] ?? '') ?> <?= e($r['by_name'] ?? '') ?><?= $isPast ? ' · (گذشته)' : '' ?></p>
             </div>
             <div class="flex flex-col items-end gap-1 shrink-0">
-                <?php if (!$isPast): ?>
+                <?php if (!$isPast && $canSendSms): ?>
                 <form method="POST" onsubmit="return confirm('<?= !empty($r['sms_sent_at']) ? 'پیامک قبلاً ارسال شده است. دوباره برای همه ارسال شود؟' : 'پیامک اعلام امتحان برای اولیای این کلاس ارسال شود؟' ?>')">
                     <input type="hidden" name="action" value="send_sms"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                     <button type="submit" class="text-[11px] text-blue-600 px-2 py-1 border border-blue-200 dark:border-blue-800 rounded-lg"><?= !empty($r['sms_sent_at']) ? 'ارسال مجدد پیامک' : 'ارسال پیامک' ?></button>

@@ -602,7 +602,7 @@ $printMode = isset($_GET['print']);
 
         <div class="no-print px-5 pt-4">
             <a href="student_activity.php" class="flex items-center justify-between bg-fuchsia-50 dark:bg-fuchsia-900/20 border border-fuchsia-200 dark:border-fuchsia-800 rounded-2xl px-4 py-3">
-                <span class="text-sm font-medium text-fuchsia-700 dark:text-fuchsia-300">فعالیت دانش‌آموزان: پادکست، جعبه لایتنر، دیدن ارزشیابی</span>
+                <span class="text-sm font-medium text-fuchsia-700 dark:text-fuchsia-300">فعالیت دانش‌آموزان: پادکست، جعبه لایتنر، آزمون و ارزشیابی</span>
                 <svg class="w-4 h-4 text-fuchsia-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>
         </div>

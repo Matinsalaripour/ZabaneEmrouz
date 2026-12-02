@@ -150,12 +150,21 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
                 </div>
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>
+            <a href="class_toppers.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600 dark:text-violet-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.2 5.2L20 9l-4.3 3.8 1.2 5.7L12 15.6l-4.9 2.9 1.2-5.7L4 9l5.8-.8L12 3z"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">برترین‌های کلاس</span>
+                </div>
+                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
             <a href="student_activity.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full bg-fuchsia-50 dark:bg-fuchsia-900/20 flex items-center justify-center text-fuchsia-600 dark:text-fuchsia-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">فعالیت دانش‌آموزان (پادکست و لایتنر)</span>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">فعالیت دانش‌آموزان (پادکست، لایتنر و آزمون)</span>
                 </div>
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>
@@ -195,13 +204,22 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
                 </div>
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>
-            <?php if (teacher_has_leitner_access($pdo, (int)$user['id'])): ?>
             <a href="quiz.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مدیریت آزمون تستی</span>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مرور سؤال‌های آزمون تستی</span>
+                </div>
+                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <?php if (teacher_has_leitner_access($pdo, (int)$user['id'])): ?>
+            <a href="quiz.php?manage=1" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مدیریت سؤال‌های آزمون</span>
                 </div>
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>

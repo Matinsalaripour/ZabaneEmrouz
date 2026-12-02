@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
 // includes/usage_report.php — «فعالیت دانش‌آموزان»
-//   لیست: برای هر دانش‌آموز مجموع دقیقه‌ی تمرین پادکست و لایتنر + «آخرین تاریخ و ساعت تمرین»
+//   لیست: برای هر دانش‌آموز مجموع دقیقه‌ی پادکست و لایتنر، آزمون‌های تکمیل‌شده و آخرین فعالیت
 //         مرتب‌سازی بر اساس تاریخ (جدیدترین اول = پیش‌فرض ، یا قدیمی‌ترین/بدون فعالیت اول)
 //   جزئیات: با کلیک روی نام دانش‌آموز؛ هر تاریخ و مدت تمرین در همان روز
 //   فقط عملکرد ۶۰ روز اخیر نگه داشته می‌شود؛ قدیمی‌ترها پاک می‌شوند.
@@ -62,7 +62,9 @@ function usage_report_page(string $role): void
     }
     $sids = array_map(fn($s) => (int)$s['id'], $students);
 
-    $podcast = $leitner = $evalLast = [];
+    $podcast = $leitner = $evalLast = $quizActivity = [];
+    $quizReady = true;
+    try { $pdo->query("SELECT 1 FROM quiz_attempts LIMIT 1"); } catch (Throwable $e) { $quizReady = false; }
     if ($ready && $sids) {
         $in = implode(',', $sids);
         $st = $pdo->prepare("SELECT sp.student_id sid, COUNT(DISTINCT u.usage_date) days, SUM(u.seconds) secs, MAX(u.last_at) last_at
@@ -79,11 +81,20 @@ function usage_report_page(string $role): void
             $evalLast[(int)$r['sid']] = $r['last_at'];
         }
     }
+    if ($quizReady && $sids) {
+        $in = implode(',', $sids);
+        $st = $pdo->prepare("SELECT student_id sid, COUNT(*) attempts, COUNT(DISTINCT DATE(finished_at)) days, MAX(finished_at) last_at
+            FROM quiz_attempts
+            WHERE student_id IN ($in) AND finished_at IS NOT NULL AND finished_at >= ?
+            GROUP BY student_id");
+        $st->execute([$from . ' 00:00:00']);
+        foreach ($st->fetchAll() as $r) $quizActivity[(int)$r['sid']] = $r;
+    }
 
-    // آخرین فعالیت (پادکست یا لایتنر) برای مرتب‌سازی
+    // آخرین فعالیت برای مرتب‌سازی
     foreach ($students as &$s) {
         $sid = (int)$s['id'];
-        $times = array_filter([$podcast[$sid]['last_at'] ?? null, $leitner[$sid]['last_at'] ?? null]);
+        $times = array_filter([$podcast[$sid]['last_at'] ?? null, $leitner[$sid]['last_at'] ?? null, $quizActivity[$sid]['last_at'] ?? null]);
         $s['last_activity'] = $times ? max($times) : null;
     }
     unset($s);
@@ -120,10 +131,13 @@ function usage_report_page(string $role): void
     <?php if (!$ready): ?>
     <p class="mx-5 mt-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-xs rounded-xl px-4 py-3">ابتدا فایل sql_migrations/9_phones_usage_notify.sql را روی دیتابیس اجرا کنید.</p>
     <?php endif; ?>
+    <?php if (!$quizReady): ?>
+    <p class="mx-5 mt-2 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs rounded-xl px-4 py-3">برای نمایش جزئیات آزمون، جدول‌های آزمون را با migrationهای مربوطه فعال کنید.</p>
+    <?php endif; ?>
 
     <p class="px-5 mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">
         <?= ui_fa_digits((string)count($students)) ?> دانش‌آموز — <?= ui_fa_digits((string)$active) ?> نفر در ۲ ماه اخیر تمرین داشته‌اند.
-        مدت = زمان حضور در صفحه و پخش پادکست. روی نام هر دانش‌آموز بزنید تا تاریخ‌ها و دقیقه‌ی هر روز را ببینید.
+        مدت = زمان حضور در صفحه و پخش پادکست. روی نام هر دانش‌آموز بزنید تا جزئیات روزانه و آزمون‌های تکمیل‌شده را ببینید.
     </p>
 
     <div class="px-5 py-3 space-y-3">
@@ -131,7 +145,11 @@ function usage_report_page(string $role): void
     $detailQ = $classId ? '&class_id=' . $classId : '';
     foreach ($students as $s):
         $sid = (int)$s['id'];
-        $feat = [['پادکست', 'fuchsia', $podcast[$sid] ?? null], ['جعبه لایتنر', 'orange', $leitner[$sid] ?? null]]; ?>
+        $feat = [
+            ['پادکست', 'fuchsia', $podcast[$sid] ?? null, 'time'],
+            ['جعبه لایتنر', 'orange', $leitner[$sid] ?? null, 'time'],
+            ['آزمون تستی', 'blue', $quizActivity[$sid] ?? null, 'quiz'],
+        ]; ?>
         <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">
             <a href="student_activity_detail.php?student_id=<?= $sid ?>" class="block mb-3">
                 <p class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($s['full_name']) ?> <span class="text-[11px] text-blue-500">← جزئیات</span></p>
@@ -140,11 +158,15 @@ function usage_report_page(string $role): void
                     آخرین تمرین: <?= $s['last_activity'] ? e(usage_fmt_datetime($s['last_activity'])) : 'تمرینی در ۲ ماه اخیر ثبت نشده' ?>
                 </p>
             </a>
-            <?php foreach ($feat as [$label, $color, $row]): ?>
+            <?php foreach ($feat as [$label, $color, $row, $kind]): ?>
             <div class="mb-2 rounded-xl bg-<?= $color ?>-50 dark:bg-<?= $color ?>-900/10 px-3 py-2 flex items-center justify-between text-xs">
                 <span class="font-medium text-<?= $color ?>-700 dark:text-<?= $color ?>-300"><?= $label ?></span>
                 <span class="text-zinc-700 dark:text-zinc-200">
-                    <?= $row ? e(usage_fmt_duration((int)$row['secs'])) . ' · ' . ui_fa_digits((string)(int)$row['days']) . ' روز' : 'تمرین نکرده' ?>
+                    <?php if ($kind === 'quiz'): ?>
+                        <?= $row ? ui_fa_digits((string)(int)$row['attempts']) . ' آزمون · ' . ui_fa_digits((string)(int)$row['days']) . ' روز' : 'شرکت نکرده' ?>
+                    <?php else: ?>
+                        <?= $row ? e(usage_fmt_duration((int)$row['secs'])) . ' · ' . ui_fa_digits((string)(int)$row['days']) . ' روز' : 'تمرین نکرده' ?>
+                    <?php endif; ?>
                 </span>
             </div>
             <?php endforeach; ?>
@@ -160,7 +182,7 @@ function usage_report_page(string $role): void
     ui_page_end();
 }
 
-/** صفحه‌ی جزئیات یک دانش‌آموز: هر تاریخ و مدت تمرین (۶۰ روز اخیر) */
+/** صفحه‌ی جزئیات یک دانش‌آموز: روزهای تمرین و آزمون‌های تکمیل‌شده (۶۰ روز اخیر) */
 function usage_detail_page(string $role): void
 {
     global $pdo;
@@ -180,10 +202,10 @@ function usage_detail_page(string $role): void
     }
     if (!$student) redirect($role . '/student_activity.php');
 
-    $ready = true; $podcast = $leitner = []; $evalLast = null; $evalDays = 0;
+    $ready = true; $podcast = $leitner = $quizzes = []; $evalLast = null;
+    $from = date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'));
     try {
         usage_purge_old($pdo);
-        $from = date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'));
         $st = $pdo->prepare("SELECT u.usage_date d, SUM(u.opens) opens, SUM(u.seconds) secs, MAX(u.last_at) last_at
             FROM user_feature_usage u JOIN student_parent sp ON sp.parent_user_id = u.user_id
             WHERE u.feature='podcast' AND sp.student_id=? AND u.usage_date >= ? GROUP BY u.usage_date ORDER BY u.usage_date DESC");
@@ -194,6 +216,17 @@ function usage_detail_page(string $role): void
         $st = $pdo->prepare("SELECT MAX(last_at) FROM user_feature_usage WHERE feature='evaluation' AND student_id=?");
         $st->execute([$sid]); $evalLast = $st->fetchColumn() ?: null;
     } catch (Throwable $e) { $ready = false; }
+    $quizReady = true;
+    try {
+        $st = $pdo->prepare("SELECT qa.lesson, qa.total, qa.correct, qa.finished_at, b.title AS book_title
+            FROM quiz_attempts qa
+            LEFT JOIN leitner_books b ON b.id = qa.book_id
+            WHERE qa.student_id = ? AND qa.finished_at IS NOT NULL AND qa.finished_at >= ?
+            ORDER BY qa.finished_at DESC
+            LIMIT 200");
+        $st->execute([$sid, $from . ' 00:00:00']);
+        $quizzes = $st->fetchAll();
+    } catch (Throwable $e) { $quizReady = false; }
 
     ui_page_start('جزئیات فعالیت', 'student_activity.php', '../', $role === 'admin');
     ?>
@@ -204,6 +237,7 @@ function usage_detail_page(string $role): void
             <p class="text-[10px] text-zinc-400 mt-1">فقط عملکرد ۲ ماه اخیر نگه داشته می‌شود.</p>
         </div>
         <?php if (!$ready): ?><p class="bg-red-50 text-red-600 text-xs rounded-xl px-4 py-3">ابتدا migration 9 را اجرا کنید.</p><?php endif; ?>
+        <?php if (!$quizReady): ?><p class="bg-amber-50 text-amber-700 text-xs rounded-xl px-4 py-3">جزئیات آزمون در دسترس نیست؛ migrationهای آزمون را بررسی کنید.</p><?php endif; ?>
 
         <?php foreach ([['پادکست', 'fuchsia', $podcast], ['جعبه لایتنر', 'orange', $leitner]] as [$label, $color, $rows]):
             $tot = array_sum(array_column($rows, 'secs')); ?>
@@ -226,6 +260,29 @@ function usage_detail_page(string $role): void
             <?php endif; ?>
         </section>
         <?php endforeach; ?>
+
+        <section class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-medium text-blue-700 dark:text-blue-300">شرکت در آزمون تستی</h2>
+                <span class="text-[11px] text-zinc-500"><?= $quizzes ? ui_fa_digits((string)count($quizzes)) . ' آزمون در ۲ ماه اخیر' : '' ?></span>
+            </div>
+            <?php if (!$quizzes): ?>
+                <p class="text-xs text-zinc-400 text-center py-3">در ۲ ماه اخیر آزمون تکمیل‌شده‌ای ثبت نشده است.</p>
+            <?php else: ?>
+                <div class="divide-y divide-zinc-100 dark:divide-zinc-700">
+                    <?php foreach ($quizzes as $quiz): ?>
+                        <div class="py-2 text-xs">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="text-zinc-800 dark:text-zinc-100" dir="auto"><?= e((string)($quiz['book_title'] ?? 'کتاب حذف‌شده')) ?><?= !empty($quiz['lesson']) ? ' · ' . e((string)$quiz['lesson']) : '' ?></span>
+                                <b class="shrink-0 text-zinc-700 dark:text-zinc-200"><?= ui_fa_digits((string)(int)$quiz['correct']) ?> از <?= ui_fa_digits((string)(int)$quiz['total']) ?></b>
+                            </div>
+                            <p class="mt-1 text-[10px] text-zinc-500"><?= e(ui_weekday_fa(date('Y-m-d', strtotime($quiz['finished_at'])))) ?> <?= e(ui_fa_digits(gregorianToJalali(date('Y-m-d', strtotime($quiz['finished_at']))))) ?> · ساعت <?= e(ui_fa_digits(date('H:i', strtotime($quiz['finished_at'])))) ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php if (count($quizzes) === 200): ?><p class="mt-2 text-[10px] text-zinc-400">جدیدترین ۲۰۰ آزمون نمایش داده شده‌اند.</p><?php endif; ?>
+            <?php endif; ?>
+        </section>
 
         <div class="rounded-xl bg-blue-50 dark:bg-blue-900/10 px-4 py-3 flex items-center justify-between text-xs">
             <span class="font-medium text-blue-700 dark:text-blue-300">آخرین دیدن ارزشیابی روزانه</span>
