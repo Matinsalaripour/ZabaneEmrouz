@@ -15,6 +15,9 @@ $tilesByHref = [];
 foreach ($tiles as $tile) $tilesByHref[$tile['href']] = $tile;
 $savedOrder = $cfg['_order'] ?? [];
 $orderedHrefs = admin_icons_resolve_order(is_array($savedOrder) ? $savedOrder : [], $known);
+$tiles = array_map(static function (string $href) use ($tilesByHref): array {
+    return $tilesByHref[$href];
+}, $orderedHrefs);
 
 if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'reset_all') {
@@ -66,7 +69,7 @@ ui_flash($flash, $errors);
 if (!$ready): ui_flash('', ['ابتدا فایل sql_migrations/11_sms_shad_quiz_leitner_extras.sql را روی دیتابیس اجرا کنید.']); ui_page_end(); exit; endif;
 ?>
 <form id="tileIconForm" method="POST" enctype="multipart/form-data" class="px-5 py-5 space-y-3">
-    <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-6">برای جابه‌جایی، از دکمه‌های بالا/پایین یا دستگیره‌ی کشیدن استفاده کنید. ترتیب ذخیره‌شده در میانبرهای صفحه‌ی اصلی اعمال می‌شود. برای هر بخش می‌توانید ایموجی/تصویر و رنگ را هم تغییر دهید.</p>
+    <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-6">برای جابه‌جایی، از دکمه‌های بالا/پایین یا دستگیره‌ی کشیدن استفاده کنید. ترتیب میانبرهای صفحه‌ی اصلی را می‌توانید مستقیماً از خود داشبورد هم با کشیدن آیکون‌ها تغییر دهید. برای هر بخش می‌توانید ایموجی/تصویر و رنگ را هم تغییر دهید.</p>
     <input id="tileOrder" type="hidden" name="tile_order" value="<?= e(json_encode($orderedHrefs, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>">
     <div id="tileIconList" class="space-y-3">
     <?php foreach ($tiles as $i => $t): $c = $cfg[$t['href']] ?? []; $col = $c['color'] ?? $t['color']; ?>

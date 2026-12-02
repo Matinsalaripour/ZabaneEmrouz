@@ -455,9 +455,19 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 .ze-admin .ze-dashboard .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
 .ze-admin .ze-dashboard-shortcuts { padding-bottom: 12px; }
+.ze-admin .ze-dashboard-shortcuts-hint { margin-top: 4px; color: var(--ze-text-muted); font-size: 10px; }
 .ze-admin .ze-dashboard-shortcut-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 15px 8px; }
-.ze-admin .ze-dashboard-section-label { grid-column: 1 / -1; margin: 8px 2px 0; padding: 0 0 7px; border-bottom: 1px solid var(--ze-border); color: var(--ze-text-muted); font-size: 10px; font-weight: 700; }
+.ze-admin .ze-dashboard-section-label { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; margin: 8px 2px 0; padding: 0 0 7px; border-bottom: 1px solid var(--ze-border); color: var(--ze-text-muted); font-size: 10px; font-weight: 700; }
 .ze-admin .ze-dashboard-section-label:not(:first-child) { margin-top: 12px; }
+.ze-admin .ze-dashboard-section-edit { display: inline-grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; padding: 4px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text-muted); background: var(--ze-surface); cursor: pointer; }
+.ze-admin .ze-dashboard-section-edit[hidden] { display: none; }
+.ze-admin .ze-dashboard-section-edit:hover { color: var(--ze-primary); border-color: var(--ze-primary); }
+.ze-admin .ze-dashboard-section-edit svg { width: 14px; height: 14px; }
+.ze-admin .ze-dashboard-section-input { width: min(320px, 55%); min-width: 100px; padding: 5px 8px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text); background: var(--ze-surface); font: inherit; }
+.ze-admin .ze-dashboard-section-editor { display: inline-flex; align-items: center; gap: 5px; }
+.ze-admin .ze-dashboard-section-save,
+.ze-admin .ze-dashboard-section-cancel { padding: 4px 8px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text-soft); background: var(--ze-surface); font: inherit; cursor: pointer; }
+.ze-admin .ze-dashboard-section-save { color: var(--ze-primary); }
 .ze-admin .ze-dashboard-shortcut-grid > a {
   position: relative;
   display: flex;
@@ -478,6 +488,8 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 }
 .ze-admin .ze-dashboard-shortcut-grid > a:hover { border-color: color-mix(in srgb, var(--ze-primary) 38%, var(--ze-border)) !important; color: var(--ze-primary) !important; background: var(--ze-surface-muted) !important; box-shadow: var(--ze-shadow-sm); transform: translateY(-2px); }
 .ze-admin .ze-dashboard-shortcut-grid > a:active { transform: scale(.98); }
+.ze-admin .ze-dashboard-shortcut-grid > a[draggable="true"] { cursor: grab; }
+.ze-admin .ze-dashboard-shortcut-grid > a.is-dragging { opacity: .4; cursor: grabbing; }
 .ze-admin .ze-dashboard-shortcut-grid > a > div.w-12.h-12 { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; overflow: hidden; border-radius: 14px; color: #fff; box-shadow: 0 5px 12px rgb(36 41 80 / 12%); }
 .ze-admin .ze-dashboard-shortcut-grid > a > div.w-12.h-12 > svg { width: 22px; height: 22px; color: #fff; }
 .ze-admin .ze-dashboard-shortcut-grid > a > div.w-12.h-12 > span { font-size: 23px; line-height: 1; }

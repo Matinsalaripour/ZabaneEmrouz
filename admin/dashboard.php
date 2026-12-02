@@ -5,7 +5,58 @@ require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
 require_once __DIR__ . '/../includes/admin_layout.php';
 $__tileIcons = admin_icons_load($pdo);
-if ($__tileIcons) ob_start(fn($html) => admin_icons_filter($html, $__tileIcons));   // اعمال آیکون‌های سفارشی کاشی‌ها
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_tile_order') {
+    header('Content-Type: application/json; charset=UTF-8');
+    $requestedOrder = json_decode((string)($_POST['tile_order'] ?? ''), true);
+    if (!is_array($requestedOrder)) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'ترتیب آیکون‌ها معتبر نیست.']);
+        exit;
+    }
+
+    try {
+        $knownTiles = array_column(admin_icons_tiles(), 'href');
+        $__tileIcons['_order'] = admin_icons_resolve_order($requestedOrder, $knownTiles);
+        admin_icons_save($pdo, $__tileIcons);
+        echo json_encode(['ok' => true]);
+    } catch (Throwable $e) {
+        error_log('Could not save admin dashboard tile order: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'ذخیره ترتیب آیکون‌ها انجام نشد. دوباره تلاش کنید.']);
+    }
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_section_label') {
+    header('Content-Type: application/json; charset=UTF-8');
+    $sectionKey = $_POST['section_key'] ?? '';
+    $sectionLabel = $_POST['section_label'] ?? '';
+    if (!is_string($sectionKey) || !in_array($sectionKey, admin_icons_sections(), true)
+        || !is_string($sectionLabel) || trim($sectionLabel) === '' || mb_strlen(trim($sectionLabel)) > 80) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'عنوان واردشده معتبر نیست؛ عنوان باید بین ۱ تا ۸۰ نویسه باشد.']);
+        exit;
+    }
+
+    $sectionLabel = trim($sectionLabel);
+    try {
+        $sectionLabels = is_array($__tileIcons['_sections'] ?? null) ? $__tileIcons['_sections'] : [];
+        if ($sectionLabel === $sectionKey) unset($sectionLabels[$sectionKey]);
+        else $sectionLabels[$sectionKey] = $sectionLabel;
+        if ($sectionLabels) $__tileIcons['_sections'] = $sectionLabels;
+        else unset($__tileIcons['_sections']);
+        admin_icons_save($pdo, $__tileIcons);
+        echo json_encode(['ok' => true]);
+    } catch (Throwable $e) {
+        error_log('Could not save admin dashboard section label: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'ذخیره عنوان انجام نشد. دوباره تلاش کنید.']);
+    }
+    exit;
+}
+
+ob_start(fn($html) => admin_icons_filter($html, $__tileIcons));   // اعمال تنظیمات آیکون‌های داشبورد
 
 // «نادیده گرفتن» هشدار نبودنِ شهریه برای یک کلاس
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ack_tuition_warning') {
@@ -263,6 +314,7 @@ ze_admin_layout_start(
                 <div>
                     <span class="ze-dashboard-eyebrow">میانبرها</span>
                     <h2 id="ze-dashboard-shortcuts-title">دسترسی سریع به امکانات</h2>
+                    <p class="ze-dashboard-shortcuts-hint">برای تغییر ترتیب، آیکون‌ها را بکشید و در جای دلخواه رها کنید.</p>
                 </div>
             </div>
             <div class="ze-dashboard-shortcut-grid">
@@ -558,6 +610,191 @@ ze_admin_layout_start(
     </div>
 </div>
 
+<script>
+(() => {
+    document.querySelectorAll('.ze-dashboard-section-label[data-section-key]').forEach(heading => {
+        const editButton = heading.querySelector('[data-section-edit]');
+        const title = heading.querySelector('[data-section-title]');
+        if (!editButton || !title) return;
+
+        editButton.addEventListener('click', () => {
+            if (heading.querySelector('[data-section-editor]')) return;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.maxLength = 80;
+            input.value = title.textContent.trim();
+            input.className = 'ze-dashboard-section-input';
+            input.setAttribute('aria-label', 'عنوان گروه');
+
+            const actions = document.createElement('span');
+            actions.className = 'ze-dashboard-section-editor';
+            actions.setAttribute('data-section-editor', '');
+            let savingTitle = false;
+
+            const saveButton = document.createElement('button');
+            saveButton.type = 'button';
+            saveButton.className = 'ze-dashboard-section-save';
+            saveButton.textContent = 'ذخیره';
+
+            const cancelButton = document.createElement('button');
+            cancelButton.type = 'button';
+            cancelButton.className = 'ze-dashboard-section-cancel';
+            cancelButton.textContent = 'لغو';
+
+            title.replaceWith(input);
+            editButton.hidden = true;
+            actions.append(saveButton, cancelButton);
+            heading.appendChild(actions);
+            input.focus();
+            input.select();
+
+            const closeEditor = () => {
+                input.replaceWith(title);
+                editButton.hidden = false;
+                actions.remove();
+            };
+            const saveTitle = async () => {
+                if (savingTitle) return;
+                const label = input.value.trim();
+                if (!label || label.length > 80) {
+                    if (window.ZabaneAdmin) window.ZabaneAdmin.toast('عنوان باید بین ۱ تا ۸۰ نویسه باشد.', 'warning');
+                    input.focus();
+                    return;
+                }
+
+                savingTitle = true;
+                saveButton.disabled = true;
+                cancelButton.disabled = true;
+                try {
+                    const response = await fetch('dashboard.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                        body: new URLSearchParams({
+                            action: 'save_section_label',
+                            section_key: heading.dataset.sectionKey,
+                            section_label: label
+                        })
+                    });
+                    const result = await response.json().catch(() => null);
+                    if (!response.ok || !result || !result.ok) {
+                        throw new Error(result && result.error ? result.error : 'ذخیره عنوان انجام نشد. دوباره تلاش کنید.');
+                    }
+
+                    title.textContent = label;
+                    editButton.setAttribute('aria-label', `ویرایش عنوان ${label}`);
+                    closeEditor();
+                    if (window.ZabaneAdmin) window.ZabaneAdmin.toast('عنوان گروه ذخیره شد.');
+                } catch (error) {
+                    savingTitle = false;
+                    saveButton.disabled = false;
+                    cancelButton.disabled = false;
+                    if (window.ZabaneAdmin) window.ZabaneAdmin.toast(error.message || 'ذخیره عنوان انجام نشد.', 'danger');
+                }
+            };
+
+            saveButton.addEventListener('click', saveTitle);
+            cancelButton.addEventListener('click', () => {
+                if (!savingTitle) closeEditor();
+            });
+            input.addEventListener('keydown', event => {
+                if (savingTitle) return;
+                if (event.key === 'Enter') saveTitle();
+                if (event.key === 'Escape') closeEditor();
+            });
+        });
+    });
+})();
+</script>
+<script>
+(() => {
+    const grid = document.querySelector('.ze-dashboard-shortcut-grid');
+    if (!grid) return;
+
+    const tiles = () => Array.from(grid.querySelectorAll(':scope > a'));
+    let draggedTile = null;
+    let saving = false;
+
+    tiles().forEach(tile => {
+        tile.draggable = true;
+        tile.setAttribute('aria-grabbed', 'false');
+    });
+
+    grid.addEventListener('dragstart', event => {
+        const tile = event.target.closest('a');
+        if (saving || !tile || !grid.contains(tile)) {
+            event.preventDefault();
+            return;
+        }
+        draggedTile = tile;
+        tile.classList.add('is-dragging');
+        tile.setAttribute('aria-grabbed', 'true');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', tile.getAttribute('href'));
+    });
+
+    grid.addEventListener('dragover', event => {
+        if (draggedTile && event.target.closest('.ze-dashboard-shortcut-grid > a')) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        }
+    });
+
+    grid.addEventListener('drop', async event => {
+        const target = event.target.closest('a');
+        if (!draggedTile || !target || !grid.contains(target) || draggedTile === target) return;
+        event.preventDefault();
+
+        const previousChildren = Array.from(grid.children);
+        const previousTiles = tiles();
+        const bounds = target.getBoundingClientRect();
+        const rtl = getComputedStyle(grid).direction === 'rtl';
+        const inUpperHalf = event.clientY < bounds.top + bounds.height / 2;
+        const nearVerticalCenter = Math.abs(event.clientY - (bounds.top + bounds.height / 2)) < bounds.height * 0.25;
+        const before = nearVerticalCenter
+            ? (rtl ? event.clientX > bounds.left + bounds.width / 2 : event.clientX < bounds.left + bounds.width / 2)
+            : inUpperHalf;
+
+        const nextTiles = previousTiles.filter(tile => tile !== draggedTile);
+        const targetIndex = nextTiles.indexOf(target);
+        nextTiles.splice(targetIndex + (before ? 0 : 1), 0, draggedTile);
+        const placeholders = previousTiles.map(() => document.createComment('tile-slot'));
+        previousTiles.forEach((tile, index) => grid.replaceChild(placeholders[index], tile));
+        nextTiles.forEach((tile, index) => grid.replaceChild(tile, placeholders[index]));
+
+        const tileOrder = tiles().map(tile => tile.getAttribute('href'));
+        const previousOrder = previousTiles.map(tile => tile.getAttribute('href'));
+        if (tileOrder.every((href, index) => href === previousOrder[index])) return;
+
+        saving = true;
+        try {
+            const response = await fetch('dashboard.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({ action: 'save_tile_order', tile_order: JSON.stringify(tileOrder) })
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result || !result.ok) {
+                throw new Error(result && result.error ? result.error : 'ذخیره ترتیب آیکون‌ها انجام نشد. دوباره تلاش کنید.');
+            }
+            if (window.ZabaneAdmin) window.ZabaneAdmin.toast('ترتیب آیکون‌ها ذخیره شد.');
+        } catch (error) {
+            previousChildren.forEach(child => grid.appendChild(child));
+            if (window.ZabaneAdmin) window.ZabaneAdmin.toast(error.message || 'ذخیره ترتیب آیکون‌ها انجام نشد.', 'danger');
+        } finally {
+            saving = false;
+        }
+    });
+
+    grid.addEventListener('dragend', () => {
+        if (draggedTile) {
+            draggedTile.classList.remove('is-dragging');
+            draggedTile.setAttribute('aria-grabbed', 'false');
+        }
+        draggedTile = null;
+    });
+})();
+</script>
 <script>
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('<?= BASE_URL ?>/sw.js?v=1.2');

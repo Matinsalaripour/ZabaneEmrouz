@@ -37,6 +37,20 @@ function admin_icons_tiles(): array
     return array_values($out);
 }
 
+/** عنوان‌های گروه‌های میانبر داشبورد را به ترتیب نمایش برمی‌گرداند. */
+function admin_icons_sections(): array
+{
+    $src = (string)@file_get_contents(__DIR__ . '/../admin/dashboard.php');
+    $sections = [];
+    if (preg_match_all('#<h3 class="ze-dashboard-section-label">([^<]+)</h3>#u', $src, $matches)) {
+        foreach ($matches[1] as $label) {
+            $label = trim($label);
+            if ($label !== '' && !in_array($label, $sections, true)) $sections[] = $label;
+        }
+    }
+    return $sections;
+}
+
 /** ترتیب ذخیره‌شده را به فهرستی کامل و بدون لینک ناشناخته تبدیل می‌کند. */
 function admin_icons_resolve_order(array $requested, array $known): array
 {
@@ -91,7 +105,21 @@ function admin_icons_filter(string $html, array $cfg): string
     }
     $orderedTiles = array_map(static fn(string $href): string => $tiles[$href], $order);
     $index = 0;
-    return (string)preg_replace_callback(ADMIN_TILE_RE, static function ($match) use (&$index, $orderedTiles) {
+    $html = (string)preg_replace_callback(ADMIN_TILE_RE, static function ($match) use (&$index, $orderedTiles) {
         return $orderedTiles[$index++] ?? $match[0];
     }, $html);
+
+    $sectionLabels = is_array($cfg['_sections'] ?? null) ? $cfg['_sections'] : [];
+    return (string)preg_replace_callback(
+        '#(<h3 class="ze-dashboard-section-label">)([^<]*)(</h3>)#u',
+        static function ($match) use ($sectionLabels) {
+            $default = trim($match[2]);
+            $label = $sectionLabels[$default] ?? null;
+            if (!is_string($label) || trim($label) === '') $label = $default;
+            $escapedKey = htmlspecialchars($default, ENT_QUOTES, 'UTF-8');
+            $escapedLabel = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+            return '<h3 class="ze-dashboard-section-label" data-section-key="' . $escapedKey . '"><span data-section-title>' . $escapedLabel . '</span><button type="button" class="ze-dashboard-section-edit" data-section-edit aria-label="ویرایش عنوان ' . $escapedLabel . '" title="ویرایش عنوان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></h3>';
+        },
+        $html
+    );
 }
