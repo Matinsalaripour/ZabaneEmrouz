@@ -135,41 +135,519 @@ if ($selectedChild) {
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
+    <style>
+        body {
+            background: #f3f5fb;
+            background-image: radial-gradient(ellipse at 90% 0, rgba(99, 102, 241, .09), transparent 34rem);
+        }
+
+        html.dark body {
+            background: #09090b;
+            background-image: radial-gradient(ellipse at 90% 0, rgba(79, 70, 229, .12), transparent 34rem);
+        }
+
+        #parentDashboard {
+            position: relative;
+            width: min(100%, 560px);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+            box-shadow: 0 16px 70px rgba(24, 24, 27, .08);
+        }
+
+        #parentDashboard .parent-hero {
+            position: relative;
+            isolation: isolate;
+            padding-top: calc(1.5rem + env(safe-area-inset-top));
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 8% 10%, rgba(45, 212, 191, .24), transparent 42%),
+                radial-gradient(ellipse at 95% 0, rgba(129, 140, 248, .35), transparent 44%),
+                linear-gradient(145deg, #111827 0%, #172554 54%, #312e81 100%);
+            background-size: 140% 140%;
+            animation: parent-gradient-shift 14s ease-in-out infinite alternate;
+        }
+
+        #parentDashboard .parent-hero::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            top: -5rem;
+            right: -2rem;
+            width: 14rem;
+            height: 14rem;
+            border-radius: 50%;
+            background: rgba(34, 211, 238, .2);
+            filter: blur(48px);
+            animation: parent-glow-drift 9s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        #parentDashboard .parent-hero::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            width: 15rem;
+            height: 15rem;
+            left: -7rem;
+            bottom: -9rem;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 50%;
+            box-shadow: 0 0 0 2rem rgba(255, 255, 255, .025), 0 0 0 4rem rgba(255, 255, 255, .02);
+            animation: parent-orbit 30s linear infinite;
+            pointer-events: none;
+        }
+
+        #parentDashboard .parent-header-bar {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 1.5rem;
+        }
+
+        #parentDashboard .parent-avatar {
+            position: relative;
+            isolation: isolate;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 8px 20px rgba(0, 0, 0, .22);
+            animation: parent-avatar-pop .75s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        #parentDashboard .parent-greeting {
+            margin-top: .2rem;
+            color: rgba(224, 231, 255, .7);
+            font-size: .72rem;
+            animation: parent-fade-up .65s .1s both;
+        }
+
+        #parentDashboard .parent-theme-button {
+            width: 2.6rem;
+            height: 2.6rem;
+            border: 1px solid rgba(255, 255, 255, .14);
+            background: rgba(255, 255, 255, .1);
+            color: white;
+            backdrop-filter: blur(12px);
+            transition: transform .3s ease, background .3s ease, box-shadow .3s ease;
+        }
+
+        #parentDashboard .parent-theme-button:active {
+            transform: scale(.92);
+        }
+
+        #parentDashboard .parent-child-card {
+            position: relative;
+            z-index: 1;
+            border-color: rgba(255, 255, 255, .16);
+            background: rgba(255, 255, 255, .09);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+            backdrop-filter: blur(16px);
+            animation: parent-fade-up .7s .12s both;
+        }
+
+        #parentDashboard .parent-student-avatar {
+            box-shadow: 0 0 0 3px rgba(45, 212, 191, .25), 0 5px 16px rgba(0, 0, 0, .2);
+            animation: parent-avatar-pop .8s .18s both;
+        }
+
+        #parentDashboard .parent-child-card select {
+            max-width: 9.5rem;
+            min-height: 2.25rem;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background-color: rgba(15, 23, 42, .55);
+        }
+
+        #parentDashboard .parent-stats-wrap {
+            position: relative;
+            z-index: 2;
+            margin-top: -1.25rem;
+        }
+
+        #parentDashboard .parent-stats {
+            gap: 0;
+            padding: 1.1rem .5rem 1rem;
+            overflow: hidden;
+            background: linear-gradient(125deg, #ffffff 0%, #f0f9ff 48%, #f5f3ff 100%);
+            border-color: rgba(226, 232, 240, .8);
+            box-shadow: 0 16px 34px rgba(59, 130, 246, .11), 0 4px 12px rgba(15, 23, 42, .04);
+            animation: parent-fade-up .65s .08s both;
+        }
+
+        #parentDashboard .parent-stat {
+            position: relative;
+            padding: .2rem .25rem;
+        }
+
+        #parentDashboard .parent-stat:nth-child(1) .parent-stat-value {
+            color: #2563eb;
+        }
+
+        #parentDashboard .parent-stat:nth-child(2) .parent-stat-value {
+            color: #0f9f8f;
+        }
+
+        #parentDashboard .parent-stat:nth-child(3) .parent-stat-value {
+            color: #7c3aed;
+        }
+
+        #parentDashboard .parent-stat-value {
+            font-size: clamp(1.35rem, 6vw, 1.8rem);
+            line-height: 1.2;
+            letter-spacing: -.04em;
+            animation: parent-stat-pop .7s cubic-bezier(.2, 1.5, .4, 1) both;
+        }
+
+        #parentDashboard .parent-stat:nth-child(2) .parent-stat-value {
+            animation-delay: .08s;
+        }
+
+        #parentDashboard .parent-stat:nth-child(3) .parent-stat-value {
+            animation-delay: .16s;
+        }
+
+        #parentDashboard .parent-stat-progress {
+            height: .3rem;
+            margin: .55rem .3rem 0;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #dbeafe;
+        }
+
+        #parentDashboard .parent-stat-progress span {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #38bdf8, #6366f1);
+            box-shadow: 0 0 12px rgba(99, 102, 241, .35);
+            animation: parent-progress-fill 1.2s .3s ease-out forwards;
+        }
+
+        #parentDashboard .parent-section-heading {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: .75rem;
+            margin-bottom: .85rem;
+        }
+
+        #parentDashboard .parent-schedule-card {
+            border-radius: 1.25rem;
+            border-color: #dbeafe;
+            box-shadow: 0 8px 24px rgba(14, 165, 233, .08);
+            animation: parent-fade-up .65s .15s both;
+        }
+
+        #parentDashboard .parent-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .75rem;
+        }
+
+        #parentDashboard .parent-quick-grid > a {
+            position: relative;
+            min-height: 7rem;
+            padding: 1rem .65rem;
+            gap: .7rem;
+            overflow: hidden;
+            border-radius: 1.25rem;
+            border-color: color-mix(in srgb, var(--tile-accent, #94a3b8) 22%, white);
+            background: linear-gradient(145deg, var(--tile-tint, #fff), #fff 78%);
+            box-shadow: 0 7px 18px color-mix(in srgb, var(--tile-accent, #94a3b8) 10%, transparent);
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s ease, border-color .28s ease;
+            animation: parent-card-enter .62s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        #parentDashboard .parent-quick-grid > a::before {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            top: -1.7rem;
+            right: -1.7rem;
+            width: 5.2rem;
+            height: 5.2rem;
+            border-radius: 50%;
+            background: var(--tile-accent, #94a3b8);
+            opacity: .13;
+            transition: transform .45s ease, opacity .3s ease;
+            pointer-events: none;
+        }
+
+        #parentDashboard .parent-quick-grid > a > div:not(.absolute),
+        #parentDashboard .parent-quick-grid > a > span:not(.absolute) {
+            position: relative;
+            z-index: 1;
+        }
+
+        #parentDashboard .parent-quick-grid > a:nth-child(1) { --tile-accent: #3b82f6; --tile-tint: #eff6ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(2) { --tile-accent: #14b8a6; --tile-tint: #f0fdfa; }
+        #parentDashboard .parent-quick-grid > a:nth-child(3) { --tile-accent: #22c55e; --tile-tint: #f0fdf4; }
+        #parentDashboard .parent-quick-grid > a:nth-child(4) { --tile-accent: #a855f7; --tile-tint: #faf5ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(5) { --tile-accent: #f59e0b; --tile-tint: #fffbeb; }
+        #parentDashboard .parent-quick-grid > a:nth-child(6) { --tile-accent: #84cc16; --tile-tint: #f7fee7; }
+        #parentDashboard .parent-quick-grid > a:nth-child(7) { --tile-accent: #06b6d4; --tile-tint: #ecfeff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(8) { --tile-accent: #d946ef; --tile-tint: #fdf4ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(9) { --tile-accent: #ec4899; --tile-tint: #fdf2f8; }
+        #parentDashboard .parent-quick-grid > a:nth-child(10) { --tile-accent: #6366f1; --tile-tint: #eef2ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(11) { --tile-accent: #f97316; --tile-tint: #fff7ed; }
+        #parentDashboard .parent-quick-grid > a:nth-child(12) { --tile-accent: #8b5cf6; --tile-tint: #f5f3ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(13) { --tile-accent: #0ea5e9; --tile-tint: #f0f9ff; }
+        #parentDashboard .parent-quick-grid > a:nth-child(14) { --tile-accent: #fb923c; --tile-tint: #fff7ed; }
+
+        #parentDashboard .parent-quick-grid > a:nth-child(1) { animation-delay: 0s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(2) { animation-delay: .035s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(3) { animation-delay: .07s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(4) { animation-delay: .105s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(5) { animation-delay: .14s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(6) { animation-delay: .175s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(7) { animation-delay: .21s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(8) { animation-delay: .245s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(9) { animation-delay: .28s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(10) { animation-delay: .315s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(11) { animation-delay: .35s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(12) { animation-delay: .385s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(13) { animation-delay: .42s; }
+        #parentDashboard .parent-quick-grid > a:nth-child(14) { animation-delay: .455s; }
+
+        #parentDashboard .parent-quick-grid > a > div:not(.absolute) {
+            background-image: linear-gradient(145deg, rgba(255, 255, 255, .28), rgba(15, 23, 42, .16));
+        }
+
+        #parentDashboard .parent-quick-grid > a:active {
+            transform: scale(.95);
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--tile-accent) 18%, transparent);
+        }
+
+        #parentDashboard .parent-quick-grid > a > div:not(.absolute) {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 1rem;
+            background-color: var(--tile-accent);
+            box-shadow: 0 8px 17px color-mix(in srgb, var(--tile-accent) 36%, transparent);
+            transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+        }
+
+        #parentDashboard .parent-quick-grid > a:active > div:not(.absolute) {
+            transform: rotate(-5deg) scale(.96);
+        }
+
+        #parentDashboard .parent-quick-grid > a > span:last-child {
+            color: color-mix(in srgb, var(--tile-accent) 60%, #1e293b);
+            font-size: .78rem;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        @media (hover: hover) {
+            #parentDashboard .parent-theme-button:hover {
+                transform: rotate(18deg) scale(1.08);
+                background: rgba(255, 255, 255, .2);
+                box-shadow: 0 0 22px rgba(129, 140, 248, .35);
+            }
+
+            #parentDashboard .parent-quick-grid > a:hover {
+                transform: translateY(-5px) scale(1.025);
+                border-color: color-mix(in srgb, var(--tile-accent) 48%, white);
+                box-shadow: 0 14px 26px color-mix(in srgb, var(--tile-accent) 19%, transparent);
+            }
+
+            #parentDashboard .parent-quick-grid > a:hover::before {
+                transform: scale(1.6);
+                opacity: .2;
+            }
+
+            #parentDashboard .parent-quick-grid > a:hover > div:not(.absolute) {
+                transform: translateY(-2px) rotate(-6deg) scale(1.08);
+                box-shadow: 0 12px 22px color-mix(in srgb, var(--tile-accent) 43%, transparent);
+            }
+        }
+
+        #parentDashboard .parent-quick-grid > a > .absolute {
+            z-index: 2;
+            animation: parent-notice-pulse 2.2s ease-in-out infinite;
+        }
+
+        #parentDashboard .parent-bottom-nav {
+            width: min(100%, 560px);
+            padding: .7rem .45rem calc(.7rem + env(safe-area-inset-bottom));
+            border-color: rgba(226, 232, 240, .8);
+            background: rgba(255, 255, 255, .9);
+            box-shadow: 0 -8px 26px rgba(15, 23, 42, .07);
+            backdrop-filter: blur(18px);
+        }
+
+        #parentDashboard .parent-bottom-nav a[aria-current="page"] {
+            position: relative;
+            color: #4f46e5;
+        }
+
+        #parentDashboard .parent-bottom-nav a[aria-current="page"]::after {
+            content: "";
+            position: absolute;
+            bottom: -.35rem;
+            width: 1.15rem;
+            height: .2rem;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #06b6d4, #6366f1);
+            animation: parent-nav-indicator .45s ease-out both;
+        }
+
+        #parentDashboard .parent-bottom-nav a {
+            min-width: 3.75rem;
+            min-height: 2.8rem;
+            justify-content: center;
+            border-radius: .9rem;
+            transition: color .2s ease, background .2s ease;
+        }
+
+        #parentDashboard .parent-bottom-nav a:active {
+            background: rgba(99, 102, 241, .08);
+        }
+
+        html.dark #parentDashboard .parent-stats,
+        html.dark #parentDashboard .parent-quick-grid > a {
+            border-color: rgba(63, 63, 70, .8);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+        }
+
+        html.dark #parentDashboard .parent-stats {
+            background: linear-gradient(125deg, #27272a 0%, #1e293b 52%, #27203a 100%);
+        }
+
+        html.dark #parentDashboard .parent-stat:nth-child(1) .parent-stat-value { color: #93c5fd; }
+        html.dark #parentDashboard .parent-stat:nth-child(2) .parent-stat-value { color: #5eead4; }
+        html.dark #parentDashboard .parent-stat:nth-child(3) .parent-stat-value { color: #c4b5fd; }
+
+        html.dark #parentDashboard .parent-stat-progress {
+            background: rgba(99, 102, 241, .2);
+        }
+
+        html.dark #parentDashboard .parent-schedule-card {
+            border-color: rgba(56, 189, 248, .22);
+        }
+
+        html.dark #parentDashboard .parent-quick-grid > a {
+            background: linear-gradient(145deg, #27272a, #18181b 82%);
+        }
+
+        html.dark #parentDashboard .parent-quick-grid > a > span:last-child {
+            color: color-mix(in srgb, var(--tile-accent) 52%, #f4f4f5);
+        }
+
+        html.dark #parentDashboard .parent-quick-grid > a::before {
+            opacity: .2;
+        }
+
+        html.dark #parentDashboard .parent-bottom-nav {
+            border-color: rgba(63, 63, 70, .8);
+            background: rgba(24, 24, 27, .9);
+        }
+
+        @keyframes parent-card-enter {
+            0% { opacity: 0; transform: translateY(18px) scale(.96); }
+            72% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes parent-gradient-shift {
+            from { background-position: 0% 50%; }
+            to { background-position: 100% 50%; }
+        }
+
+        @keyframes parent-glow-drift {
+            from { transform: translate3d(0, 0, 0) scale(.88); opacity: .65; }
+            to { transform: translate3d(-2rem, 1rem, 0) scale(1.2); opacity: 1; }
+        }
+
+        @keyframes parent-orbit {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes parent-avatar-pop {
+            0% { opacity: 0; transform: scale(.72); }
+            75% { opacity: 1; transform: scale(1.08); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes parent-fade-up {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes parent-stat-pop {
+            from { opacity: 0; transform: translateY(7px) scale(.8); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes parent-progress-fill {
+            to { width: var(--attendance-progress, 0%); }
+        }
+
+        @keyframes parent-notice-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .25); }
+            50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+        }
+
+        @keyframes parent-nav-indicator {
+            from { opacity: 0; transform: scaleX(.3); }
+            to { opacity: 1; transform: scaleX(1); }
+        }
+
+        @media (min-width: 640px) {
+            #parentDashboard .parent-quick-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: .9rem;
+            }
+
+            #parentDashboard .parent-quick-grid > a {
+                min-height: 8rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #parentDashboard *,
+            #parentDashboard *::before,
+            #parentDashboard *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
 </head>
 <body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
+    <div id="parentDashboard" class="mx-auto min-h-screen bg-white dark:bg-zinc-900">
 
         <!-- Header -->
-        <header class="bg-gradient-to-b from-zinc-900 to-zinc-800 dark:from-zinc-950 dark:to-zinc-900 px-5 pt-12 pb-8">
-            <div class="flex items-center justify-between mb-8">
+        <header class="parent-hero px-5 pb-8">
+            <div class="parent-header-bar flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
+                    <div class="parent-avatar w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
                         <?= e(mb_substr($user['full_name'],0,2)) ?>
                     </div>
                     <div>
                         <h1 class="text-white text-sm font-medium"><?= e($user['full_name']) ?></h1>
-                        <p class="text-zinc-400 text-xs mt-0.5">ولی دانش‌آموز</p>
+                        <p class="parent-greeting">همراه مسیر یادگیری فرزندتان</p>
                     </div>
                 </div>
-                <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400">
+                <button type="button" aria-label="تغییر پوسته" onclick="toggleTheme()" class="parent-theme-button rounded-full flex items-center justify-center">
                     <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                     <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                 </button>
             </div>
 
           <?php if ($selectedChild): ?>
-    <div class="bg-zinc-800/50 dark:bg-zinc-800/30 rounded-2xl p-4 backdrop-blur-sm border border-zinc-700/50">
+    <div class="parent-child-card rounded-2xl p-4 backdrop-blur-sm border">
         <div class="flex items-center gap-3 mb-3">
             <!-- Avatar Section -->
-            <div class="w-10 h-10 rounded-full overflow-hidden bg-zinc-700 border border-zinc-600 flex-shrink-0">
+            <div class="parent-student-avatar w-10 h-10 rounded-full overflow-hidden bg-zinc-700 border border-zinc-600 flex-shrink-0">
                 <img src="<?= !empty($selectedChild['avatar']) ? '/assets/avatars/students/'.e($selectedChild['avatar']) : 'https://ui-avatars.com/api/?name=' . urlencode($selectedChild['full_name']) . '&background=random' ?>" 
                      alt="<?= e($selectedChild['full_name']) ?>" 
                      class="w-full h-full object-cover">
             </div>
 
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-white font-medium"><?= e($selectedChild['full_name']) ?></h2>
+                    <h2 class="text-white font-medium min-w-0 flex-1 truncate pl-2"><?= e($selectedChild['full_name']) ?></h2>
                     <?php if (count($children) > 1): ?>
                     <form method="GET">
                         <select name="child_id" onchange="this.form.submit()" class="bg-zinc-700/50 text-white text-xs rounded-full px-3 py-1 outline-none">
@@ -182,11 +660,11 @@ if ($selectedChild) {
                     <span class="text-xs text-zinc-400 bg-zinc-700/50 px-2 py-1 rounded-full">دانش‌آموز</span>
                     <?php endif; ?>
                 </div>
-                <div class="flex items-center gap-4 text-xs text-zinc-400 mt-1">
-                    <span><?= e($classInfo['name'] ?? 'بدون کلاس') ?></span>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400 mt-1">
+                    <span class="min-w-0 max-w-full truncate"><?= e($classInfo['name'] ?? 'بدون کلاس') ?></span>
                     <?php if ($classInfo): ?>
                     <span>•</span>
-                    <span>مدرس: <?= e($classInfo['teacher_name'] ?? 'تعیین‌نشده') ?></span>
+                    <span class="min-w-0 max-w-full truncate">مدرس: <?= e($classInfo['teacher_name'] ?? 'تعیین‌نشده') ?></span>
                     <?php endif; ?>
                 </div>
             </div>
@@ -208,18 +686,23 @@ if ($selectedChild) {
 
         <?php if ($selectedChild): ?>
         <!-- Stats -->
-        <div class="px-5 -mt-6">
-            <div class="bg-white dark:bg-zinc-800 rounded-2xl shadow-lg dark:shadow-none p-5 grid grid-cols-3 gap-4 border border-zinc-200 dark:border-zinc-700">
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-zinc-900 dark:text-white mb-1"><?= $attendancePercent !== null ? $attendancePercent.'%' : '—' ?></div>
+        <div class="parent-stats-wrap px-5">
+            <div class="parent-stats bg-white dark:bg-zinc-800 rounded-2xl p-5 grid grid-cols-3 border">
+                <div class="parent-stat text-center">
+                    <div class="parent-stat-value font-bold text-zinc-900 dark:text-white mb-1"><?= $attendancePercent !== null ? $attendancePercent.'%' : '—' ?></div>
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">حضور</div>
+                    <?php if ($attendancePercent !== null): ?>
+                    <div class="parent-stat-progress" role="progressbar" aria-label="درصد حضور" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int)$attendancePercent ?>">
+                        <span style="--attendance-progress: <?= (int)$attendancePercent ?>%"></span>
+                    </div>
+                    <?php endif; ?>
                 </div>
-                <div class="text-center border-r border-l border-zinc-200 dark:border-zinc-700">
-                    <div class="text-2xl font-bold text-zinc-900 dark:text-white mb-1"><?= $sessionCount ?></div>
+                <div class="parent-stat text-center border-r border-l border-zinc-200 dark:border-zinc-700">
+                    <div class="parent-stat-value font-bold text-zinc-900 dark:text-white mb-1"><?= $sessionCount ?></div>
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">جلسات</div>
                 </div>
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-zinc-900 dark:text-white mb-1"><?= $avgScore !== null ? $avgScore : '—' ?></div>
+                <div class="parent-stat text-center">
+                    <div class="parent-stat-value font-bold text-zinc-900 dark:text-white mb-1"><?= $avgScore !== null ? $avgScore : '—' ?></div>
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">میانگین</div>
                 </div>
             </div>
@@ -238,7 +721,7 @@ if ($selectedChild) {
         };
         ?>
         <div class="px-5 pt-5">
-            <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
+            <div class="parent-schedule-card bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-xs font-medium text-zinc-500 dark:text-zinc-400">برنامه‌ی کلاس</h3>
                     <?php if ($isRotP): ?>
@@ -282,7 +765,13 @@ if ($selectedChild) {
 
         <!-- Navigation Grid -->
         <div class="px-5 py-6">
-            <div class="grid grid-cols-3 gap-3">
+            <div class="parent-section-heading">
+                <div>
+                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white">همه‌ی بخش‌ها</h3>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">برای پیگیری و همراهی، انتخاب کنید</p>
+                </div>
+            </div>
+            <div id="parentQuickLinks" class="parent-quick-grid">
                 <a href="attendance.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -397,15 +886,17 @@ try {
     </div>
 
     <!-- Bottom Nav -->
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-around py-3 px-2">
-        <a href="dashboard.php" class="flex flex-col items-center gap-1 text-blue-500">
+    <nav class="parent-bottom-nav fixed bottom-0 left-0 right-0 mx-auto border-t flex items-center justify-around" aria-label="ناوبری اصلی">
+        <a href="dashboard.php" aria-current="page" class="flex flex-col items-center gap-1 text-blue-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             <span class="text-[10px] font-medium">داشبورد</span>
         </a>
+        <?php if ($selectedChild): ?>
         <a href="shad.php?child_id=<?= (int)$selectedChild['id'] ?>" class="flex flex-col items-center gap-1 text-zinc-400">
            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h1v4l3.586-3.586z"/></svg>
             <span class="text-[10px]">گروه شاد</span>
         </a>
+        <?php endif; ?>
         <a href="change_password.php" class="flex flex-col items-center gap-1 text-zinc-400">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
     <span class="text-[10px]">رمز عبور</span>
