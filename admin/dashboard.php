@@ -5,6 +5,17 @@ require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
 require_once __DIR__ . '/../includes/admin_layout.php';
 $__tileIcons = admin_icons_load($pdo);
+$__dashboardTiles = admin_icons_tiles();
+$__dashboardSections = admin_icons_sections();
+$__defaultTileSections = [];
+$__storedTileSections = is_array($__tileIcons['_tile_sections'] ?? null) ? $__tileIcons['_tile_sections'] : [];
+$__tileSections = [];
+foreach ($__dashboardTiles as $__tile) {
+    $__defaultTileSections[$__tile['href']] = $__tile['section'];
+    $__savedSection = $__storedTileSections[$__tile['href']] ?? $__tile['section'];
+    $__tileSections[$__tile['href']] = in_array($__savedSection, $__dashboardSections, true)
+        ? $__savedSection : $__tile['section'];
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_tile_order') {
     header('Content-Type: application/json; charset=UTF-8');
@@ -24,6 +35,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         error_log('Could not save admin dashboard tile order: ' . $e->getMessage());
         http_response_code(500);
         echo json_encode(['ok' => false, 'error' => 'ذخیره ترتیب آیکون‌ها انجام نشد. دوباره تلاش کنید.']);
+    }
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_tile_layout') {
+    header('Content-Type: application/json; charset=UTF-8');
+    $requestedOrder = json_decode((string)($_POST['tile_order'] ?? ''), true);
+    $requestedSections = json_decode((string)($_POST['tile_sections'] ?? ''), true);
+    if (!is_array($requestedOrder) || !is_array($requestedSections)) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'چیدمان آیکون‌ها معتبر نیست.']);
+        exit;
+    }
+
+    $tileSections = [];
+    $customTileSections = [];
+    foreach ($__dashboardTiles as $__tile) {
+        $href = $__tile['href'];
+        $section = $requestedSections[$href] ?? null;
+        if (!is_string($section) || !in_array($section, $__dashboardSections, true)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'گروه انتخاب‌شده برای یکی از آیکون‌ها معتبر نیست.']);
+            exit;
+        }
+        if ($section !== $__defaultTileSections[$href]) $customTileSections[$href] = $section;
+    }
+
+    try {
+        $__tileIcons['_order'] = admin_icons_resolve_order($requestedOrder, array_column($__dashboardTiles, 'href'));
+        if ($customTileSections) $__tileIcons['_tile_sections'] = $customTileSections;
+        else unset($__tileIcons['_tile_sections']);
+        admin_icons_save($pdo, $__tileIcons);
+        echo json_encode(['ok' => true]);
+    } catch (Throwable $e) {
+        error_log('Could not save admin dashboard tile layout: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'ذخیره چیدمان آیکون‌ها انجام نشد. دوباره تلاش کنید.']);
     }
     exit;
 }
@@ -314,7 +362,7 @@ ze_admin_layout_start(
                 <div>
                     <span class="ze-dashboard-eyebrow">میانبرها</span>
                     <h2 id="ze-dashboard-shortcuts-title">دسترسی سریع به امکانات</h2>
-                    <p class="ze-dashboard-shortcuts-hint">برای تغییر ترتیب، آیکون‌ها را بکشید و در جای دلخواه رها کنید.</p>
+                    <p class="ze-dashboard-shortcuts-hint">آیکون‌ها را به گروه دلخواه بکشید و در فضای خالی رها کنید؛ برای جابه‌جایی بین بخش‌های دور، نزدیک لبه صفحه نگه دارید تا صفحه اسکرول شود.</p>
                 </div>
             </div>
             <div class="ze-dashboard-shortcut-grid">
@@ -711,17 +759,86 @@ ze_admin_layout_start(
     const grid = document.querySelector('.ze-dashboard-shortcut-grid');
     if (!grid) return;
 
+    const tileSections = <?= json_encode($__tileSections, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     const tiles = () => Array.from(grid.querySelectorAll(':scope > a'));
+    const headings = Array.from(grid.querySelectorAll(':scope > h3[data-section-key]'));
+    const headingBySection = new Map(headings.map(heading => [heading.dataset.sectionKey, heading]));
+    const hrefOf = tile => tile.getAttribute('href');
+    const sectionOf = tile => tileSections[hrefOf(tile)];
+
+    const groups = new Map(headings.map(heading => [heading.dataset.sectionKey, []]));
+    tiles().forEach(tile => {
+        const section = sectionOf(tile);
+        const group = groups.get(section) || groups.get(headings[0] && headings[0].dataset.sectionKey);
+        if (group) group.push(tile);
+    });
+    tiles().forEach(tile => tile.remove());
+    headings.forEach(heading => {
+        const group = groups.get(heading.dataset.sectionKey) || [];
+        const nextHeading = heading.nextElementSibling;
+        group.forEach(tile => grid.insertBefore(tile, nextHeading));
+    });
+
     let draggedTile = null;
     let saving = false;
+    let pointerY = 0;
+    let autoScrollFrame = 0;
 
     tiles().forEach(tile => {
         tile.draggable = true;
         tile.setAttribute('aria-grabbed', 'false');
     });
 
+    const distanceToElement = (element, x, y) => {
+        const bounds = element.getBoundingClientRect();
+        const dx = Math.max(bounds.left - x, 0, x - bounds.right);
+        const dy = Math.max(bounds.top - y, 0, y - bounds.bottom);
+        return dx * dx + dy * dy;
+    };
+    const nearestElement = (elements, x, y) => elements.reduce((nearest, element) => {
+        return distanceToElement(element, x, y) < distanceToElement(nearest, x, y) ? element : nearest;
+    });
+    const nearestSection = (x, y) => {
+        const candidates = [...headings, ...tiles()];
+        if (!candidates.length) return null;
+        const nearest = nearestElement(candidates, x, y);
+        return nearest.matches('h3') ? nearest.dataset.sectionKey : sectionOf(nearest);
+    };
+    const shouldInsertBefore = (tile, event) => {
+        const bounds = tile.getBoundingClientRect();
+        const middleY = bounds.top + bounds.height / 2;
+        const nearMiddle = Math.abs(event.clientY - middleY) < bounds.height * 0.25;
+        return nearMiddle
+            ? (getComputedStyle(grid).direction === 'rtl'
+                ? event.clientX > bounds.left + bounds.width / 2
+                : event.clientX < bounds.left + bounds.width / 2)
+            : event.clientY < middleY;
+    };
+    const autoScroll = () => {
+        if (!draggedTile) {
+            autoScrollFrame = 0;
+            return;
+        }
+        const edgeSize = 84;
+        const maxSpeed = 24;
+        let delta = 0;
+        if (pointerY < edgeSize) delta = -Math.ceil((edgeSize - pointerY) / 3);
+        else if (pointerY > window.innerHeight - edgeSize) {
+            delta = Math.ceil((pointerY - (window.innerHeight - edgeSize)) / 3);
+        }
+        delta = Math.max(-maxSpeed, Math.min(maxSpeed, delta));
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        if ((delta < 0 && window.scrollY <= 0) || (delta > 0 && window.scrollY >= maxScroll)) delta = 0;
+        if (delta) {
+            window.scrollBy(0, delta);
+            autoScrollFrame = window.requestAnimationFrame(autoScroll);
+        } else {
+            autoScrollFrame = 0;
+        }
+    };
+
     grid.addEventListener('dragstart', event => {
-        const tile = event.target.closest('a');
+        const tile = event.target instanceof Element ? event.target.closest('a') : null;
         if (saving || !tile || !grid.contains(tile)) {
             event.preventDefault();
             return;
@@ -733,54 +850,78 @@ ze_admin_layout_start(
         event.dataTransfer.setData('text/plain', tile.getAttribute('href'));
     });
 
-    grid.addEventListener('dragover', event => {
-        if (draggedTile && event.target.closest('.ze-dashboard-shortcut-grid > a')) {
+    document.addEventListener('dragover', event => {
+        if (!draggedTile) return;
+        pointerY = event.clientY;
+        if (grid.contains(event.target)) {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'move';
         }
+        if (!autoScrollFrame) autoScrollFrame = window.requestAnimationFrame(autoScroll);
     });
 
     grid.addEventListener('drop', async event => {
-        const target = event.target.closest('a');
-        if (!draggedTile || !target || !grid.contains(target) || draggedTile === target) return;
+        if (!draggedTile || !grid.contains(event.target)) return;
         event.preventDefault();
 
-        const previousChildren = Array.from(grid.children);
-        const previousTiles = tiles();
-        const bounds = target.getBoundingClientRect();
-        const rtl = getComputedStyle(grid).direction === 'rtl';
-        const inUpperHalf = event.clientY < bounds.top + bounds.height / 2;
-        const nearVerticalCenter = Math.abs(event.clientY - (bounds.top + bounds.height / 2)) < bounds.height * 0.25;
-        const before = nearVerticalCenter
-            ? (rtl ? event.clientX > bounds.left + bounds.width / 2 : event.clientX < bounds.left + bounds.width / 2)
-            : inUpperHalf;
+        const previousChildren = Array.from(grid.childNodes);
+        const previousSections = { ...tileSections };
+        const target = event.target instanceof Element ? event.target : null;
+        const targetTile = target && target.closest('a');
+        const targetHeading = target && target.closest('h3[data-section-key]');
+        let destination = targetTile && targetTile !== draggedTile
+            ? sectionOf(targetTile)
+            : targetHeading ? targetHeading.dataset.sectionKey : nearestSection(event.clientX, event.clientY);
+        if (!headingBySection.has(destination)) return;
 
-        const nextTiles = previousTiles.filter(tile => tile !== draggedTile);
-        const targetIndex = nextTiles.indexOf(target);
-        nextTiles.splice(targetIndex + (before ? 0 : 1), 0, draggedTile);
-        const placeholders = previousTiles.map(() => document.createComment('tile-slot'));
-        previousTiles.forEach((tile, index) => grid.replaceChild(placeholders[index], tile));
-        nextTiles.forEach((tile, index) => grid.replaceChild(tile, placeholders[index]));
+        const destinationTiles = tiles().filter(tile => tile !== draggedTile && sectionOf(tile) === destination);
+        let insertionTarget = targetTile && destinationTiles.includes(targetTile) ? targetTile : null;
+        let insertBefore = true;
+        if (insertionTarget) {
+            insertBefore = shouldInsertBefore(insertionTarget, event);
+        } else if (targetHeading && targetHeading.dataset.sectionKey === destination) {
+            insertionTarget = destinationTiles[0] || null;
+            insertBefore = true;
+        } else if (destinationTiles.length) {
+            insertionTarget = nearestElement(destinationTiles, event.clientX, event.clientY);
+            insertBefore = shouldInsertBefore(insertionTarget, event);
+        }
+
+        tileSections[hrefOf(draggedTile)] = destination;
+        if (insertionTarget) {
+            if (insertBefore) grid.insertBefore(draggedTile, insertionTarget);
+            else insertionTarget.after(draggedTile);
+        } else {
+            headingBySection.get(destination).after(draggedTile);
+        }
 
         const tileOrder = tiles().map(tile => tile.getAttribute('href'));
-        const previousOrder = previousTiles.map(tile => tile.getAttribute('href'));
-        if (tileOrder.every((href, index) => href === previousOrder[index])) return;
+        const previousOrder = previousChildren.filter(node => node instanceof HTMLAnchorElement).map(hrefOf);
+        const orderChanged = tileOrder.some((href, index) => href !== previousOrder[index]);
+        const sectionChanged = tileSections[hrefOf(draggedTile)] !== previousSections[hrefOf(draggedTile)];
+        if (!orderChanged && !sectionChanged) return;
 
         saving = true;
         try {
             const response = await fetch('dashboard.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: new URLSearchParams({ action: 'save_tile_order', tile_order: JSON.stringify(tileOrder) })
+                body: new URLSearchParams({
+                    action: 'save_tile_layout',
+                    tile_order: JSON.stringify(tileOrder),
+                    tile_sections: JSON.stringify(tileSections)
+                })
             });
             const result = await response.json().catch(() => null);
             if (!response.ok || !result || !result.ok) {
-                throw new Error(result && result.error ? result.error : 'ذخیره ترتیب آیکون‌ها انجام نشد. دوباره تلاش کنید.');
+                throw new Error(result && result.error ? result.error : 'ذخیره چیدمان آیکون‌ها انجام نشد. دوباره تلاش کنید.');
             }
-            if (window.ZabaneAdmin) window.ZabaneAdmin.toast('ترتیب آیکون‌ها ذخیره شد.');
+            if (window.ZabaneAdmin) window.ZabaneAdmin.toast('چیدمان آیکون‌ها ذخیره شد.');
         } catch (error) {
-            previousChildren.forEach(child => grid.appendChild(child));
-            if (window.ZabaneAdmin) window.ZabaneAdmin.toast(error.message || 'ذخیره ترتیب آیکون‌ها انجام نشد.', 'danger');
+            grid.replaceChildren(...previousChildren);
+            Object.keys(tileSections).forEach(href => delete tileSections[href]);
+            Object.assign(tileSections, previousSections);
+            if (window.ZabaneAdmin) window.ZabaneAdmin.toast(error.message || 'ذخیره چیدمان آیکون‌ها انجام نشد.', 'danger');
         } finally {
             saving = false;
         }
@@ -792,6 +933,8 @@ ze_admin_layout_start(
             draggedTile.setAttribute('aria-grabbed', 'false');
         }
         draggedTile = null;
+        if (autoScrollFrame) window.cancelAnimationFrame(autoScrollFrame);
+        autoScrollFrame = 0;
     });
 })();
 </script>

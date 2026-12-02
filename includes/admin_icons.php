@@ -26,13 +26,28 @@ function admin_icons_save(PDO $pdo, array $cfg): void
 
 const ADMIN_TILE_RE = '#<a href="([^"]+)"([^>]*)hover:border-([a-z]+)-([0-9]{3})([^>]*)>((?:(?!</a>).){0,700}?)<div class="w-12 h-12 rounded-xl bg-([a-z]+)-([0-9]{3}) flex items-center justify-center">\s*<svg.*?</svg>\s*</div>(\s*<span[^>]*>)([^<]+)</span>\s*</a>#s';
 
-/** فهرست کاشی‌های داشبورد: [['href'=>, 'color'=>, 'label'=>], ...] */
+/** فهرست کاشی‌های داشبورد به‌همراه عنوان گروه پیش‌فرض هرکدام. */
 function admin_icons_tiles(): array
 {
     $src = (string)@file_get_contents(__DIR__ . '/../admin/dashboard.php');
     $out = [];
-    if (preg_match_all(ADMIN_TILE_RE, $src, $m, PREG_SET_ORDER)) {
-        foreach ($m as $t) $out[$t[1]] = ['href' => $t[1], 'color' => $t[7], 'label' => trim($t[10])];
+    preg_match_all('#<h3 class="ze-dashboard-section-label">([^<]+)</h3>#u', $src, $sectionMatches, PREG_OFFSET_CAPTURE);
+    if (preg_match_all(ADMIN_TILE_RE, $src, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+        $sectionIndex = 0;
+        $currentSection = '';
+        foreach ($matches as $tile) {
+            while (isset($sectionMatches[0][$sectionIndex]) && $sectionMatches[0][$sectionIndex][1] < $tile[0][1]) {
+                $currentSection = trim($sectionMatches[1][$sectionIndex][0]);
+                $sectionIndex++;
+            }
+            $href = $tile[1][0];
+            $out[$href] = [
+                'href' => $href,
+                'color' => $tile[7][0],
+                'label' => trim($tile[10][0]),
+                'section' => $currentSection,
+            ];
+        }
     }
     return array_values($out);
 }
