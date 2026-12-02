@@ -465,24 +465,56 @@ if ($selectedChild) {
             animation: parent-notice-pulse 2.2s ease-in-out infinite;
         }
 
-        #parentDashboard .parent-bottom-nav {
+        nav.parent-bottom-nav {
+            z-index: 50;
             width: min(100%, 560px);
-            padding: .7rem .45rem calc(.7rem + env(safe-area-inset-bottom));
-            border-color: rgba(226, 232, 240, .8);
-            background: rgba(255, 255, 255, .9);
-            box-shadow: 0 -8px 26px rgba(15, 23, 42, .07);
+            gap: .35rem;
+            padding: .65rem .6rem calc(.65rem + env(safe-area-inset-bottom));
+            border: 1px solid #dfe4f0;
+            border-bottom: 0;
+            border-radius: 1.25rem 1.25rem 0 0;
+            background: #fff;
+            box-shadow: 0 -12px 32px rgba(30, 41, 59, .14);
             backdrop-filter: blur(18px);
+            animation: parent-nav-rise .5s .12s both;
         }
 
-        #parentDashboard .parent-bottom-nav a[aria-current="page"] {
+        nav.parent-bottom-nav a {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 3.35rem;
+            padding: .4rem .15rem;
+            gap: .3rem;
+            border: 1px solid transparent;
+            border-radius: .95rem;
+            color: #64748b;
+            transition: color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+
+        nav.parent-bottom-nav a svg {
+            width: 1.3rem;
+            height: 1.3rem;
+            flex: 0 0 auto;
+        }
+
+        nav.parent-bottom-nav a span {
+            font-size: .68rem;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        nav.parent-bottom-nav a[aria-current="page"] {
             position: relative;
-            color: #4f46e5;
+            border-color: #dbeafe;
+            background: linear-gradient(145deg, #eef2ff, #f0f9ff);
+            color: #4338ca;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, .12);
         }
 
-        #parentDashboard .parent-bottom-nav a[aria-current="page"]::after {
+        nav.parent-bottom-nav a[aria-current="page"]::after {
             content: "";
             position: absolute;
-            bottom: -.35rem;
+            bottom: .1rem;
             width: 1.15rem;
             height: .2rem;
             border-radius: 999px;
@@ -490,16 +522,9 @@ if ($selectedChild) {
             animation: parent-nav-indicator .45s ease-out both;
         }
 
-        #parentDashboard .parent-bottom-nav a {
-            min-width: 3.75rem;
-            min-height: 2.8rem;
-            justify-content: center;
-            border-radius: .9rem;
-            transition: color .2s ease, background .2s ease;
-        }
-
-        #parentDashboard .parent-bottom-nav a:active {
-            background: rgba(99, 102, 241, .08);
+        nav.parent-bottom-nav a:active {
+            transform: scale(.95);
+            background: #eef2ff;
         }
 
         html.dark #parentDashboard .parent-stats,
@@ -536,9 +561,25 @@ if ($selectedChild) {
             opacity: .2;
         }
 
-        html.dark #parentDashboard .parent-bottom-nav {
-            border-color: rgba(63, 63, 70, .8);
-            background: rgba(24, 24, 27, .9);
+        html.dark nav.parent-bottom-nav {
+            border-color: #3f3f46;
+            background: #18181b;
+            box-shadow: 0 -12px 32px rgba(0, 0, 0, .38);
+        }
+
+        html.dark nav.parent-bottom-nav a {
+            color: #a1a1aa;
+        }
+
+        html.dark nav.parent-bottom-nav a[aria-current="page"] {
+            border-color: rgba(129, 140, 248, .35);
+            background: linear-gradient(145deg, rgba(79, 70, 229, .24), rgba(8, 145, 178, .14));
+            color: #c4b5fd;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, .22);
+        }
+
+        html.dark nav.parent-bottom-nav a:active {
+            background: rgba(99, 102, 241, .2);
         }
 
         @keyframes parent-card-enter {
@@ -591,6 +632,11 @@ if ($selectedChild) {
             to { opacity: 1; transform: scaleX(1); }
         }
 
+        @keyframes parent-nav-rise {
+            from { opacity: 0; transform: translateY(100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         @media (min-width: 640px) {
             #parentDashboard .parent-quick-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -605,7 +651,9 @@ if ($selectedChild) {
         @media (prefers-reduced-motion: reduce) {
             #parentDashboard *,
             #parentDashboard *::before,
-            #parentDashboard *::after {
+            #parentDashboard *::after,
+            .parent-bottom-nav,
+            .parent-bottom-nav * {
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
                 scroll-behavior: auto !important;
