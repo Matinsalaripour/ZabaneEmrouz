@@ -284,27 +284,117 @@ $appLogo  = $settings['app_logo'] ?? null;
         }
         .login-theme:hover { color: #6366f1; transform: translateY(-2px); }
         .login-info {
+            position: relative;
             display: flex;
             flex-direction: column;
             justify-content: center;
             padding: 28px;
+            overflow: hidden;
             background: linear-gradient(145deg, rgba(238, 242, 255, .78), rgba(224, 242, 254, .55));
             border-right: 1px solid rgba(148, 163, 184, .18);
+        }
+        .login-info::before,
+        .login-info::after {
+            content: '';
+            position: absolute;
+            z-index: 0;
+            border: 1px solid rgba(99, 102, 241, .13);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .login-info::before {
+            width: 250px;
+            height: 250px;
+            top: -150px;
+            right: -120px;
+            box-shadow: 0 0 0 18px rgba(99, 102, 241, .035), 0 0 0 38px rgba(99, 102, 241, .025);
+        }
+        .login-info::after {
+            width: 170px;
+            height: 170px;
+            bottom: -115px;
+            left: -90px;
+            border-color: rgba(14, 165, 233, .15);
+            box-shadow: 0 0 0 18px rgba(14, 165, 233, .035), 0 0 0 38px rgba(14, 165, 233, .025);
         }
         .dark .login-info {
             background: linear-gradient(145deg, rgba(49, 46, 129, .24), rgba(8, 47, 73, .24));
         }
+        .login-info-content,
+        .login-credit {
+            position: relative;
+            z-index: 1;
+        }
+        .login-info-content {
+            width: 100%;
+            margin: auto 0;
+        }
+        .login-info-heading {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .login-info-mark {
+            flex: 0 0 68px;
+            width: 68px;
+            height: 68px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, .6);
+            border-radius: 22px;
+            background: linear-gradient(145deg, #6366f1, #8b5cf6 55%, #0ea5e9);
+            box-shadow: 0 12px 28px rgba(79, 70, 229, .25), inset 0 1px rgba(255, 255, 255, .35);
+            color: #fff;
+            font-size: 30px;
+            font-weight: 800;
+            animation: infoMarkFloat 4s ease-in-out infinite;
+        }
+        @keyframes infoMarkFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .login-info-overline {
+            color: #6366f1;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .dark .login-info-overline { color: #a5b4fc; }
+        .login-info-heading h2 {
+            margin: 2px 0 0;
+            color: #18181b;
+            font-size: 22px;
+            line-height: 1.35;
+        }
+        .dark .login-info-heading h2 { color: #fafafa; }
+        .login-info-caption {
+            margin: 4px 0 0;
+            color: #64748b;
+            font-size: 12px;
+        }
+        .dark .login-info-caption { color: #a1a1aa; }
         .login-school-details {
             display: flex;
             flex-direction: column;
-            gap: 5px;
-            margin-top: 16px;
+            gap: 9px;
+            margin-top: 0;
             color: #64748b;
-            font-size: 12px;
-            line-height: 1.8;
+            font-size: 13px;
+            line-height: 1.7;
         }
         .dark .login-school-details { color: #a1a1aa; }
-        .login-school-details p { margin: 0; }
+        .login-school-details p {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            margin: 0;
+            padding: 7px 12px;
+            border: 1px solid rgba(148, 163, 184, .18);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .52);
+            box-shadow: 0 5px 16px rgba(30, 41, 59, .035);
+        }
+        .dark .login-school-details p { background: rgba(39, 39, 42, .48); }
         .login-school-details a {
             text-decoration: none;
             transition: color .2s ease;
@@ -315,15 +405,19 @@ $appLogo  = $settings['app_logo'] ?? null;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 4px;
-            margin: auto auto 0;
-            padding: 13px 20px 0;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 18px 0 0;
+            padding: 15px 0 0;
+            border-top: 1px solid rgba(148, 163, 184, .24);
             text-align: center;
             color: #64748b;
-            font-size: 12px;
+            font-size: 13px;
             animation: creditEnter .9s .25s both;
         }
         .dark .login-credit { color: #a1a1aa; }
+        .login-credit span { line-height: 1.6; }
+        .login-credit br { display: none; }
         @keyframes creditEnter {
             from { opacity: 0; transform: translateY(9px); }
             to { opacity: 1; transform: translateY(0); }
@@ -368,6 +462,9 @@ $appLogo  = $settings['app_logo'] ?? null;
                 border-top: 1px solid rgba(148, 163, 184, .18);
                 border-right: 0;
             }
+            .login-info::before,
+            .login-info::after,
+            .login-info-heading { display: none; }
             .login-info > div:first-child { width: 100%; }
             .login-school-details {
                 align-items: center;
@@ -377,14 +474,26 @@ $appLogo  = $settings['app_logo'] ?? null;
                 font-size: 11px;
                 line-height: 1.65;
             }
+            .login-school-details p {
+                display: block;
+                min-height: 0;
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                background: transparent;
+                box-shadow: none;
+            }
             .login-credit {
                 flex-direction: row;
                 justify-content: center;
                 flex-wrap: wrap;
                 gap: 7px;
+                margin: 0;
                 padding: 7px 0 0;
+                border-top: 0;
                 font-size: 11px;
             }
+            .login-credit br { display: initial; }
             .login-credit a { min-height: 30px; }
             .login-theme { margin-top: 11px; }
         }
@@ -506,7 +615,15 @@ $appLogo  = $settings['app_logo'] ?? null;
         require_once __DIR__ . '/includes/ui.php';
         $loginAbout = ui_school_info($pdo);
         ?>
-            <div>
+            <div class="login-info-content">
+                <div class="login-info-heading">
+                    <div class="login-info-mark" aria-hidden="true"><?= e(mb_substr($appName, 0, 1)) ?></div>
+                    <div>
+                        <span class="login-info-overline">آموزشگاه زبان</span>
+                        <h2><?= e($appName) ?></h2>
+                        <p class="login-info-caption">راه‌های ارتباطی</p>
+                    </div>
+                </div>
             <div class="login-school-details">
                 <?php if (!empty($loginAbout['address'])): ?>
                 <p>📍 <?= e($loginAbout['address']) ?></p>
