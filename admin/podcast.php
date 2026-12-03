@@ -7,6 +7,7 @@ $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 
 $ready  = podcast_ready($pdo);
+$plusSchemaReady = podcast_plus_ready($pdo);
 $errors = [];
 $flash  = '';
 $user   = current_user();
@@ -106,7 +107,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$errors) {
             if ($id > 0) {
-                $old = $pdo->prepare("SELECT audio_path, cover_path FROM podcast_episodes WHERE id=?");
+                $old = $pdo->prepare("SELECT audio_path, cover_path FROM podcast_episodes WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""));
                 $old->execute([$id]);
                 $oldRow = $old->fetch();
                 if (!$oldRow) {
@@ -114,7 +115,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($newAudio) podcast_delete_file($newAudio);
                     if ($newCover) podcast_delete_file($newCover);
                 } else {
-                    $pdo->prepare("UPDATE podcast_episodes SET title=?, description=?, category_id=?, is_published=? WHERE id=?")
+                    $pdo->prepare("UPDATE podcast_episodes SET title=?, description=?, category_id=?, is_published=? WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""))
                         ->execute([$title, $desc, $catVal, $pub, $id]);
                     if ($newAudio !== null) {
                         $pdo->prepare("UPDATE podcast_episodes SET audio_path=?, file_size=?, duration_seconds=? WHERE id=?")
@@ -147,17 +148,18 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'toggle_episode') {
         $id = (int)($_POST['id'] ?? 0);
-        $pdo->prepare("UPDATE podcast_episodes SET is_published = 1 - is_published WHERE id=?")->execute([$id]);
-        $flash = 'وضعیت انتشار تغییر کرد.';
+        $st = $pdo->prepare("UPDATE podcast_episodes SET is_published = 1 - is_published WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""));
+        $st->execute([$id]);
+        if ($st->rowCount()) $flash = 'وضعیت انتشار تغییر کرد.';
     }
 
     if ($action === 'delete_episode') {
         $id = (int)($_POST['id'] ?? 0);
-        $old = $pdo->prepare("SELECT audio_path, cover_path FROM podcast_episodes WHERE id=?");
+        $old = $pdo->prepare("SELECT audio_path, cover_path FROM podcast_episodes WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""));
         $old->execute([$id]);
         $oldRow = $old->fetch();
         if ($oldRow) {
-            $pdo->prepare("DELETE FROM podcast_episodes WHERE id=?")->execute([$id]);
+            $pdo->prepare("DELETE FROM podcast_episodes WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""))->execute([$id]);
             podcast_delete_file($oldRow['audio_path']);
             podcast_delete_file($oldRow['cover_path']);
             $flash = 'اپیزود حذف شد.';
@@ -170,10 +172,11 @@ $episodes   = [];
 $stats      = ['episodes' => 0, 'categories' => 0, 'plays' => 0, 'bytes' => 0];
 $selCat     = null;
 if ($ready) {
-    $categories = $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM podcast_episodes e WHERE e.category_id=c.id) AS ep_count
+    $standardFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
+    $categories = $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM podcast_episodes e WHERE e.category_id=c.id$standardFilter) AS ep_count
                                FROM podcast_categories c ORDER BY c.sort_order, c.name")->fetchAll();
     // آمار کل (مستقل از فیلتر کتاب)
-    $agg = $pdo->query("SELECT COUNT(*) c, COALESCE(SUM(play_count),0) p, COALESCE(SUM(file_size),0) b FROM podcast_episodes")->fetch();
+    $agg = $pdo->query("SELECT COUNT(*) c, COALESCE(SUM(play_count),0) p, COALESCE(SUM(file_size),0) b FROM podcast_episodes" . ($plusSchemaReady ? " WHERE is_plus=0" : ""))->fetch();
     $stats['episodes'] = (int)$agg['c']; $stats['plays'] = (int)$agg['p']; $stats['bytes'] = (int)$agg['b'];
     $stats['categories'] = count($categories);
 
@@ -182,6 +185,11 @@ if ($ready) {
     if ($selCat !== null && $selCat !== 'all' && $selCat !== '0' && !in_array((int)$selCat, array_map('intval', array_column($categories, 'id')), true)) $selCat = null;
     if ($selCat !== null) {
         $where = $selCat === 'all' ? '' : ($selCat === '0' ? 'WHERE e.category_id IS NULL OR e.category_id = 0' : 'WHERE e.category_id = ' . (int)$selCat);
+        if ($plusSchemaReady) {
+            $where = $where === ''
+                ? 'WHERE e.is_plus=0'
+                : 'WHERE (' . substr($where, 6) . ') AND e.is_plus=0';
+        }
         $episodes = $pdo->query("SELECT e.*, c.name AS category_name FROM podcast_episodes e
                                  LEFT JOIN podcast_categories c ON c.id=e.category_id
                                  $where ORDER BY e.created_at DESC, e.id DESC")->fetchAll();

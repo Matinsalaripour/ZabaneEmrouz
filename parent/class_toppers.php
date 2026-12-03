@@ -91,14 +91,13 @@ if ($classId && $termId) {
         $stageLabel = $finalLive['ok'] ? 'نهایی از ۱۰۰ · زنده' : 'میان‌ترم از ۴۰ · زنده';
         foreach ($live['rows'] as $row) {
             $isChild = (int)$row['student_id'] === $childId;
-            if ((int)$row['rank'] <= 3) {
-                $topRows[] = [
-                    'student_id' => (int)$row['student_id'],
-                    'name' => (string)$row['name'],
-                    'rank' => (int)$row['rank'],
-                    'medal' => $row['medal'],
-                ] + ($isChild ? ['score' => (float)$row['score']] : []);
-            }
+            $topRows[] = [
+                'student_id' => (int)$row['student_id'],
+                'name' => (string)$row['name'],
+                'rank' => (int)$row['rank'],
+                'medal' => $row['medal'],
+                'score' => (float)$row['score'],
+            ];
             if ($isChild) {
                 $childRow = [
                     'name' => (string)$row['name'],
@@ -108,7 +107,6 @@ if ($classId && $termId) {
             }
         }
         if (!$childRow) {
-            $topRows = [];
             $message = 'رتبه‌ای برای فرزند شما در این کلاس و ترم در دسترس نیست.';
         } elseif (!$finalLive['ok']) {
             $stageNote = 'تا زمان تکمیل نمره نهایی، رتبه‌بندی موقت میان‌ترم نمایش داده می‌شود. ' . $finalLive['message'];
@@ -158,22 +156,22 @@ ui_page_start('برترین‌های کلاس', 'dashboard.php?child_id=' . $chi
             <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1"><?= e($className) ?> · <?= e($yearMap[$yearId] ?? '') ?> · <?= e($termMap[$termId] ?? '') ?> · <?= e($stageLabel) ?></p>
         </section>
 
+        <?php if (!$childRow): ?><p class="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"><?= e($message) ?></p><?php endif; ?>
         <section class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-4">
-            <h3 class="text-xs font-bold text-zinc-700 dark:text-zinc-200 mb-3">سه رتبه برتر کلاس از <?= ui_fa_digits((string)$classStudentCount) ?> دانش‌آموز</h3>
+            <h3 class="text-xs font-bold text-zinc-700 dark:text-zinc-200 mb-3">رتبه‌بندی دانش‌آموزان کلاس (<?= ui_fa_digits((string)count($topRows)) ?> نفر)</h3>
             <?php if ($topRows): ?>
                 <div class="space-y-2">
                     <?php foreach ($topRows as $row): ?>
                         <?php $isChild = (int)$row['student_id'] === $childId; ?>
-                        <div class="flex items-center gap-3 rounded-xl border border-zinc-200 dark:border-zinc-700 px-3 py-3">
+                        <div class="flex items-center gap-3 rounded-xl border px-3 py-3 <?= $isChild ? 'border-violet-400 bg-violet-50/90 ring-1 ring-violet-300 dark:border-violet-500 dark:bg-violet-900/30' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800' ?>">
                             <span class="text-xl"><?= e($row['medal'] ?? (CLASS_TOPPERS_MEDALS[(int)$row['rank']] ?? '')) ?></span>
-                            <span class="text-xs text-zinc-500"><?= ui_fa_digits((string)$row['rank']) ?></span>
+                            <span class="w-7 text-center text-xs font-bold <?= $isChild ? 'text-violet-700 dark:text-violet-200' : 'text-zinc-500' ?>"><?= ui_fa_digits((string)$row['rank']) ?></span>
                             <span class="flex-1 text-sm text-zinc-800 dark:text-zinc-100" dir="auto">
-                                <?= e((string)$row['name']) ?><?= $isChild ? ' <span class="text-[10px] text-blue-600">· فرزند شما</span>' : '' ?>
+                                <?= e((string)$row['name']) ?>
+                                <?php if ($isChild): ?><span class="mr-1 rounded-full bg-violet-200 px-2 py-0.5 text-[9px] font-medium text-violet-800 dark:bg-violet-800 dark:text-violet-100">فرزند شما</span><?php endif; ?>
                             </span>
-                            <?php if ($isChild): ?>
-                                <span class="text-[10px] text-zinc-500">نمره</span>
-                                <span class="text-xs font-bold text-zinc-900 dark:text-white"><?= e(class_toppers_format_score((float)$row['score'])) ?></span>
-                            <?php endif; ?>
+                            <span class="text-[10px] text-zinc-500">نمره</span>
+                            <span class="text-xs font-bold <?= $isChild ? 'text-violet-800 dark:text-violet-100' : 'text-zinc-900 dark:text-white' ?>"><?= e(class_toppers_format_score((float)$row['score'])) ?></span>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -183,26 +181,12 @@ ui_page_start('برترین‌های کلاس', 'dashboard.php?child_id=' . $chi
             <?php if ($stageNote !== ''): ?><p class="mt-3 text-[11px] leading-5 text-amber-600 dark:text-amber-400"><?= e($stageNote) ?></p><?php endif; ?>
         </section>
 
-        <?php
-        $childIsTopThree = false;
-        foreach ($topRows as $row) {
-            if ((int)$row['student_id'] === $childId) {
-                $childIsTopThree = true;
-                break;
-            }
-        }
-        ?>
-        <?php if ($childRow && !$childIsTopThree): ?>
-            <section class="rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-900/20 p-4">
-                <h3 class="text-xs font-bold text-blue-800 dark:text-blue-200 mb-3">رتبه فرزند شما</h3>
-                <div class="grid grid-cols-2 gap-3 text-xs">
-                    <div><span class="text-zinc-500">نام</span><p class="mt-1 font-medium text-zinc-900 dark:text-white"><?= e((string)$childRow['name']) ?></p></div>
-                    <div><span class="text-zinc-500">رتبه از کل کلاس</span><p class="mt-1 font-bold text-zinc-900 dark:text-white"><?= ui_fa_digits((string)$childRow['rank']) ?> از <?= ui_fa_digits((string)$classStudentCount) ?> نفر</p></div>
-                    <div><span class="text-zinc-500">نمره</span><p class="mt-1 font-bold text-zinc-900 dark:text-white"><?= e(class_toppers_format_score((float)$childRow['score'])) ?></p></div>
-                    <div><span class="text-zinc-500">مرحله</span><p class="mt-1 font-medium text-zinc-900 dark:text-white"><?= e($stageLabel) ?></p></div>
-                </div>
-            </section>
-        <?php endif; ?>
+        <aside class="rounded-2xl border border-cyan-200/70 bg-gradient-to-br from-cyan-50/80 via-white/75 to-violet-100/70 p-4 text-xs leading-7 text-slate-700 shadow-lg shadow-violet-900/5 backdrop-blur-xl dark:border-cyan-800/60 dark:from-cyan-950/45 dark:via-zinc-900/70 dark:to-violet-950/50 dark:text-zinc-200">
+            <p class="mb-1 font-bold text-violet-800 dark:text-violet-200">والدین گرامی؛</p>
+            <p>لطفاً توجه داشته باشید که پایین بودن رتبه فرزندتان در این جدول، لزوماً به معنای ضعف درسی او نیست. ممکن است عملکرد فرزند شما بسیار خوب باشد، اما به دلیل کسب نمرات عالی توسط تعداد زیادی از هم‌کلاسی‌هایش، رتبه پایین‌تری در جدول داشته باشد.</p>
+            <p class="mt-2">بنابراین، برای اطلاع دقیق از وضعیت تحصیلی، میزان پیشرفت و نقاط قوت و ضعف فرزندتان، لطفاً با معلم کلاس در ارتباط باشید.</p>
+            <p class="mt-2 font-bold text-violet-800 dark:text-violet-200">هدف اصلی ما پیشرفت و یادگیری بهتر فرزندان شماست، نه صرفاً کسب رتبه بالاتر.</p>
+        </aside>
     <?php elseif ($message !== ''): ?>
         <p class="rounded-2xl bg-amber-50 dark:bg-amber-900/20 px-4 py-4 text-xs leading-6 text-amber-700 dark:text-amber-300"><?= e($message) ?></p>
     <?php endif; ?>

@@ -877,6 +877,10 @@ if ($selectedChild) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست</span>
 </a>
+<a href="podcast_plus.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
+    <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center text-white text-lg font-bold">+</div>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست پلاس</span>
+</a>
 <?php
 // تعداد مشاوره‌های تأییدشده‌ی دیده‌نشده برای فرزند انتخاب‌شده (نشانگر روی آیکون مشاوره)
 $counselUnseen = 0;

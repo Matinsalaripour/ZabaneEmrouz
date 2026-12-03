@@ -181,3 +181,31 @@ function cancel_parent_banner_html(PDO $pdo, array $children): string
     }
     return $html;
 }
+
+/** اطلاعیه‌ی کنسلی‌های امروز و آینده برای داشبورد مدیر و منشی */
+function cancel_staff_notices_html(PDO $pdo): string
+{
+    try {
+        $rows = $pdo->query("
+            SELECT cc.cancel_date, c.name AS class_name
+            FROM class_cancellations cc
+            JOIN classes c ON c.id = cc.class_id
+            WHERE cc.cancel_date >= CURDATE()
+            ORDER BY cc.cancel_date, c.name, cc.id
+        ")->fetchAll();
+    } catch (Throwable $e) {
+        error_log('Could not load cancellation notices: ' . $e->getMessage());
+        return '';
+    }
+    if (!$rows) return '';
+
+    $html = '<section class="mx-5 mt-4 space-y-2" aria-label="کنسلی کلاس‌ها">';
+    foreach ($rows as $row) {
+        $line = 'کلاس ' . ui_class_number((string)$row['class_name'])
+            . ' روز ' . ui_weekday_fa((string)$row['cancel_date'])
+            . ' تاریخ ' . ui_jalali_dmy((string)$row['cancel_date']) . ' کنسل شد.';
+        $html .= '<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium leading-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">'
+            . e($line) . '</div>';
+    }
+    return $html . '</section>';
+}

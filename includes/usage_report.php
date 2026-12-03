@@ -67,9 +67,9 @@ function usage_report_page(string $role): void
     try { $pdo->query("SELECT 1 FROM quiz_attempts LIMIT 1"); } catch (Throwable $e) { $quizReady = false; }
     if ($ready && $sids) {
         $in = implode(',', $sids);
-        $st = $pdo->prepare("SELECT sp.student_id sid, COUNT(DISTINCT u.usage_date) days, SUM(u.seconds) secs, MAX(u.last_at) last_at
-            FROM user_feature_usage u JOIN student_parent sp ON sp.parent_user_id = u.user_id
-            WHERE u.feature='podcast' AND sp.student_id IN ($in) AND u.usage_date >= ? GROUP BY sp.student_id");
+        $st = $pdo->prepare("SELECT t.sid, COUNT(DISTINCT t.usage_date) days, SUM(t.seconds) secs, MAX(t.last_at) last_at
+            FROM (" . usage_podcast_union_sql($in) . ") t
+            WHERE t.usage_date >= ? GROUP BY t.sid");
         $st->execute([$from]);
         foreach ($st->fetchAll() as $r) $podcast[(int)$r['sid']] = $r;
         $st = $pdo->prepare("SELECT u.student_id sid, COUNT(DISTINCT u.usage_date) days, SUM(u.seconds) secs, MAX(u.last_at) last_at
@@ -206,9 +206,9 @@ function usage_detail_page(string $role): void
     $from = date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'));
     try {
         usage_purge_old($pdo);
-        $st = $pdo->prepare("SELECT u.usage_date d, SUM(u.opens) opens, SUM(u.seconds) secs, MAX(u.last_at) last_at
-            FROM user_feature_usage u JOIN student_parent sp ON sp.parent_user_id = u.user_id
-            WHERE u.feature='podcast' AND sp.student_id=? AND u.usage_date >= ? GROUP BY u.usage_date ORDER BY u.usage_date DESC");
+        $st = $pdo->prepare("SELECT t.usage_date d, SUM(t.opens) opens, SUM(t.seconds) secs, MAX(t.last_at) last_at
+            FROM (" . usage_podcast_union_sql((string)$sid) . ") t
+            WHERE t.usage_date >= ? GROUP BY t.usage_date ORDER BY t.usage_date DESC");
         $st->execute([$sid, $from]); $podcast = $st->fetchAll();
         $st = $pdo->prepare("SELECT u.usage_date d, SUM(u.opens) opens, SUM(u.seconds) secs, MAX(u.last_at) last_at
             FROM user_feature_usage u WHERE u.feature='leitner' AND u.student_id=? AND u.usage_date >= ? GROUP BY u.usage_date ORDER BY u.usage_date DESC");

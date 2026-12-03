@@ -7,7 +7,7 @@
 // =====================================================================
 require_once __DIR__ . '/leitner.php';
 
-const QUIZ_QUESTIONS_PER_ATTEMPT = 10;
+const QUIZ_QUESTIONS_PER_ATTEMPT = 50;
 
 function quiz_ready(PDO $pdo): bool
 {

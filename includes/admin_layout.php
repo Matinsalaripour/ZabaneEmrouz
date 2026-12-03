@@ -86,6 +86,7 @@ function ze_admin_navigation(): array
             ['title' => 'آزمون تستی', 'href' => 'quiz.php', 'icon' => 'check'],
             ['title' => 'جعبه لایتنر', 'href' => 'leitner.php', 'icon' => 'book'],
             ['title' => 'پادکست', 'href' => 'podcast.php', 'icon' => 'message'],
+            ['title' => 'پادکست پلاس', 'href' => 'podcast_plus.php', 'icon' => 'message'],
             ['title' => 'رتبه‌بندی کاربران', 'href' => 'class_ranking.php', 'icon' => 'chart'],
             ['title' => 'برترین‌های کلاس', 'href' => 'class_toppers.php', 'icon' => 'chart'],
             ['title' => 'فعالیت دانش‌آموزان', 'href' => 'student_activity.php', 'icon' => 'people'],

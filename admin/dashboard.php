@@ -4,6 +4,7 @@ require_role(['admin']);
 require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
 require_once __DIR__ . '/../includes/admin_layout.php';
+require_once __DIR__ . '/../includes/cancellations.php';
 $__tileIcons = admin_icons_load($pdo);
 $__dashboardTiles = admin_icons_tiles();
 $__dashboardSections = admin_icons_sections();
@@ -125,6 +126,21 @@ $totalStudents = (int)$pdo->query("SELECT COUNT(*) c FROM students WHERE is_acti
 $totalTeachers = (int)$pdo->query("SELECT COUNT(*) c FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.is_active = 1")->fetch()['c'];
 // بالای فایل، کنار بقیه query‌ها:
 $pendingScores = (int)$pdo->query("SELECT COUNT(*) c FROM term_scores WHERE admin_approved = 0")->fetch()['c'];
+
+$teacherExamPrintJobs = $pdo->query("
+    SELECT e.id, e.exam_type, e.from_page, e.to_page, e.exam_date, c.name AS class_name,
+           COALESCE(b.title, 'تعیین‌نشده') AS book_title,
+           (SELECT COUNT(*) FROM class_students cs
+            JOIN students s ON s.id = cs.student_id
+            WHERE cs.class_id = c.id AND cs.is_active = 1 AND s.is_active = 1) AS student_count
+    FROM class_exams e
+    JOIN classes c ON c.id = e.class_id
+    LEFT JOIN books b ON b.id = c.book_id
+    WHERE e.created_by_role = 'teacher' AND e.exam_date >= CURDATE()
+    ORDER BY e.exam_date ASC, e.created_at DESC, e.id DESC
+    LIMIT 20
+")->fetchAll();
+$cancellationNoticesHtml = cancel_staff_notices_html($pdo);
 
 // غایبین امروز: غیرموجه (absent) + موجه (excused)
 $totalAbsences = (int)$pdo->query("
@@ -267,6 +283,31 @@ ze_admin_layout_start(
 
     <div class="ze-dashboard-columns">
         <div class="ze-dashboard-main-column">
+            <?= $cancellationNoticesHtml ?>
+            <?php if ($teacherExamPrintJobs): ?>
+                <section class="ze-card mb-4" aria-labelledby="teacher-exam-print-title">
+                    <div class="ze-dashboard-panel-heading">
+                        <div>
+                            <span class="ze-dashboard-eyebrow">درخواست چاپ</span>
+                            <h2 id="teacher-exam-print-title">اعلام امتحان معلمان</h2>
+                        </div>
+                        <span class="ze-dashboard-alert-count"><?= number_format(count($teacherExamPrintJobs)) ?></span>
+                    </div>
+                    <div class="space-y-2">
+                        <?php foreach ($teacherExamPrintJobs as $printJob):
+                            $examLabel = $printJob['exam_type'] === 'final' ? 'پایانترم' : 'میانترم';
+                            $printMessage = 'مدیر جان، برای کلاس ' . ui_class_number((string)$printJob['class_name'])
+                                . ' به تعداد ' . ui_fa_digits((string)(int)$printJob['student_count'])
+                                . ' برای کتاب ' . $printJob['book_title']
+                                . ' از صفحه ' . ui_fa_digits((string)(int)$printJob['from_page'])
+                                . ' تا ' . ui_fa_digits((string)(int)$printJob['to_page'])
+                                . ' برگه ' . $examLabel . ' چاپ کن.';
+                        ?>
+                            <p class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-6 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"><?= e($printMessage) ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endif; ?>
             <section class="ze-dashboard-alerts ze-card" aria-labelledby="ze-dashboard-alerts-title">
                 <div class="ze-dashboard-panel-heading">
                     <div>
@@ -365,7 +406,13 @@ ze_admin_layout_start(
                     <p class="ze-dashboard-shortcuts-hint">آیکون‌ها را به گروه دلخواه بکشید و در فضای خالی رها کنید؛ برای جابه‌جایی بین بخش‌های دور، نزدیک لبه صفحه نگه دارید تا صفحه اسکرول شود.</p>
                 </div>
             </div>
-            <div class="ze-dashboard-shortcut-grid">
+            <div class="ze-dashboard-search-form" role="search">
+                <label class="sr-only" for="ze-dashboard-feature-search">جستجو بین امکانات پنل مدیریت</label>
+                <input id="ze-dashboard-feature-search" type="search" placeholder="جستجو بین امکانات؛ معلمان، پیام‌ها، گزارش‌ها..." autocomplete="off" aria-controls="ze-dashboard-shortcut-grid">
+                <span class="ze-dashboard-search-icon" aria-hidden="true"><?= ze_admin_icon('search') ?></span>
+            </div>
+            <p id="ze-dashboard-feature-search-empty" class="px-5 pb-4 text-xs text-zinc-500 dark:text-zinc-400" role="status" hidden>امکانی با این عبارت پیدا نشد.</p>
+            <div class="ze-dashboard-shortcut-grid" id="ze-dashboard-shortcut-grid">
                 <h3 class="ze-dashboard-section-label">آموزشگاه و حضور و غیاب</h3>
                 <a href="classes.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
@@ -464,6 +511,12 @@ ze_admin_layout_start(
         <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9a9 9 0 0018 0c0-4.97-4.03-9-9-9zm0 3a1 1 0 011 1v5a1 1 0 01-.293.707l-3 3a1 1 0 01-1.414-1.414L11 11.586V7a1 1 0 011-1z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست</span>
+</a>
+<a href="podcast_plus.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
+    <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m9-9H3"/></svg>
+    </div>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست پلاس</span>
 </a>
 <h3 class="ze-dashboard-section-label">امور مالی و شهریه</h3>
 <a href="tuitions.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-lime-500 transition-all active:scale-95">
@@ -936,6 +989,61 @@ ze_admin_layout_start(
         if (autoScrollFrame) window.cancelAnimationFrame(autoScrollFrame);
         autoScrollFrame = 0;
     });
+})();
+</script>
+<script>
+(() => {
+    const input = document.getElementById('ze-dashboard-feature-search');
+    const grid = document.getElementById('ze-dashboard-shortcut-grid');
+    const emptyState = document.getElementById('ze-dashboard-feature-search-empty');
+    if (!input || !grid || !emptyState) return;
+
+    const entries = [];
+    let heading = null;
+    Array.from(grid.children).forEach(item => {
+        if (item.matches('h3[data-section-key]')) {
+            heading = item;
+        } else if (item.matches('a[href]')) {
+            entries.push({ tile: item, heading: heading });
+        }
+    });
+
+    const normalize = value => String(value || '')
+        .toLocaleLowerCase('fa')
+        .replace(/[يى]/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/[\u064b-\u065f\u0670]/g, '')
+        .replace(/[\u200c\u200d\u0640،,؛;:.!?؟]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const filterTiles = () => {
+        const terms = normalize(input.value);
+        const visibleByHeading = new Map();
+        let visibleCount = 0;
+
+        entries.forEach(entry => {
+            const searchText = normalize(entry.tile.textContent + ' ' + entry.tile.getAttribute('href'));
+            const matches = !terms.length || terms.every(term => searchText.some(value => value.includes(term)));
+
+            entry.tile.style.display = matches ? '' : 'none';
+            entry.tile.draggable = terms.length === 0;
+            if (terms.length) entry.tile.setAttribute('aria-grabbed', 'false');
+            if (matches) {
+                visibleCount++;
+                if (entry.heading) visibleByHeading.set(entry.heading, true);
+            }
+        });
+
+        Array.from(grid.querySelectorAll(':scope > h3[data-section-key]')).forEach(sectionHeading => {
+            sectionHeading.style.display = !terms.length || visibleByHeading.has(sectionHeading) ? '' : 'none';
+        });
+        emptyState.hidden = !terms.length || visibleCount > 0;
+    };
+
+    input.addEventListener('input', filterTiles);
+    filterTiles();
 })();
 </script>
 <script>

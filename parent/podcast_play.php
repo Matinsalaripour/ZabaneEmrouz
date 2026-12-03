@@ -13,9 +13,19 @@ if (!podcast_ready($pdo) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+$isPlus = ($_GET['plus'] ?? '') === '1';
+if ($isPlus && !podcast_plus_ready($pdo)) {
+    http_response_code(404);
+    echo json_encode(['ok' => false]);
+    exit;
+}
+
 $id = (int)($_POST['id'] ?? 0);
 if ($id > 0) {
-    $stmt = $pdo->prepare("UPDATE podcast_episodes SET play_count = play_count + 1 WHERE id = ? AND is_published = 1");
+    $sql = 'UPDATE podcast_episodes SET play_count = play_count + 1 WHERE id = ? AND is_published = 1';
+    if ($isPlus) $sql .= ' AND is_plus = 1';
+    elseif (podcast_plus_ready($pdo)) $sql .= ' AND is_plus = 0';
+    $stmt = $pdo->prepare($sql);
     $stmt->execute([$id]);
 }
 echo json_encode(['ok' => true]);

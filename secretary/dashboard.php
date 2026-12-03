@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/cancellations.php';
 require_role(['secretary']);
 
 $settings = get_settings();
@@ -9,6 +10,7 @@ $user     = current_user();
 
 $totalStudents = (int)$pdo->query("SELECT COUNT(*) c FROM students WHERE is_active = 1")->fetch()['c'];
 $totalClasses  = (int)$pdo->query("SELECT COUNT(*) c FROM classes WHERE is_active = 1")->fetch()['c'];
+$cancellationNoticesHtml = cancel_staff_notices_html($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" class="<?= html_theme_class() ?>">
@@ -61,6 +63,8 @@ $totalClasses  = (int)$pdo->query("SELECT COUNT(*) c FROM classes WHERE is_activ
                 </div>
             </div>
         </header>
+
+        <?= $cancellationNoticesHtml ?>
 
         <!-- منوی دسترسی‌ها -->
         <div class="px-5 pt-6 grid grid-cols-2 gap-3">

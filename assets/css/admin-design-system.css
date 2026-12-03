@@ -459,10 +459,12 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 .ze-admin .ze-dashboard-shortcut-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 15px 8px; }
 .ze-admin .ze-dashboard-section-label { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; margin: 8px 2px 0; padding: 0 0 7px; border-bottom: 1px solid var(--ze-border); color: var(--ze-text-muted); font-size: 10px; font-weight: 700; }
 .ze-admin .ze-dashboard-section-label:not(:first-child) { margin-top: 12px; }
-.ze-admin .ze-dashboard-section-edit { display: inline-grid; flex: 0 0 24px; place-items: center; width: 24px; height: 24px; padding: 4px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text-muted); background: var(--ze-surface); cursor: pointer; }
+.ze-admin .ze-dashboard-section-edit { display: inline-grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid color-mix(in srgb, var(--ze-primary) 22%, var(--ze-border)); border-radius: 9px; color: var(--ze-primary); background: var(--ze-primary-soft); box-shadow: 0 2px 7px color-mix(in srgb, var(--ze-primary) 12%, transparent); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, color .16s ease, background .16s ease; }
 .ze-admin .ze-dashboard-section-edit[hidden] { display: none; }
-.ze-admin .ze-dashboard-section-edit:hover { color: var(--ze-primary); border-color: var(--ze-primary); }
-.ze-admin .ze-dashboard-section-edit svg { width: 14px; height: 14px; }
+.ze-admin .ze-dashboard-section-edit:hover { color: #fff; border-color: transparent; background: var(--ze-gradient-brand); box-shadow: 0 5px 12px color-mix(in srgb, var(--ze-primary) 24%, transparent); transform: translateY(-1px); }
+.ze-admin .ze-dashboard-section-edit:focus-visible { outline: 2px solid var(--ze-primary); outline-offset: 2px; }
+.ze-admin .ze-dashboard-section-edit:active { transform: scale(.94); }
+.ze-admin .ze-dashboard-section-edit svg { width: 15px; height: 15px; }
 .ze-admin .ze-dashboard-section-input { width: min(320px, 55%); min-width: 100px; padding: 5px 8px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text); background: var(--ze-surface); font: inherit; }
 .ze-admin .ze-dashboard-section-editor { display: inline-flex; align-items: center; gap: 5px; }
 .ze-admin .ze-dashboard-section-save,

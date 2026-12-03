@@ -3,6 +3,8 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/podcast_functions.php';
 require_once __DIR__ . '/../includes/usage.php';
 require_role($PODCAST_ROLES ?? ['parent']);   // پنل معلم همین صفحه را با نقش teacher باز می‌کند
+$plusMode = !empty($PODCAST_PLUS);
+$plusLevels = ['children' => 'کودکان', 'beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته'];
 // کدام فرزند گوش می‌دهد؟ (فعالیت پادکست به نام همان فرزند ثبت می‌شود، نه همه‌ی فرزندان والد)
 $podcastChildren = []; $podcastChildId = 0;
 if ((current_user()['role'] ?? '') === 'parent') {
@@ -14,23 +16,35 @@ if ((current_user()['role'] ?? '') === 'parent') {
     $want = (int)($_GET['child_id'] ?? ($_SESSION['podcast_child'] ?? 0));
     $podcastChildId = in_array($want, $ids, true) ? $want : ($ids[0] ?? 0);
     $_SESSION['podcast_child'] = $podcastChildId;
-    if ($podcastChildId) usage_track($pdo, (int)current_user()['id'], $podcastChildId, 'podcast', 0, true);   // ثبت «سر زدن به پادکست»
+    if ($podcastChildId && !$plusMode) usage_track($pdo, (int)current_user()['id'], $podcastChildId, 'podcast', 0, true);   // ثبت «سر زدن به پادکست»
 }
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
-$ready    = podcast_ready($pdo);
+$plusSchemaReady = podcast_plus_ready($pdo);
+$ready    = podcast_ready($pdo) && (!$plusMode || $plusSchemaReady);
 
 $categories = [];
 $episodes   = [];
 if ($ready) {
-    $categories = $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM podcast_episodes e WHERE e.category_id=c.id AND e.is_published=1) AS ep_count
-                               FROM podcast_categories c
-                               HAVING ep_count > 0
-                               ORDER BY sort_order, name")->fetchAll();
-    $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.duration_seconds, e.cover_path, e.play_count, c.name AS category_name
-                             FROM podcast_episodes e LEFT JOIN podcast_categories c ON c.id = e.category_id
-                             WHERE e.is_published = 1 ORDER BY e.created_at DESC, e.id DESC")->fetchAll();
+    if ($plusMode) {
+        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.plus_level, e.duration_seconds, e.cover_path, e.play_count,
+                                        CASE e.plus_level WHEN 'children' THEN 'کودکان' WHEN 'beginner' THEN 'مقدماتی'
+                                             WHEN 'intermediate' THEN 'متوسط' WHEN 'advanced' THEN 'پیشرفته' END AS category_name
+                                 FROM podcast_episodes e
+                                 WHERE e.is_plus = 1 AND e.is_published = 1
+                                 ORDER BY FIELD(e.plus_level, 'children', 'beginner', 'intermediate', 'advanced'), e.created_at DESC, e.id DESC")->fetchAll();
+    } else {
+        $standardFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
+        $categories = $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM podcast_episodes e WHERE e.category_id=c.id AND e.is_published=1$standardFilter) AS ep_count
+                                   FROM podcast_categories c
+                                   HAVING ep_count > 0
+                                   ORDER BY sort_order, name")->fetchAll();
+        $typeFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
+        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.duration_seconds, e.cover_path, e.play_count, c.name AS category_name
+                                 FROM podcast_episodes e LEFT JOIN podcast_categories c ON c.id = e.category_id
+                                 WHERE e.is_published = 1$typeFilter ORDER BY e.created_at DESC, e.id DESC")->fetchAll();
+    }
 }
 $episodesJson = json_encode(array_map(function ($e) {
     return [
@@ -95,9 +109,9 @@ $groupsJson = json_encode(array_map(function ($members) {
         <div class="flex-1">
             <h1 class="text-white text-lg font-bold flex items-center gap-2">
                 <svg class="w-5 h-5 text-fuchsia-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9a9 9 0 0018 0c0-4.97-4.03-9-9-9zm0 3a1 1 0 011 1v5a1 1 0 01-.293.707l-3 3a1 1 0 01-1.414-1.414L11 11.586V7a1 1 0 011-1z"/></svg>
-                Podcast
+                <?= $plusMode ? 'Podcast Plus' : 'Podcast' ?>
             </h1>
-            <p class="text-[11px] text-zinc-400 mt-0.5">فایل‌های صوتی آموزشی آموزشگاه</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5"><?= $plusMode ? 'Listeningهای تکمیلی همراه با متن' : 'فایل‌های صوتی آموزشی آموزشگاه' ?></p>
         </div>
     </header>
 
@@ -115,15 +129,19 @@ $groupsJson = json_encode(array_map(function ($members) {
 <?php if (!$ready || !$episodes): ?>
     <div class="mx-5 mt-8 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center">
         <svg class="w-10 h-10 text-zinc-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19V6l12-3v13M9 19c0 1.1-1.34 2-3 2s-3-.9-3-2 1.34-2 3-2 3 .9 3 2zm12-3c0 1.1-1.34 2-3 2s-3-.9-3-2 1.34-2 3-2 3 .9 3 2z"/></svg>
-        <p class="text-sm text-zinc-400">هنوز اپیزودی منتشر نشده است.</p>
+        <p class="text-sm text-zinc-400"><?= !$ready && $plusMode ? 'برای فعال‌سازی پادکست پلاس، migration شماره ۱۰ را اجرا کنید.' : 'هنوز اپیزودی منتشر نشده است.' ?></p>
     </div>
 <?php else: ?>
 
     <!-- دسته‌بندی‌ها -->
-    <?php if ($categories): ?>
+    <?php if ($categories || $plusMode): ?>
     <div class="px-5 mb-2">
         <div class="flex gap-2 overflow-x-auto pc-scrollbar-none pb-1">
             <button type="button" onclick="filterCat(null,this)" class="cat-chip flex-shrink-0 px-4 py-2 rounded-full text-xs font-medium bg-white text-zinc-900" data-cat="all">همه</button>
+            <?php if ($plusMode): foreach ($plusLevels as $level => $label): ?>
+            <button type="button" onclick="filterCat('<?= e($level) ?>',this)" class="cat-chip flex-shrink-0 px-4 py-2 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300" data-cat="<?= e($level) ?>"><?= e($label) ?></button>
+            <?php endforeach; endif; ?>
+            <?php if (!$plusMode): ?>
             <?php foreach ($chipItems as $item): ?>
             <?php if ($item['type'] === 'group'): ?>
             <button type="button" onclick="filterGroup(this.dataset.group,this)" data-group="<?= e($item['name']) ?>" class="cat-chip group-chip flex-shrink-0 px-4 py-2 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 flex items-center gap-1">
@@ -133,6 +151,7 @@ $groupsJson = json_encode(array_map(function ($members) {
             <?php continue; endif; $c = $item['cat']; ?>
             <button type="button" onclick="filterCat(<?= (int)$c['id'] ?>,this)" class="cat-chip flex-shrink-0 px-4 py-2 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300" data-cat="<?= (int)$c['id'] ?>"><?= e($c['name']) ?></button>
             <?php endforeach; ?>
+            <?php endif; ?>
         </div>
     </div>
     <!-- زیرمجموعه‌ی گروه انتخاب‌شده (مثلاً Family 1, Family 2, ...) -->
@@ -146,7 +165,7 @@ $groupsJson = json_encode(array_map(function ($members) {
         <?php foreach ($episodes as $i => $ep): ?>
         <button type="button" onclick="playEpisode(<?= (int)$ep['id'] ?>)"
             class="ep-row w-full flex items-center gap-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-2xl p-2.5 text-right transition-colors"
-            data-cat="<?= $ep['category_id'] ? (int)$ep['category_id'] : '' ?>" data-id="<?= (int)$ep['id'] ?>">
+            data-cat="<?= $plusMode ? e((string)$ep['plus_level']) : ($ep['category_id'] ? (int)$ep['category_id'] : '') ?>" data-id="<?= (int)$ep['id'] ?>">
             <div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br <?= podcast_gradient((int)$ep['id']) ?> flex items-center justify-center relative">
                 <?php if ($ep['cover_path']): ?>
                     <img src="../podcast/media.php?type=cover&id=<?= (int)$ep['id'] ?>" class="w-full h-full object-cover" alt="" loading="lazy">
@@ -275,9 +294,9 @@ $groupsJson = json_encode(array_map(function ($members) {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1"/></svg>
         <span class="text-[10px] font-medium">داشبورد</span>
     </a>
-    <a href="podcast.php" class="flex flex-col items-center gap-1 text-fuchsia-400">
+    <a href="<?= $plusMode ? 'podcast_plus.php' : 'podcast.php' ?>" class="flex flex-col items-center gap-1 text-fuchsia-400">
         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9a9 9 0 0018 0c0-4.97-4.03-9-9-9zm0 3a1 1 0 011 1v5a1 1 0 01-.293.707l-3 3a1 1 0 01-1.414-1.414L11 11.586V7a1 1 0 011-1z"/></svg>
-        <span class="text-[10px] font-medium">پادکست</span>
+        <span class="text-[10px] font-medium"><?= $plusMode ? 'پادکست پلاس' : 'پادکست' ?></span>
     </a>
 </nav>
 
@@ -387,7 +406,7 @@ audio.addEventListener('timeupdate', () => {
     // بعد از پخش ۱۰ ثانیه، یک‌بار به‌عنوان «پخش» ثبت شود
     if (!playCountSent && audio.currentTime > 10 && currentEp) {
         playCountSent = true;
-        fetch('podcast_play.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'id=' + currentEp.id });
+        fetch('podcast_play.php<?= $plusMode ? '?plus=1' : '' ?>', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'id=' + currentEp.id });
     }
 });
 audio.addEventListener('play', () => setPlayIcon(true));
@@ -422,7 +441,7 @@ function styleChips(chips, activeBtn) {
 function showEpisodes(idList) {          // idList === null یعنی همه
     let any = false;
     document.querySelectorAll('.ep-row').forEach(r => {
-        const show = idList === null || idList.includes(Number(r.dataset.cat));
+        const show = idList === null || idList.some(id => String(id) === r.dataset.cat);
         r.classList.toggle('hidden', !show);
         if (show) any = true;
     });
@@ -473,6 +492,6 @@ function showLyricsFor(id) {      // از لیست اپیزودها، بدون �
 function closeLyrics() { document.getElementById('lyricsPanel').classList.add('hidden'); }
 </script>
 <?= theme_toggle_script() ?>
-<?= usage_heartbeat_js('podcast', (int)$podcastChildId, "typeof audio !== 'undefined' && !audio.paused") ?>
+<?php if (!$plusMode): ?><?= usage_heartbeat_js('podcast', (int)$podcastChildId, "typeof audio !== 'undefined' && !audio.paused") ?><?php endif; ?>
 </body>
 </html>
