@@ -42,7 +42,11 @@ function usage_report_page(string $role): void
     $onlyIdle = !empty($_GET['idle']);
 
     $ready = true;
-    try { $pdo->query("SELECT 1 FROM user_feature_usage LIMIT 1"); } catch (Throwable $e) { $ready = false; }
+    try { $pdo->query("SELECT 1 FROM user_feature_usage LIMIT 1"); }
+    catch (Throwable $e) {
+        $ready = false;
+        error_log('Student usage report table check failed (SQLSTATE ' . $e->getCode() . '): ' . $e->getMessage());
+    }
     if ($ready) usage_purge_old($pdo);
     $from = date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'));
 
@@ -129,7 +133,7 @@ function usage_report_page(string $role): void
     </form>
 
     <?php if (!$ready): ?>
-    <p class="mx-5 mt-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-xs rounded-xl px-4 py-3">ابتدا فایل sql_migrations/9_phones_usage_notify.sql را روی دیتابیس اجرا کنید.</p>
+    <p class="mx-5 mt-4 bg-red-50 dark:bg-red-900/20 text-red-600 text-xs rounded-xl px-4 py-3">داده‌های فعالیت در دسترس نیستند. اتصال برنامه به دیتابیس را بررسی کنید؛ اگر جدول user_feature_usage وجود ندارد، فایل sql_migrations/11_student_feature_usage.sql را روی همان دیتابیس اجرا کنید.</p>
     <?php endif; ?>
     <?php if (!$quizReady): ?>
     <p class="mx-5 mt-2 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-xs rounded-xl px-4 py-3">برای نمایش جزئیات آزمون، جدول‌های آزمون را با migrationهای مربوطه فعال کنید.</p>
@@ -215,7 +219,10 @@ function usage_detail_page(string $role): void
         $st->execute([$sid, $from]); $leitner = $st->fetchAll();
         $st = $pdo->prepare("SELECT MAX(last_at) FROM user_feature_usage WHERE feature='evaluation' AND student_id=?");
         $st->execute([$sid]); $evalLast = $st->fetchColumn() ?: null;
-    } catch (Throwable $e) { $ready = false; }
+    } catch (Throwable $e) {
+        $ready = false;
+        error_log('Student activity detail query failed (SQLSTATE ' . $e->getCode() . '): ' . $e->getMessage());
+    }
     $quizReady = true;
     try {
         $st = $pdo->prepare("SELECT qa.lesson, qa.total, qa.correct, qa.finished_at, b.title AS book_title
@@ -236,7 +243,7 @@ function usage_detail_page(string $role): void
             <p class="text-[11px] text-zinc-400"><?= e($student['class_names']) ?></p>
             <p class="text-[10px] text-zinc-400 mt-1">فقط عملکرد ۲ ماه اخیر نگه داشته می‌شود.</p>
         </div>
-        <?php if (!$ready): ?><p class="bg-red-50 text-red-600 text-xs rounded-xl px-4 py-3">ابتدا migration 9 را اجرا کنید.</p><?php endif; ?>
+        <?php if (!$ready): ?><p class="bg-red-50 text-red-600 text-xs rounded-xl px-4 py-3">داده‌های فعالیت در دسترس نیستند. اتصال برنامه به دیتابیس را بررسی کنید؛ اگر جدول user_feature_usage وجود ندارد، فایل sql_migrations/11_student_feature_usage.sql را روی همان دیتابیس اجرا کنید.</p><?php endif; ?>
         <?php if (!$quizReady): ?><p class="bg-amber-50 text-amber-700 text-xs rounded-xl px-4 py-3">جزئیات آزمون در دسترس نیست؛ migrationهای آزمون را بررسی کنید.</p><?php endif; ?>
 
         <?php foreach ([['پادکست', 'fuchsia', $podcast], ['جعبه لایتنر', 'orange', $leitner]] as [$label, $color, $rows]):

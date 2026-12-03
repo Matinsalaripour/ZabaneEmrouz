@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
 // includes/usage.php — ثبت تاریخچه‌ی استفاده‌ی اولیا/دانش‌آموز از پادکست، جعبه‌ی لایتنر
-// و دیدن ارزشیابی روزانه. (جدول user_feature_usage — migration 9)
+// و دیدن ارزشیابی روزانه. (جدول user_feature_usage — migration 11)
 //
 // هر ردیف = «یک کاربر + یک فرزند + یک ویژگی + یک روز». هیچ‌وقت خودکار پاک نمی‌شود.
 //   opens   = چند بار آن روز صفحه را باز کرد
@@ -22,7 +22,7 @@ function usage_track(PDO $pdo, int $userId, int $studentId, string $feature, int
             VALUES (?,?,?,?,?,?,?,?)
             ON DUPLICATE KEY UPDATE opens = opens + VALUES(opens), seconds = seconds + VALUES(seconds), last_at = VALUES(last_at)
         ")->execute([$userId, max(0, $studentId), $feature, date('Y-m-d'), $open ? 1 : 0, max(0, $seconds), $now, $now]);
-    } catch (Throwable $e) { /* migration 9 هنوز اجرا نشده — نمایش صفحه را خراب نکند */ }
+    } catch (Throwable $e) { /* جدول اختیاری است؛ نمایش صفحه را خراب نکند */ }
 }
 
 /**
@@ -51,7 +51,7 @@ function usage_purge_old(PDO $pdo): void
     try {
         $pdo->prepare("DELETE FROM user_feature_usage WHERE feature IN ('podcast','leitner') AND usage_date < ?")
             ->execute([date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'))]);
-    } catch (Throwable $e) { /* migration 9 هنوز اجرا نشده */ }
+    } catch (Throwable $e) { /* جدول اختیاری است */ }
 }
 
 /** اسکریپت ضربان: هر ۱۵ ثانیه، اگر صفحه دیده می‌شود (یا $playingExpr درست است)، ۱۵ ثانیه حضور ثبت می‌کند. */
