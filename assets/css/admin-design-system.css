@@ -459,17 +459,36 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 .ze-admin .ze-dashboard-shortcut-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 15px 8px; }
 .ze-admin .ze-dashboard-section-label { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; margin: 8px 2px 0; padding: 0 0 7px; border-bottom: 1px solid var(--ze-border); color: var(--ze-text-muted); font-size: 10px; font-weight: 700; }
 .ze-admin .ze-dashboard-section-label:not(:first-child) { margin-top: 12px; }
-.ze-admin .ze-dashboard-section-edit { display: inline-grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid color-mix(in srgb, var(--ze-primary) 22%, var(--ze-border)); border-radius: 9px; color: var(--ze-primary); background: var(--ze-primary-soft); box-shadow: 0 2px 7px color-mix(in srgb, var(--ze-primary) 12%, transparent); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, color .16s ease, background .16s ease; }
+.ze-admin .ze-dashboard-section-edit { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--ze-primary) 22%, var(--ze-border)); border-radius: 999px; color: var(--ze-primary); background: color-mix(in srgb, var(--ze-primary-soft) 82%, var(--ze-surface)); box-shadow: 0 2px 7px color-mix(in srgb, var(--ze-primary) 12%, transparent); font-size: 9px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, color .16s ease, background .16s ease; }
 .ze-admin .ze-dashboard-section-edit[hidden] { display: none; }
 .ze-admin .ze-dashboard-section-edit:hover { color: #fff; border-color: transparent; background: var(--ze-gradient-brand); box-shadow: 0 5px 12px color-mix(in srgb, var(--ze-primary) 24%, transparent); transform: translateY(-1px); }
 .ze-admin .ze-dashboard-section-edit:focus-visible { outline: 2px solid var(--ze-primary); outline-offset: 2px; }
 .ze-admin .ze-dashboard-section-edit:active { transform: scale(.94); }
-.ze-admin .ze-dashboard-section-edit svg { width: 15px; height: 15px; }
+.ze-admin .ze-dashboard-section-edit svg { width: 14px; height: 14px; }
+.ze-admin .ze-dashboard-section-edit-label { line-height: 1; }
 .ze-admin .ze-dashboard-section-input { width: min(320px, 55%); min-width: 100px; padding: 5px 8px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text); background: var(--ze-surface); font: inherit; }
 .ze-admin .ze-dashboard-section-editor { display: inline-flex; align-items: center; gap: 5px; }
 .ze-admin .ze-dashboard-section-save,
 .ze-admin .ze-dashboard-section-cancel { padding: 4px 8px; border: 1px solid var(--ze-border); border-radius: 7px; color: var(--ze-text-soft); background: var(--ze-surface); font: inherit; cursor: pointer; }
 .ze-admin .ze-dashboard-section-save { color: var(--ze-primary); }
+.ze-admin .ze-dashboard-print-requests { border-color: color-mix(in srgb, var(--ze-info) 22%, var(--ze-border)); background: linear-gradient(135deg, color-mix(in srgb, var(--ze-info-soft) 36%, var(--ze-surface)), var(--ze-surface) 68%); }
+.ze-admin .ze-dashboard-print-request-list { display: grid; gap: 10px; padding: 0 18px 18px; }
+.ze-admin .ze-dashboard-print-request { display: flex; align-items: flex-start; gap: 12px; min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--ze-info) 18%, var(--ze-border)); border-radius: 15px; color: var(--ze-text); background: linear-gradient(135deg, color-mix(in srgb, var(--ze-info-soft) 70%, var(--ze-surface)), var(--ze-surface)); box-shadow: var(--ze-shadow-sm); font-size: 11px; font-weight: 600; line-height: 1.95; overflow-wrap: anywhere; }
+.ze-admin .ze-dashboard-print-request p { min-width: 0; margin: 0; color: inherit; }
+.ze-admin .ze-dashboard-print-request-icon { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--ze-info); background: var(--ze-info-soft); }
+.ze-admin .ze-dashboard-print-request-icon svg { width: 18px; height: 18px; }
+.ze-admin .ze-dashboard-cancellation-notices { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--ze-danger) 22%, var(--ze-border)); border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--ze-danger-soft) 66%, var(--ze-surface)), var(--ze-surface) 70%); box-shadow: var(--ze-shadow-sm); }
+.ze-admin .ze-dashboard-cancellation-heading { display: flex; align-items: center; gap: 10px; }
+.ze-admin .ze-dashboard-cancellation-heading-icon { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--ze-danger); background: var(--ze-danger-soft); }
+.ze-admin .ze-dashboard-cancellation-heading-icon svg { width: 18px; height: 18px; }
+.ze-admin .ze-dashboard-cancellation-heading-copy { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.ze-admin .ze-dashboard-cancellation-heading-copy strong { color: var(--ze-text); font-size: 11px; font-weight: 800; }
+.ze-admin .ze-dashboard-cancellation-heading-copy small { color: var(--ze-text-muted); font-size: 9px; }
+.ze-admin .ze-dashboard-cancellation-count { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; border-radius: 10px; color: var(--ze-danger); background: var(--ze-danger-soft); font-size: 10px; font-weight: 800; }
+.ze-admin .ze-dashboard-cancellation-item { display: flex; align-items: center; gap: 11px; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ze-danger) 17%, var(--ze-border)); border-radius: 14px; background: color-mix(in srgb, var(--ze-surface) 88%, var(--ze-danger-soft)); }
+.ze-admin .ze-dashboard-cancellation-item-icon { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: 11px; color: var(--ze-danger); background: var(--ze-danger-soft); }
+.ze-admin .ze-dashboard-cancellation-item-icon svg { width: 17px; height: 17px; }
+.ze-admin .ze-dashboard-cancellation-item p { min-width: 0; margin: 0; color: var(--ze-text); font-size: 11px; font-weight: 600; line-height: 1.9; overflow-wrap: anywhere; }
 .ze-admin .ze-dashboard-shortcut-grid > a {
   position: relative;
   display: flex;

@@ -133,7 +133,10 @@ function admin_icons_filter(string $html, array $cfg): string
             if (!is_string($label) || trim($label) === '') $label = $default;
             $escapedKey = htmlspecialchars($default, ENT_QUOTES, 'UTF-8');
             $escapedLabel = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
-            return '<h3 class="ze-dashboard-section-label" data-section-key="' . $escapedKey . '"><span data-section-title>' . $escapedLabel . '</span><button type="button" class="ze-dashboard-section-edit" data-section-edit aria-label="ویرایش عنوان ' . $escapedLabel . '" title="ویرایش عنوان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></h3>';
+            return '<h3 class="ze-dashboard-section-label" data-section-key="' . $escapedKey . '"><span data-section-title>' . $escapedLabel . '</span>'
+                . '<button type="button" class="ze-dashboard-section-edit" data-section-edit aria-label="ویرایش عنوان ' . $escapedLabel . '" title="ویرایش عنوان">'
+                . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4"/><path d="M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg>'
+                . '<span class="ze-dashboard-section-edit-label">ویرایش</span></button></h3>';
         },
         $html
     );

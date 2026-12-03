@@ -199,13 +199,19 @@ function cancel_staff_notices_html(PDO $pdo): string
     }
     if (!$rows) return '';
 
-    $html = '<section class="mx-5 mt-4 space-y-2" aria-label="کنسلی کلاس‌ها">';
+    $html = '<section class="ze-dashboard-cancellation-notices mx-5 mt-4 flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30" aria-label="کنسلی کلاس‌ها">'
+        . '<div class="ze-dashboard-cancellation-heading flex items-center gap-3">'
+        . '<span class="ze-dashboard-cancellation-heading-icon grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 14l6 6m0-6-6 6"/></svg></span>'
+        . '<span class="ze-dashboard-cancellation-heading-copy grid min-w-0 flex-1"><strong>اطلاعیهٔ کنسلی کلاس‌ها</strong><small>تغییر برنامهٔ برگزاری کلاس</small></span>'
+        . '<span class="ze-dashboard-cancellation-count grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300">' . e(ui_fa_digits((string)count($rows))) . '</span>'
+        . '</div>';
     foreach ($rows as $row) {
         $line = 'کلاس ' . ui_class_number((string)$row['class_name'])
             . ' روز ' . ui_weekday_fa((string)$row['cancel_date'])
             . ' تاریخ ' . ui_jalali_dmy((string)$row['cancel_date']) . ' کنسل شد.';
-        $html .= '<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium leading-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">'
-            . e($line) . '</div>';
+        $html .= '<div class="ze-dashboard-cancellation-item flex items-center gap-3 rounded-xl border border-red-200 bg-white/80 px-4 py-3 dark:border-red-900 dark:bg-zinc-900/60" role="status">'
+            . '<span class="ze-dashboard-cancellation-item-icon grid h-8 w-8 flex-shrink-0 place-items-center rounded-xl bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3l-8.5-14.1a2 2 0 0 0-3.3 0Z"/></svg></span>'
+            . '<p class="m-0 min-w-0 text-xs font-medium leading-6 text-zinc-800 dark:text-zinc-100">' . e($line) . '</p></div>';
     }
     return $html . '</section>';
 }

@@ -285,7 +285,7 @@ ze_admin_layout_start(
         <div class="ze-dashboard-main-column">
             <?= $cancellationNoticesHtml ?>
             <?php if ($teacherExamPrintJobs): ?>
-                <section class="ze-card mb-4" aria-labelledby="teacher-exam-print-title">
+                <section class="ze-card ze-dashboard-print-requests" aria-labelledby="teacher-exam-print-title">
                     <div class="ze-dashboard-panel-heading">
                         <div>
                             <span class="ze-dashboard-eyebrow">درخواست چاپ</span>
@@ -293,7 +293,7 @@ ze_admin_layout_start(
                         </div>
                         <span class="ze-dashboard-alert-count"><?= number_format(count($teacherExamPrintJobs)) ?></span>
                     </div>
-                    <div class="space-y-2">
+                    <div class="ze-dashboard-print-request-list">
                         <?php foreach ($teacherExamPrintJobs as $printJob):
                             $examLabel = $printJob['exam_type'] === 'final' ? 'پایانترم' : 'میانترم';
                             $printMessage = 'مدیر جان، برای کلاس ' . ui_class_number((string)$printJob['class_name'])
@@ -303,7 +303,10 @@ ze_admin_layout_start(
                                 . ' تا ' . ui_fa_digits((string)(int)$printJob['to_page'])
                                 . ' برگه ' . $examLabel . ' چاپ کن.';
                         ?>
-                            <p class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-6 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"><?= e($printMessage) ?></p>
+                            <div class="ze-dashboard-print-request" role="status">
+                                <span class="ze-dashboard-print-request-icon" aria-hidden="true"><?= ze_admin_icon('printer') ?></span>
+                                <p><?= e($printMessage) ?></p>
+                            </div>
                         <?php endforeach; ?>
                     </div>
                 </section>
