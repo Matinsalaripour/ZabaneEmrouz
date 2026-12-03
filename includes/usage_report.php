@@ -213,7 +213,7 @@ function usage_detail_page(string $role): void
         $st = $pdo->prepare("SELECT t.usage_date d, SUM(t.opens) opens, SUM(t.seconds) secs, MAX(t.last_at) last_at
             FROM (" . usage_podcast_union_sql((string)$sid) . ") t
             WHERE t.usage_date >= ? GROUP BY t.usage_date ORDER BY t.usage_date DESC");
-        $st->execute([$sid, $from]); $podcast = $st->fetchAll();
+        $st->execute([$from]); $podcast = $st->fetchAll();
         $st = $pdo->prepare("SELECT u.usage_date d, SUM(u.opens) opens, SUM(u.seconds) secs, MAX(u.last_at) last_at
             FROM user_feature_usage u WHERE u.feature='leitner' AND u.student_id=? AND u.usage_date >= ? GROUP BY u.usage_date ORDER BY u.usage_date DESC");
         $st->execute([$sid, $from]); $leitner = $st->fetchAll();
