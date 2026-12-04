@@ -5,11 +5,15 @@ require_once __DIR__ . '/../includes/quiz.php';
 require_role(['parent']);
 
 $user = current_user();
-$st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
-                     WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
-$st->execute([$user['id']]);
-$children = $st->fetchAll();
-if (!$children) redirect('parent/dashboard.php');
+if (is_shared_student_user()) {
+    $children = [['id' => 0, 'full_name' => 'دانش‌آموز مهمان']];
+} else {
+    $st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
+                         WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
+    $st->execute([$user['id']]);
+    $children = $st->fetchAll();
+    if (!$children) redirect('parent/dashboard.php');
+}
 $child = $children[0];
 foreach ($children as $c) if ((int)$c['id'] === (int)($_GET['child_id'] ?? $_POST['child_id'] ?? 0)) $child = $c;
 $studentId = (int)$child['id'];
@@ -23,13 +27,80 @@ if (isset($_GET['api'])) {
     $in = json_decode(file_get_contents('php://input'), true) ?: [];
     if ($_GET['api'] === 'start') {
         $bookId = (int)($in['book_id'] ?? 0);
+        if (is_shared_student_user() && !shared_student_is_school_book($pdo, $bookId)) {
+            http_response_code(404); echo json_encode(['error' => 'no_book']); exit;
+        }
         $lesson = isset($in['lesson']) && $in['lesson'] !== '' ? (string)$in['lesson'] : null;
         $pf = (int)($in['page_from'] ?? 0) ?: null; $pt = (int)($in['page_to'] ?? 0) ?: null;
-        $r = quiz_start($pdo, (int)$user['id'], $studentId, $bookId, $lesson, $pf, $pt);
+        if (is_shared_student_user()) {
+            $sql = "SELECT id, lesson, page, question, opt1, opt2, opt3, opt4, correct, explanation
+                    FROM quiz_questions WHERE book_id = ?";
+            $args = [$bookId];
+            if ($lesson !== null) { $sql .= " AND lesson = ?"; $args[] = $lesson; }
+            if ($pf) { $sql .= " AND page >= ?"; $args[] = $pf; }
+            if ($pt) { $sql .= " AND page <= ?"; $args[] = $pt; }
+            $sql .= " ORDER BY RAND() LIMIT " . QUIZ_QUESTIONS_PER_ATTEMPT;
+            $st = $pdo->prepare($sql);
+            $st->execute($args);
+            $rows = $st->fetchAll();
+            $r = null;
+            if ($rows) {
+                $attemptId = bin2hex(random_bytes(12));
+                $answers = [];
+                $questions = [];
+                foreach ($rows as $row) {
+                    $questionId = (int)$row['id'];
+                    $answers[(string)$questionId] = [
+                        'correct' => (int)$row['correct'],
+                        'explanation' => $row['explanation'],
+                    ];
+                    $questions[] = [
+                        'id' => $questionId,
+                        'lesson' => $row['lesson'],
+                        'page' => $row['page'] ? (int)$row['page'] : null,
+                        'question' => $row['question'],
+                        'options' => [$row['opt1'], $row['opt2'], $row['opt3'], $row['opt4']],
+                    ];
+                }
+                $_SESSION['shared_student_quiz_attempts'] = [
+                    $attemptId => ['answers' => $answers, 'submitted' => [], 'score' => 0],
+                ];
+                $r = ['attempt_id' => $attemptId, 'questions' => $questions];
+            }
+        } else {
+            $r = quiz_start($pdo, (int)$user['id'], $studentId, $bookId, $lesson, $pf, $pt);
+        }
         echo json_encode($r ?: ['error' => 'no_questions'], JSON_UNESCAPED_UNICODE); exit;
     }
     if ($_GET['api'] === 'answer') {
-        $r = quiz_answer($pdo, (int)$user['id'], (int)($in['attempt_id'] ?? 0), (int)($in['question_id'] ?? 0), (int)($in['choice'] ?? 0));
+        if (is_shared_student_user()) {
+            $attemptId = is_string($in['attempt_id'] ?? null) ? $in['attempt_id'] : '';
+            $questionId = (int)($in['question_id'] ?? 0);
+            $choice = (int)($in['choice'] ?? 0);
+            $attempts = $_SESSION['shared_student_quiz_attempts'] ?? [];
+            $attempt = $attempts[$attemptId] ?? null;
+            $questionKey = (string)$questionId;
+            $question = is_array($attempt) ? ($attempt['answers'][$questionKey] ?? null) : null;
+            $r = null;
+            if ($question && $choice >= 1 && $choice <= 4 && !isset($attempt['submitted'][$questionKey])) {
+                $right = (int)$question['correct'] === $choice;
+                $attempt['submitted'][$questionKey] = $choice;
+                $attempt['score'] += $right ? 1 : 0;
+                $done = count($attempt['submitted']) >= count($attempt['answers']);
+                $attempts[$attemptId] = $attempt;
+                $_SESSION['shared_student_quiz_attempts'] = $attempts;
+                $r = [
+                    'is_right' => $right,
+                    'correct_choice' => (int)$question['correct'],
+                    'explanation' => $question['explanation'],
+                    'done' => $done,
+                    'score' => $attempt['score'],
+                    'total' => count($attempt['answers']),
+                ];
+            }
+        } else {
+            $r = quiz_answer($pdo, (int)$user['id'], (int)($in['attempt_id'] ?? 0), (int)($in['question_id'] ?? 0), (int)($in['choice'] ?? 0));
+        }
         if (!$r) { http_response_code(400); echo '{"error":"bad_answer"}'; exit; }
         echo json_encode($r, JSON_UNESCAPED_UNICODE); exit;
     }
@@ -41,16 +112,21 @@ $childQ = count($children) > 1 ? '&child_id=' . $studentId : '';
 if ($ready) {
     if (!empty($_GET['book_id'])) {
         $st = $pdo->prepare("SELECT b.*, g.name AS group_name FROM leitner_books b JOIN leitner_groups g ON g.id=b.group_id
-                             WHERE b.id=? AND EXISTS (SELECT 1 FROM quiz_questions q WHERE q.book_id=b.id)");
+                             WHERE b.id=? AND EXISTS (SELECT 1 FROM quiz_questions q WHERE q.book_id=b.id)"
+                             . (is_shared_student_user() ? " AND LOWER(g.name) LIKE '%مدرسه%'" : ""));
         $st->execute([(int)$_GET['book_id']]); $book = $st->fetch() ?: null;
         if ($book) {
             $lessons = quiz_lessons($pdo, (int)$book['id']);
             $st = $pdo->prepare("SELECT COUNT(*) FROM quiz_questions WHERE book_id=?"); $st->execute([$book['id']]); $book['qcount'] = (int)$st->fetchColumn();
-            $st = $pdo->prepare("SELECT lesson, correct, total, finished_at FROM quiz_attempts WHERE student_id=? AND book_id=? AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 5");
-            $st->execute([$studentId, $book['id']]); $history = $st->fetchAll();
+            if (!is_shared_student_user()) {
+                $st = $pdo->prepare("SELECT lesson, correct, total, finished_at FROM quiz_attempts WHERE student_id=? AND book_id=? AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 5");
+                $st->execute([$studentId, $book['id']]); $history = $st->fetchAll();
+            }
         }
     } elseif (isset($_GET['group'])) {
-        $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?"); $st->execute([(int)$_GET['group']]); $group = $st->fetch() ?: null;
+        $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?"
+                            . (is_shared_student_user() ? " AND LOWER(name) LIKE '%مدرسه%'" : ""));
+        $st->execute([(int)$_GET['group']]); $group = $st->fetch() ?: null;
         if ($group) {
             $st = $pdo->prepare("SELECT b.id, b.title, COUNT(q.id) qc FROM leitner_books b JOIN quiz_questions q ON q.book_id=b.id WHERE b.group_id=? GROUP BY b.id, b.title ORDER BY b.sort_order, b.title");
             $st->execute([$group['id']]); $books = $st->fetchAll();
@@ -58,7 +134,9 @@ if ($ready) {
     }
     if (!$book && !$group) {
         $groups = $pdo->query("SELECT g.id, g.name, COUNT(DISTINCT b.id) bc, COUNT(q.id) qc FROM leitner_groups g JOIN leitner_books b ON b.group_id=g.id
-                               JOIN quiz_questions q ON q.book_id=b.id GROUP BY g.id, g.name ORDER BY g.sort_order, g.id")->fetchAll();
+                               JOIN quiz_questions q ON q.book_id=b.id "
+                               . (is_shared_student_user() ? "WHERE LOWER(g.name) LIKE '%مدرسه%' " : "")
+                               . "GROUP BY g.id, g.name ORDER BY g.sort_order, g.id")->fetchAll();
     }
 }
 $back = $book ? 'quiz.php?group=' . (int)$book['group_id'] . $childQ : ($group ? 'quiz.php' . ($childQ ? '?' . ltrim($childQ, '&') : '') : 'dashboard.php');

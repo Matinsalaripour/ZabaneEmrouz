@@ -3,6 +3,10 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/webauthn.php';
 if (!is_logged_in()) redirect('index.php');
+if (is_shared_student_user()) {
+    $_SESSION['shared_student_locked_notice'] = true;
+    redirect('parent/dashboard.php');
+}
 update_last_seen();
 $user = current_user();
 

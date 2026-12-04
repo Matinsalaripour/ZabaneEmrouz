@@ -42,6 +42,9 @@ jobs:
             **/node_modules/**
             **/.env
             **/.env.*
+            **/.htaccess
+            **/.user.ini
+            **/php.ini
             **/config.php
             **/*.sql
             **/*.zip

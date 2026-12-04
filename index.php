@@ -11,9 +11,22 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
+    $sharedUsername = shared_student_username();
 
     if ($username === '' || $password === '') {
         $error = 'نام کاربری و رمز عبور را وارد کنید.';
+    } elseif (shared_student_credentials_valid($username, $password)) {
+        session_regenerate_id(true);
+        $_SESSION['user'] = [
+            'id' => 0,
+            'role' => 'parent',
+            'full_name' => 'دانش‌آموز مهمان',
+            'avatar' => null,
+            'shared_student' => true,
+        ];
+        redirect('parent/dashboard.php');
+    } elseif ($sharedUsername !== null && hash_equals($sharedUsername, $username)) {
+        $error = 'نام کاربری یا رمز عبور اشتباه است.';
     } else {
         // db_query(): همان prepare+execute قبلی، با retry خودکار در برابر
         // خطای گذرای #1615 که روی هاست اشتراکی گاهی رخ می‌دهد — این

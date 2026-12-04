@@ -9,6 +9,12 @@ $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 $appLogo  = $settings['app_logo'] ?? null;
 $user     = current_user();
+$sharedGuestMode = is_shared_student_user();
+$showLockedNotice = false;
+if ($sharedGuestMode) {
+    $showLockedNotice = !empty($_SESSION['shared_student_locked_notice']);
+    unset($_SESSION['shared_student_locked_notice']);
+}
 
 // =====================================================================
 // اطلاعیه‌ی قانون پرداخت شهریه — فقط ۵ بار اول «ورود» ولی نمایش داده شود
@@ -22,7 +28,7 @@ $user     = current_user();
 // بین می‌رود و اگر شمارنده هنوز به ۵ نرسیده باشد، پیام دوباره (یک‌بار)
 // نمایش داده می‌شود.
 $showTuitionNotice = false;
-if (empty($_SESSION['tuition_notice_shown_this_session'])) {
+if (!$sharedGuestMode && empty($_SESSION['tuition_notice_shown_this_session'])) {
     $stmt = $pdo->prepare("SELECT tuition_notice_shown_count FROM users WHERE id = ?");
     $stmt->execute([$user['id']]);
     $tuitionNoticeCount = (int)($stmt->fetchColumn() ?: 0);
@@ -35,12 +41,16 @@ if (empty($_SESSION['tuition_notice_shown_this_session'])) {
 }
 
 // فرزندان این ولی
-$stmt = $pdo->prepare("
-    SELECT s.* FROM student_parent sp JOIN students s ON s.id = sp.student_id
-    WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name
-");
-$stmt->execute([$user['id']]);
-$children = $stmt->fetchAll();
+if ($sharedGuestMode) {
+    $children = [['id' => 0, 'full_name' => 'دانش‌آموز مهمان', 'avatar' => null]];
+} else {
+    $stmt = $pdo->prepare("
+        SELECT s.* FROM student_parent sp JOIN students s ON s.id = sp.student_id
+        WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name
+    ");
+    $stmt->execute([$user['id']]);
+    $children = $stmt->fetchAll();
+}
 
 if (!$children) {
     // هیچ فرزندی متصل نیست
@@ -463,6 +473,216 @@ if ($selectedChild) {
         #parentDashboard .parent-quick-grid > a > .absolute {
             z-index: 2;
             animation: parent-notice-pulse 2.2s ease-in-out infinite;
+        }
+
+        #parentDashboard .shared-student-lock-anchor,
+        #parentDashboard .shared-student-nav-lock-anchor {
+            position: relative;
+        }
+
+        #parentDashboard .shared-student-lock {
+            position: absolute;
+            z-index: 4;
+            top: -5px;
+            left: -5px;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+            border-radius: 9999px;
+            background: #18181b;
+            color: #fff;
+            pointer-events: none;
+        }
+
+        #parentDashboard .shared-student-lock svg {
+            width: 9px;
+            height: 9px;
+        }
+
+        #parentDashboard .shared-student-nav-lock {
+            top: 0;
+            left: 0;
+            width: 16px;
+            height: 16px;
+        }
+
+        .shared-student-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, visibility .25s ease;
+        }
+
+        .shared-student-notice.is-visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .shared-student-notice-backdrop {
+            position: absolute;
+            inset: 0;
+            padding: 0;
+            border: 0;
+            background: rgba(9, 9, 11, .58);
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+        }
+
+        .shared-student-notice-card {
+            position: relative;
+            width: min(100%, 22rem);
+            padding: 2rem 1.5rem 1.35rem;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .8);
+            border-radius: 1.75rem;
+            background: #fff;
+            color: #18181b;
+            text-align: center;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+            transform: translateY(22px) scale(.94);
+            transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+        }
+
+        .shared-student-notice.is-visible .shared-student-notice-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .shared-student-notice-card::before {
+            position: absolute;
+            top: -5rem;
+            left: -3rem;
+            width: 12rem;
+            height: 12rem;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(129, 140, 248, .2), transparent 70%);
+            content: "";
+            pointer-events: none;
+        }
+
+        .shared-student-notice-close {
+            position: absolute;
+            top: .8rem;
+            left: .8rem;
+            display: flex;
+            width: 2rem;
+            height: 2rem;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 50%;
+            background: #f4f4f5;
+            color: #71717a;
+            cursor: pointer;
+        }
+
+        .shared-student-notice-icon {
+            position: relative;
+            display: flex;
+            width: 4.5rem;
+            height: 4.5rem;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            border-radius: 1.5rem;
+            background: linear-gradient(145deg, #6366f1, #8b5cf6);
+            color: #fff;
+            box-shadow: 0 12px 26px rgba(99, 102, 241, .32);
+        }
+
+        .shared-student-notice-icon::before,
+        .shared-student-notice-icon::after {
+            position: absolute;
+            inset: -7px;
+            border: 1px solid rgba(99, 102, 241, .25);
+            border-radius: 1.8rem;
+            content: "";
+        }
+
+        .shared-student-notice.is-visible .shared-student-notice-icon {
+            animation: shared-lock-icon-pop .55s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .shared-student-notice.is-visible .shared-student-notice-icon::before,
+        .shared-student-notice.is-visible .shared-student-notice-icon::after {
+            animation: shared-lock-ring 1.8s ease-out infinite;
+        }
+
+        .shared-student-notice-icon::after {
+            animation-delay: 0s;
+        }
+
+        .shared-student-notice.is-visible .shared-student-notice-icon::after {
+            animation-delay: .6s;
+        }
+
+        .shared-student-notice-icon svg {
+            width: 2rem;
+            height: 2rem;
+        }
+
+        .shared-student-notice-button {
+            width: 100%;
+            margin-top: 1.35rem;
+            padding: .8rem 1rem;
+            border: 0;
+            border-radius: .9rem;
+            background: linear-gradient(100deg, #4f46e5, #7c3aed);
+            color: #fff;
+            font: inherit;
+            font-size: .85rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, .2);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .shared-student-notice-button:active {
+            transform: scale(.98);
+        }
+
+        html.dark .shared-student-notice-card {
+            border-color: #3f3f46;
+            background: #18181b;
+            color: #fafafa;
+        }
+
+        html.dark .shared-student-notice-close {
+            background: #27272a;
+            color: #a1a1aa;
+        }
+
+        @keyframes shared-lock-icon-pop {
+            0% { opacity: 0; transform: scale(.55) rotate(-12deg); }
+            75% { opacity: 1; transform: scale(1.08) rotate(3deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        @keyframes shared-lock-ring {
+            0% { opacity: .7; transform: scale(.86); }
+            100% { opacity: 0; transform: scale(1.28); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .shared-student-notice,
+            .shared-student-notice-card,
+            .shared-student-notice-icon,
+            .shared-student-notice-icon::before,
+            .shared-student-notice-icon::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
         }
 
         nav.parent-bottom-nav {
@@ -961,6 +1181,30 @@ try {
         
     </nav>
 
+    <?php if ($sharedGuestMode): ?>
+    <div id="sharedStudentNotice" class="shared-student-notice" aria-hidden="true">
+        <button type="button" class="shared-student-notice-backdrop" data-close-notice aria-label="بستن پیام"></button>
+        <section class="shared-student-notice-card" role="dialog" aria-modal="true" aria-labelledby="sharedStudentNoticeTitle">
+            <button type="button" id="sharedStudentNoticeClose" class="shared-student-notice-close" aria-label="بستن">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+            <div class="shared-student-notice-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="4" y="10" width="16" height="11" rx="3"/>
+                    <path d="M8 10V7a4 4 0 1 1 8 0v3"/>
+                    <path d="M12 14v3"/>
+                </svg>
+            </div>
+            <p class="text-xs font-bold text-indigo-500 mb-2">دسترسی محدود</p>
+            <h2 id="sharedStudentNoticeTitle" class="text-base font-bold mb-2">این بخش قفل است</h2>
+            <p data-lock-message class="text-sm leading-7 text-zinc-600 dark:text-zinc-300">
+                این بخش فقط مخصوص زبان آموزان آموزشگاه زبان امروز میباشد.
+            </p>
+            <button type="button" id="sharedStudentNoticeConfirm" class="shared-student-notice-button">متوجه شدم</button>
+        </section>
+    </div>
+    <?php endif; ?>
+
     <?php if ($showTuitionNotice): ?>
     <!-- اطلاعیه‌ی قانون پرداخت شهریه (فقط ۵ بار اول ورود ولی) -->
     <div id="tuitionNoticeModal" class="fixed inset-0 bg-black/50 z-[60] flex items-end sm:items-center justify-center px-4">
@@ -984,6 +1228,67 @@ try {
 
     <?= theme_toggle_script() ?>
     <script src="../assets/js/date-picker.js?v=1.4"></script>
+    <?php if ($sharedGuestMode): ?>
+    <script>
+        (() => {
+            const notice = document.getElementById('sharedStudentNotice');
+            const closeButton = document.getElementById('sharedStudentNoticeClose');
+            let lastTrigger = null;
+            let previousOverflow = '';
+            function showNotice(trigger) {
+                lastTrigger = trigger;
+                previousOverflow = document.body.style.overflow;
+                notice.classList.add('is-visible');
+                notice.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                closeButton.focus();
+            }
+            function hideNotice() {
+                notice.classList.remove('is-visible');
+                notice.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = previousOverflow;
+                if (lastTrigger) lastTrigger.focus();
+            }
+
+            const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>';
+            const allowedPages = new Set(['podcast.php', 'quiz.php', 'leitner.php']);
+
+            function lockLink(link, anchor, isNav) {
+                link.addEventListener('click', event => {
+                    event.preventDefault();
+                    showNotice(link);
+                });
+                anchor.classList.add(isNav ? 'shared-student-nav-lock-anchor' : 'shared-student-lock-anchor');
+                const badge = document.createElement('span');
+                badge.className = 'shared-student-lock' + (isNav ? ' shared-student-nav-lock' : '');
+                badge.setAttribute('aria-hidden', 'true');
+                badge.innerHTML = lockIcon;
+                (isNav ? link : anchor).appendChild(badge);
+            }
+
+            document.querySelectorAll('#parentQuickLinks > a').forEach(link => {
+                const page = new URL(link.href, window.location.href).pathname.split('/').pop();
+                if (allowedPages.has(page)) return;
+                const icon = link.querySelector('div.w-12.h-12');
+                if (icon) lockLink(link, icon, false);
+            });
+
+            document.querySelectorAll('nav.parent-bottom-nav a').forEach(link => {
+                const page = new URL(link.href, window.location.href).pathname.split('/').pop();
+                if (page === 'dashboard.php' || page === 'logout.php') return;
+                if (link.querySelector('svg')) lockLink(link, link, true);
+            });
+
+            notice.querySelectorAll('[data-close-notice]').forEach(button => button.addEventListener('click', hideNotice));
+            closeButton.addEventListener('click', hideNotice);
+            document.getElementById('sharedStudentNoticeConfirm').addEventListener('click', hideNotice);
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && notice.classList.contains('is-visible')) hideNotice();
+            });
+            <?php if ($showLockedNotice): ?>showNotice(null);<?php endif; ?>
+        })();
+    </script>
+    <?php endif; ?>
 
 </body>
 </html>

@@ -18,18 +18,28 @@ $user      = current_user();
 $isManager = in_array($user['role'] ?? '', ['admin', 'secretary'], true);
 
 if ($type === 'audio' || $type === 'cover') {
-    $stmt = $pdo->prepare("SELECT audio_path, cover_path, title, is_published FROM podcast_episodes WHERE id=?");
+    $hasPlusColumn = podcast_plus_ready($pdo);
+    $stmt = $pdo->prepare("SELECT audio_path, cover_path, title, is_published, category_id"
+                          . ($hasPlusColumn ? ", is_plus" : "") . " FROM podcast_episodes WHERE id=?");
     $stmt->execute([$id]);
     $ep = $stmt->fetch();
     if (!$ep) { http_response_code(404); exit('Not found'); }
     // اپیزودهای پیش‌نویس فقط برای مدیر قابل دسترسی‌اند
     if (!$ep['is_published'] && ($user['role'] ?? '') !== 'admin') { http_response_code(404); exit('Not found'); }
+    if (is_shared_student_user()
+        && (($hasPlusColumn && !empty($ep['is_plus']))
+            || !shared_student_is_school_podcast_category($pdo, (int)($ep['category_id'] ?? 0)))) {
+        http_response_code(404); exit('Not found');
+    }
 
     $rel = $type === 'audio' ? $ep['audio_path'] : $ep['cover_path'];
 } elseif ($type === 'catcover') {
     $stmt = $pdo->prepare("SELECT cover_path FROM podcast_categories WHERE id=?");
     $stmt->execute([$id]);
     $rel = $stmt->fetchColumn();
+    if (is_shared_student_user() && !shared_student_is_school_podcast_category($pdo, $id)) {
+        http_response_code(404); exit('Not found');
+    }
 } else {
     http_response_code(400); exit('Bad request');
 }

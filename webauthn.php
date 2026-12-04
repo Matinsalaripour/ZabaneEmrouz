@@ -23,6 +23,7 @@ try {
         // ---------- ثبت (کاربر باید وارد شده باشد) ----------
         case 'register_options':
             if (!is_logged_in()) wa_out(['error' => 'ابتدا وارد حساب شوید.'], 401);
+            if (is_shared_student_user()) wa_out(['error' => 'این بخش برای حساب مهمان در دسترس نیست.'], 403);
             $uid = (int)$_SESSION['user']['id'];
             $ch  = wa_new_challenge('register', ['uid' => $uid]);
             $st = $pdo->prepare("SELECT credential_id FROM webauthn_credentials WHERE user_id=?");
@@ -39,6 +40,7 @@ try {
 
         case 'register_verify':
             if (!is_logged_in()) wa_out(['error' => 'ابتدا وارد حساب شوید.'], 401);
+            if (is_shared_student_user()) wa_out(['error' => 'این بخش برای حساب مهمان در دسترس نیست.'], 403);
             wa_register($pdo, (int)$_SESSION['user']['id'], $in, trim((string)($in['label'] ?? 'گوشی من')) ?: 'گوشی من');
             wa_out(['ok' => true]);
 
@@ -56,6 +58,7 @@ try {
         // ---------- حذف ----------
         case 'delete':
             if (!is_logged_in()) wa_out(['error' => 'ابتدا وارد حساب شوید.'], 401);
+            if (is_shared_student_user()) wa_out(['error' => 'این بخش برای حساب مهمان در دسترس نیست.'], 403);
             $pdo->prepare("DELETE FROM webauthn_credentials WHERE id=? AND user_id=?")->execute([(int)($in['id'] ?? 0), $_SESSION['user']['id']]);
             wa_out(['ok' => true]);
     }

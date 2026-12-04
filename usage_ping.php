@@ -8,6 +8,7 @@ header('Cache-Control: no-store');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
     http_response_code(400); echo '{"ok":false}'; exit;
 }
+if (is_shared_student_user()) { echo '{"ok":true,"tracked":false}'; exit; }
 if (!is_logged_in() || ($_SESSION['user']['role'] ?? '') !== 'parent') { echo '{"ok":true}'; exit; }   // معلم/مدیر: بی‌اثر
 
 $in = json_decode(file_get_contents('php://input'), true) ?: [];

@@ -16,6 +16,8 @@ require_role([$leitnerRole]);
 $user = current_user();
 if ($leitnerRole === 'teacher') {
     $children = [['id' => -(int)$user['id'], 'full_name' => $user['full_name'] ?? 'معلم']];
+} elseif (is_shared_student_user()) {
+    $children = [['id' => 0, 'full_name' => 'دانش‌آموز مهمان']];
 } else {
     $stmt = $pdo->prepare("
         SELECT s.* FROM student_parent sp JOIN students s ON s.id = sp.student_id
@@ -31,7 +33,7 @@ foreach ($children as $c) if ((int)$c['id'] === (int)($_GET['child_id'] ?? $_POS
 $studentId = (int)$selectedChild['id'];
 
 // ثبت «سر زدن به جعبه لایتنر» (فقط اولیا، فقط باز شدن صفحه — نه درخواست‌های API)
-if ($leitnerRole === 'parent' && !isset($_GET['api'])) usage_track($pdo, (int)$user['id'], $studentId, 'leitner', 0, true);
+if ($leitnerRole === 'parent' && !is_shared_student_user() && !isset($_GET['api'])) usage_track($pdo, (int)$user['id'], $studentId, 'leitner', 0, true);
 
 $lessonParam = isset($_GET['lesson']) && $_GET['lesson'] !== '' ? (string)$_GET['lesson'] : null;
 
@@ -42,6 +44,9 @@ if (isset($_GET['api'])) {
     header('Content-Type: application/json; charset=utf-8');
     if (!leitner_ready($pdo)) { echo json_encode(['error' => 'not_ready']); exit; }
     $bookId = (int)($_GET['book_id'] ?? 0);
+    if (is_shared_student_user() && !shared_student_is_school_book($pdo, $bookId)) {
+        http_response_code(404); echo json_encode(['error' => 'no_book']); exit;
+    }
     $st = $pdo->prepare("SELECT COUNT(*) FROM leitner_books WHERE id=?"); $st->execute([$bookId]);
     if (!$st->fetchColumn()) { http_response_code(404); echo json_encode(['error' => 'no_book']); exit; }
 
@@ -50,10 +55,17 @@ if (isset($_GET['api'])) {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$isJson) { http_response_code(400); echo json_encode(['error' => 'bad_request']); exit; }
         $in = json_decode(file_get_contents('php://input'), true) ?: [];
         if ($_GET['api'] === 'answer') {
-            if (!leitner_answer($pdo, $studentId, $bookId, (int)($in['word_id'] ?? 0), !empty($in['known']))) {
+            if (is_shared_student_user()) {
+                $wordStmt = $pdo->prepare("SELECT COUNT(*) FROM leitner_words WHERE id = ? AND book_id = ?");
+                $wordStmt->execute([(int)($in['word_id'] ?? 0), $bookId]);
+                $answerValid = (int)$wordStmt->fetchColumn() > 0;
+            } else {
+                $answerValid = leitner_answer($pdo, $studentId, $bookId, (int)($in['word_id'] ?? 0), !empty($in['known']));
+            }
+            if (!$answerValid) {
                 http_response_code(400); echo json_encode(['error' => 'bad_word']); exit;
             }
-        } else {
+        } elseif (!is_shared_student_user()) {
             leitner_reset($pdo, $studentId, $bookId, $lessonParam);   // «مرور از ابتدا»
         }
     }
@@ -74,7 +86,8 @@ if ($ready) {
     $bookId = (int)($_GET['book_id'] ?? 0);
     if ($bookId) {
         $st = $pdo->prepare("SELECT b.*, g.name AS group_name FROM leitner_books b JOIN leitner_groups g ON g.id=b.group_id
-                             WHERE b.id=? AND EXISTS (SELECT 1 FROM leitner_words w WHERE w.book_id=b.id)");
+                             WHERE b.id=? AND EXISTS (SELECT 1 FROM leitner_words w WHERE w.book_id=b.id)"
+                             . (is_shared_student_user() ? " AND LOWER(g.name) LIKE '%مدرسه%'" : ""));
         $st->execute([$bookId]);
         $book = $st->fetch() ?: null;
     }
@@ -82,7 +95,8 @@ if ($ready) {
         $lessons = leitner_lessons($pdo, (int)$book['id']);
         if ($lessonParam !== null && !in_array($lessonParam, array_column($lessons, 'lesson'), true)) $lessonParam = null;
     } elseif (isset($_GET['group'])) {
-        $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?");
+        $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?"
+                            . (is_shared_student_user() ? " AND LOWER(name) LIKE '%مدرسه%'" : ""));
         $st->execute([(int)$_GET['group']]);
         $group = $st->fetch() ?: null;
         if ($group) {
@@ -100,6 +114,7 @@ if ($ready) {
         $groups = $pdo->query("
             SELECT g.id, g.name, COUNT(DISTINCT b.id) AS book_count, COUNT(w.id) AS word_count
             FROM leitner_groups g JOIN leitner_books b ON b.group_id = g.id JOIN leitner_words w ON w.book_id = b.id
+            " . (is_shared_student_user() ? "WHERE LOWER(g.name) LIKE '%مدرسه%' " : "") . "
             GROUP BY g.id, g.name ORDER BY g.sort_order, g.id
         ")->fetchAll();
     }
@@ -177,7 +192,7 @@ ui_page_start('جعبه لایتنر', $back, '../');
             <button type="button" onclick="answer(false)" class="bg-red-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95">بلد نبودم</button>
             <button type="button" onclick="answer(true)" class="bg-green-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95">بلد بودم</button>
         </div>
-        <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5">«بلد بودم» کلمه را بایگانی می‌کند. «بلد نبودم» کلمه را بعد از ۱۰ کلمه‌ی بعدی دوباره نشان می‌دهد.</p>
+        <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5"><?= is_shared_student_user() ? 'پاسخ‌های این حساب ذخیره نمی‌شود.' : '«بلد بودم» کلمه را بایگانی می‌کند. «بلد نبودم» کلمه را بعد از ۱۰ کلمه‌ی بعدی دوباره نشان می‌دهد.' ?></p>
     </div>
 
     <div id="doneBox" class="hidden text-center py-12">

@@ -7,7 +7,9 @@ $plusMode = !empty($PODCAST_PLUS);
 $plusLevels = ['children' => 'کودکان', 'beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته'];
 // کدام فرزند گوش می‌دهد؟ (فعالیت پادکست به نام همان فرزند ثبت می‌شود، نه همه‌ی فرزندان والد)
 $podcastChildren = []; $podcastChildId = 0;
-if ((current_user()['role'] ?? '') === 'parent') {
+if (is_shared_student_user()) {
+    $podcastChildId = 0;
+} elseif ((current_user()['role'] ?? '') === 'parent') {
     $st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
                          WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
     $st->execute([current_user()['id']]);
@@ -36,14 +38,20 @@ if ($ready) {
                                  ORDER BY FIELD(e.plus_level, 'children', 'beginner', 'intermediate', 'advanced'), e.created_at DESC, e.id DESC")->fetchAll();
     } else {
         $standardFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
+        $schoolCategoryFilter = is_shared_student_user()
+            ? " WHERE (LOWER(c.name) LIKE '%مدرسه%' OR LOWER(COALESCE(c.group_name, '')) LIKE '%مدرسه%')"
+            : '';
+        $schoolEpisodeFilter = is_shared_student_user()
+            ? " AND e.category_id IN (SELECT c.id FROM podcast_categories c WHERE LOWER(c.name) LIKE '%مدرسه%' OR LOWER(COALESCE(c.group_name, '')) LIKE '%مدرسه%')"
+            : '';
         $categories = $pdo->query("SELECT c.*, (SELECT COUNT(*) FROM podcast_episodes e WHERE e.category_id=c.id AND e.is_published=1$standardFilter) AS ep_count
-                                   FROM podcast_categories c
+                                   FROM podcast_categories c$schoolCategoryFilter
                                    HAVING ep_count > 0
                                    ORDER BY sort_order, name")->fetchAll();
         $typeFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
         $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.duration_seconds, e.cover_path, e.play_count, c.name AS category_name
                                  FROM podcast_episodes e LEFT JOIN podcast_categories c ON c.id = e.category_id
-                                 WHERE e.is_published = 1$typeFilter ORDER BY e.created_at DESC, e.id DESC")->fetchAll();
+                                 WHERE e.is_published = 1$typeFilter$schoolEpisodeFilter ORDER BY e.created_at DESC, e.id DESC")->fetchAll();
     }
 }
 $episodesJson = json_encode(array_map(function ($e) {

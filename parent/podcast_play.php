@@ -20,6 +20,16 @@ if ($isPlus && !podcast_plus_ready($pdo)) {
     exit;
 }
 
+if (is_shared_student_user()) {
+    if ($isPlus) {
+        http_response_code(404);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
+    echo json_encode(['ok' => true, 'tracked' => false]);
+    exit;
+}
+
 $id = (int)($_POST['id'] ?? 0);
 if ($id > 0) {
     $sql = 'UPDATE podcast_episodes SET play_count = play_count + 1 WHERE id = ? AND is_published = 1';

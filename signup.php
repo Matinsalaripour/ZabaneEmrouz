@@ -1,6 +1,10 @@
 <?php
 // register_parent.php  — در دایرکتوری اصلی (بدون نیاز به لاگین)
 require_once __DIR__ . '/config.php';
+if (is_shared_student_user()) {
+    $_SESSION['shared_student_locked_notice'] = true;
+    redirect('parent/dashboard.php');
+}
 
 $step   = 'search';   // search | confirm | already_registered | register | done
 $errors = [];
