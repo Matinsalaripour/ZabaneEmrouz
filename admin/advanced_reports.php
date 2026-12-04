@@ -1,7 +1,17 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ClassSchedule.php';
+require_once __DIR__ . '/../includes/ui.php';
 require_role(['admin']); // گزارشات پیشرفته فقط برای مدیر
+
+function advanced_report_mobile_number(?string $phone): ?string
+{
+    $digits = preg_replace('/\D+/', '', ui_en_digits((string)$phone));
+    if (str_starts_with($digits, '0098')) $digits = substr($digits, 4);
+    elseif (str_starts_with($digits, '98')) $digits = substr($digits, 2);
+    if (strlen($digits) === 10 && $digits[0] === '9') $digits = '0' . $digits;
+    return preg_match('/^09[0-9]{9}$/', $digits) ? $digits : null;
+}
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -24,6 +34,7 @@ $reportGroups = [
     'گزارش‌های عمومی' => [
         'dropout_unpaid'   => 'انصراف به دلیل بدهی شهریه',
         'seats_available'  => 'ظرفیت خالی هر کلاس',
+        'mobile_phones'    => 'شماره موبایل دانش‌آموزان و اولیا',
     ],
     'گزارش‌های آموزشی' => [
         'avg_score_class'   => 'میانگین نمره هر کلاس',
@@ -36,6 +47,8 @@ $reportGroups = [
         'lateness_report'   => 'گزارش تأخیرها',
         'attendance_class_summary' => 'خلاصه حضور و غیاب هر کلاس',
         'excessive_absence' => 'دانش‌آموزان با غیبت بیش از حد',
+        'leitner_activity' => 'فعالیت جعبه لایتنر',
+        'quiz_results'     => 'نتایج آزمون تستی',
     ],
     'گزارش‌های پیامکی' => [
         'sms_total'   => 'تعداد کل پیامک‌های ارسالی',
@@ -60,6 +73,7 @@ $reportGroups = [
 // داده‌های هر گزارش — فقط بلوک گزارش انتخاب‌شده اجرا می‌شود (برای سرعت)
 // =====================================================================
 $rows = []; $summary = [];
+$reportError = '';
 
 // ---------- ۱) انصراف به دلیل بدهی شهریه ----------
 if ($reportType === 'dropout_unpaid') {
@@ -336,6 +350,114 @@ if ($reportType === 'inactive_week') {
     $summary['کل'] = count($rows);
 }
 
+// ---------- شماره‌های موبایلِ دانش‌آموزان و اولیا ----------
+if ($reportType === 'mobile_phones') {
+    $sql = "
+        SELECT s.id AS student_id, s.full_name AS student_name, 'دانش‌آموز' AS contact_type, s.phone AS phone
+        FROM students s WHERE s.is_active = 1
+        UNION ALL
+        SELECT s.id, s.full_name, 'پدر', u.father_phone
+        FROM students s JOIN student_parent sp ON sp.student_id = s.id
+        JOIN users u ON u.id = sp.parent_user_id
+        WHERE s.is_active = 1
+        UNION ALL
+        SELECT s.id, s.full_name, 'مادر', u.mother_phone
+        FROM students s JOIN student_parent sp ON sp.student_id = s.id
+        JOIN users u ON u.id = sp.parent_user_id
+        WHERE s.is_active = 1
+        ORDER BY student_name, contact_type
+    ";
+    $phoneRows = $pdo->query($sql)->fetchAll();
+    $uniquePhones = [];
+    foreach ($phoneRows as $phoneRow) {
+        $mobile = advanced_report_mobile_number($phoneRow['phone'] ?? null);
+        if ($mobile === null) continue;
+        $key = $phoneRow['student_id'] . ':' . $phoneRow['contact_type'] . ':' . $mobile;
+        $uniquePhones[$key] = [
+            'student_name' => $phoneRow['student_name'],
+            'contact_type' => $phoneRow['contact_type'],
+            'phone' => $mobile,
+        ];
+    }
+    $rows = array_values($uniquePhones);
+    $summary['کل'] = count($rows);
+}
+
+// ---------- فعالیت جعبه‌ی لایتنر ----------
+if ($reportType === 'leitner_activity') {
+    try {
+        $pdo->query("SELECT 1 FROM user_feature_usage LIMIT 1");
+    } catch (PDOException $e) {
+        error_log('Leitner activity report table check failed (SQLSTATE ' . $e->getCode() . '): ' . $e->getMessage());
+        $reportError = 'جدول ثبت فعالیت‌ها در دسترس نیست؛ فایل migration مربوط به فعالیت دانش‌آموزان را اجرا کنید.';
+    }
+    if ($reportError === '') {
+        $sql = "
+            SELECT s.full_name AS student_name, class_names.class_names,
+                   COUNT(DISTINCT u.usage_date) AS active_days, SUM(u.opens) AS opens,
+                   SUM(u.seconds) AS seconds, MAX(u.last_at) AS last_at
+            FROM user_feature_usage u
+            JOIN students s ON s.id = u.student_id
+            LEFT JOIN (
+                SELECT cs.student_id, GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '، ') AS class_names
+                FROM class_students cs JOIN classes c ON c.id = cs.class_id
+                WHERE cs.is_active = 1
+                GROUP BY cs.student_id
+            ) class_names ON class_names.student_id = s.id
+            WHERE u.feature = 'leitner' AND u.student_id > 0 AND s.is_active = 1
+              AND u.usage_date BETWEEN ? AND ?
+        ";
+        $params = [$fromDate, $toDate];
+        if ($classId) {
+            $sql .= " AND EXISTS (SELECT 1 FROM class_students cs WHERE cs.student_id = s.id AND cs.class_id = ? AND cs.is_active = 1)";
+            $params[] = $classId;
+        }
+        $sql .= " GROUP BY s.id, s.full_name, class_names.class_names ORDER BY s.full_name";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+    }
+}
+
+// ---------- نتیجه‌ی آزمون‌های تکمیل‌شده ----------
+if ($reportType === 'quiz_results') {
+    try {
+        $pdo->query("SELECT 1 FROM quiz_attempts LIMIT 1");
+        $pdo->query("SELECT 1 FROM leitner_books LIMIT 1");
+    } catch (PDOException $e) {
+        error_log('Quiz results report table check failed (SQLSTATE ' . $e->getCode() . '): ' . $e->getMessage());
+        $reportError = 'جدول‌های آزمون تستی در دسترس نیستند؛ migrationهای آزمون را اجرا کنید.';
+    }
+    if ($reportError === '') {
+        $sql = "
+            SELECT s.id AS student_id, s.full_name AS student_name, b.title AS book_title,
+                   qa.lesson, qa.total, qa.correct, qa.started_at, qa.finished_at,
+                   class_names.class_names
+            FROM quiz_attempts qa
+            JOIN students s ON s.id = qa.student_id
+            LEFT JOIN leitner_books b ON b.id = qa.book_id
+            LEFT JOIN (
+                SELECT cs.student_id, GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '، ') AS class_names
+                FROM class_students cs JOIN classes c ON c.id = cs.class_id
+                WHERE cs.is_active = 1
+                GROUP BY cs.student_id
+            ) class_names ON class_names.student_id = s.id
+            WHERE qa.finished_at IS NOT NULL AND s.is_active = 1
+              AND DATE(qa.finished_at) BETWEEN ? AND ?
+        ";
+        $params = [$fromDate, $toDate];
+        if ($classId) {
+            $sql .= " AND EXISTS (SELECT 1 FROM class_students cs WHERE cs.student_id = s.id AND cs.class_id = ? AND cs.is_active = 1)";
+            $params[] = $classId;
+        }
+        $sql .= " ORDER BY qa.finished_at DESC";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+        $summary['کل'] = count($rows);
+    }
+}
+
 // ---------- ۱۷) تعداد کلاس‌های هر معلم ----------
 if ($reportType === 'teacher_class_count') {
     $sql = "SELECT u.full_name AS teacher_name,
@@ -456,6 +578,10 @@ if ($reportType === 'teacher_last_evaluation') {
 // خارجی، سازگار با هاست اشتراکی)
 // =====================================================================
 if (isset($_GET['export']) && $_GET['export'] === 'excel') {
+    if ($reportError !== '') {
+        http_response_code(503);
+        exit($reportError);
+    }
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="report_' . $reportType . '_' . date('Ymd') . '.csv"');
     echo "\xEF\xBB\xBF"; // BOM برای نمایش صحیح فارسی در اکسل
@@ -536,6 +662,29 @@ if (isset($_GET['export']) && $_GET['export'] === 'excel') {
         case 'inactive_week':
             fputcsv($out, ['دانش‌آموز', 'موبایل', 'آخرین بازدید والدین']);
             foreach ($rows as $r) fputcsv($out, [$r['full_name'], $r['phone'], $r['last_parent_seen'] ? gregorianToJalali($r['last_parent_seen'], true) : 'هرگز']);
+            break;
+        case 'mobile_phones':
+            fputcsv($out, ['دانش‌آموز', 'نوع مخاطب', 'شماره موبایل']);
+            foreach ($rows as $r) fputcsv($out, [$r['student_name'], $r['contact_type'], $r['phone']]);
+            break;
+        case 'leitner_activity':
+            fputcsv($out, ['دانش‌آموز', 'کلاس‌ها', 'روزهای تمرین', 'دفعات ورود', 'مدت تمرین (ثانیه)', 'آخرین فعالیت']);
+            foreach ($rows as $r) fputcsv($out, [
+                $r['student_name'], $r['class_names'] ?? '', $r['active_days'], $r['opens'], $r['seconds'],
+                $r['last_at'] ? gregorianToJalali($r['last_at'], true) : '',
+            ]);
+            break;
+        case 'quiz_results':
+            fputcsv($out, ['دانش‌آموز', 'کلاس‌ها', 'کتاب', 'درس', 'پاسخ درست', 'تعداد سؤال', 'درصد', 'شروع آزمون', 'پایان آزمون']);
+            foreach ($rows as $r) {
+                $total = (int)$r['total'];
+                fputcsv($out, [
+                    $r['student_name'], $r['class_names'] ?? '', $r['book_title'] ?? 'کتاب حذف‌شده',
+                    $r['lesson'] ?? '', $r['correct'], $total, $total > 0 ? round((int)$r['correct'] / $total * 100, 1) : 0,
+                    $r['started_at'] ? gregorianToJalali($r['started_at'], true) : '',
+                    $r['finished_at'] ? gregorianToJalali($r['finished_at'], true) : '',
+                ]);
+            }
             break;
         case 'teacher_class_count':
             fputcsv($out, ['معلم', 'تعداد کلاس']);
@@ -626,8 +775,8 @@ $printMode = isset($_GET['print']);
 
                 <?php
                 // تعیین اینکه کدام فیلترها برای این نوع گزارش معنادار هستند
-                $needsDateRange = in_array($reportType, ['dropout_unpaid','homework_done','homework_pending','attendance_report','student_absences','lateness_report','attendance_class_summary','excessive_absence','sms_total','sms_failed','teacher_hours','teacher_salary_payable'], true);
-                $needsClass = in_array($reportType, ['seats_available','avg_score_class','student_scores','homework_done','homework_pending','attendance_report','student_absences','lateness_report','attendance_class_summary','excessive_absence','teacher_hours'], true);
+                $needsDateRange = in_array($reportType, ['dropout_unpaid','homework_done','homework_pending','attendance_report','student_absences','lateness_report','attendance_class_summary','excessive_absence','sms_total','sms_failed','teacher_hours','teacher_salary_payable','leitner_activity','quiz_results'], true);
+                $needsClass = in_array($reportType, ['seats_available','avg_score_class','student_scores','homework_done','homework_pending','attendance_report','student_absences','lateness_report','attendance_class_summary','excessive_absence','teacher_hours','leitner_activity','quiz_results'], true);
                 $needsTeacher = in_array($reportType, ['seats_available','avg_score_teacher','attendance_report','lateness_report','attendance_class_summary','teacher_class_count','teacher_student_count','teacher_hours','teacher_salary_payable'], true);
                 $needsTerm = in_array($reportType, ['seats_available','avg_score_class','avg_score_teacher','student_scores'], true);
                 $needsStudentSearch = in_array($reportType, ['student_scores','student_absences','sms_last_per_student'], true);
@@ -725,9 +874,13 @@ $printMode = isset($_GET['print']);
             ]));
             ?>
             <div class="no-print flex gap-2 mb-5">
-                <a href="?<?= $exportParams ?>&export=excel" class="flex-1 text-center bg-green-600 text-white rounded-xl py-2 text-xs">خروجی اکسل</a>
+                <?php if ($reportError === ''): ?><a href="?<?= $exportParams ?>&export=excel" class="flex-1 text-center bg-green-600 text-white rounded-xl py-2 text-xs">خروجی اکسل</a><?php endif; ?>
                 <a href="?<?= $exportParams ?>&print=1" target="_blank" class="flex-1 text-center bg-zinc-700 text-white rounded-xl py-2 text-xs">چاپ / PDF</a>
             </div>
+
+            <?php if ($reportError !== ''): ?>
+                <div class="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 rounded-xl px-4 py-3 text-xs"><?= e($reportError) ?></div>
+            <?php endif; ?>
 
             <?php
             $roleLabelsFa = ['admin'=>'مدیر','teacher'=>'معلم','parent'=>'والد','secretary'=>'منشی'];
@@ -980,6 +1133,60 @@ $printMode = isset($_GET['print']);
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
                         <span class="text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></span>
                         <span class="text-[10px] <?= $r['last_parent_seen'] ? 'text-zinc-500' : 'text-red-500' ?>"><?= $r['last_parent_seen'] ? gregorianToJalali($r['last_parent_seen'], true) : 'هرگز وارد نشده' ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+            <?php elseif ($reportType === 'mobile_phones'): ?>
+                <h2 class="font-bold text-sm mb-1">شماره موبایل دانش‌آموزان و اولیا</h2>
+                <p class="text-[11px] text-zinc-400 mb-3">فقط شماره‌های موبایل معتبر ایران نمایش داده می‌شوند؛ شماره ثابت و نامعتبر حذف شده است.</p>
+                <div class="bg-zinc-900 dark:bg-zinc-800 rounded-2xl p-4 mb-4 text-center print:bg-zinc-100 print:text-black">
+                    <p class="text-zinc-400 print:text-zinc-600 text-[11px] mb-1">تعداد شماره‌ها</p>
+                    <p class="text-white print:text-black text-xl font-bold"><?= number_format($summary['کل'] ?? 0) ?></p>
+                </div>
+                <?php if (!$rows): ?><div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl px-4 py-6 text-center text-xs text-zinc-400">شماره موبایل معتبری پیدا نشد.</div><?php endif; ?>
+                <div class="space-y-1.5">
+                    <?php foreach ($rows as $r): ?>
+                    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
+                        <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?> <span class="text-[10px] text-zinc-400">(<?= e($r['contact_type']) ?>)</span></span>
+                        <span class="text-zinc-600 dark:text-zinc-300" dir="ltr"><?= e($r['phone']) ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+            <?php elseif ($reportType === 'leitner_activity'): ?>
+                <h2 class="font-bold text-sm mb-1">فعالیت جعبه لایتنر</h2>
+                <p class="text-[11px] text-zinc-400 mb-3">خلاصه تمرین هر دانش‌آموز در بازه انتخاب‌شده (داده‌های فعالیت تا ۶۰ روز نگهداری می‌شوند).</p>
+                <?php if ($reportError === '' && !$rows): ?><div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl px-4 py-6 text-center text-xs text-zinc-400">فعالیتی در این بازه ثبت نشده است.</div><?php endif; ?>
+                <div class="space-y-1.5">
+                    <?php foreach ($rows as $r): ?>
+                    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 text-xs">
+                        <p class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></p>
+                        <p class="text-[10px] text-zinc-400"><?= e($r['class_names'] ?? 'بدون کلاس فعال') ?></p>
+                        <p class="mt-1 text-[10px] text-orange-600 dark:text-orange-300">
+                            <?= number_format((int)$r['active_days']) ?> روز · <?= number_format((int)$r['opens']) ?> بار ورود ·
+                            <?= number_format((int)$r['seconds']) ?> ثانیه
+                            <?= $r['last_at'] ? ' · ' . e(gregorianToJalali($r['last_at'], true)) : '' ?>
+                        </p>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+            <?php elseif ($reportType === 'quiz_results'): ?>
+                <h2 class="font-bold text-sm mb-1">نتایج آزمون تستی</h2>
+                <?php if ($reportError === '' && !$rows): ?><div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl px-4 py-6 text-center text-xs text-zinc-400">آزمون تکمیل‌شده‌ای در این بازه پیدا نشد.</div><?php endif; ?>
+                <div class="space-y-1.5">
+                    <?php foreach ($rows as $r):
+                        $quizTotal = (int)$r['total'];
+                        $quizPercent = $quizTotal > 0 ? round((int)$r['correct'] / $quizTotal * 100, 1) : 0;
+                    ?>
+                    <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></span>
+                            <strong class="text-blue-600 dark:text-blue-400"><?= (int)$r['correct'] ?> از <?= $quizTotal ?> (<?= $quizPercent ?>٪)</strong>
+                        </div>
+                        <p class="text-[10px] text-zinc-400"><?= e($r['book_title'] ?? 'کتاب حذف‌شده') ?><?= !empty($r['lesson']) ? ' · ' . e($r['lesson']) : '' ?> · <?= e($r['class_names'] ?? 'بدون کلاس فعال') ?></p>
+                        <p class="mt-1 text-[10px] text-zinc-500"><?= e(gregorianToJalali($r['finished_at'], true)) ?></p>
                     </div>
                     <?php endforeach; ?>
                 </div>

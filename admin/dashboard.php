@@ -124,8 +124,6 @@ $user     = current_user();
 $totalClasses  = (int)$pdo->query("SELECT COUNT(*) c FROM classes WHERE is_active = 1")->fetch()['c'];
 $totalStudents = (int)$pdo->query("SELECT COUNT(*) c FROM students WHERE is_active = 1")->fetch()['c'];
 $totalTeachers = (int)$pdo->query("SELECT COUNT(*) c FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.is_active = 1")->fetch()['c'];
-// بالای فایل، کنار بقیه query‌ها:
-$pendingScores = (int)$pdo->query("SELECT COUNT(*) c FROM term_scores WHERE admin_approved = 0")->fetch()['c'];
 
 $teacherExamPrintJobs = $pdo->query("
     SELECT e.id, e.exam_type, e.from_page, e.to_page, e.exam_date, c.name AS class_name,
@@ -273,11 +271,11 @@ ze_admin_layout_start(
             <strong><?= number_format($totalLate) ?></strong>
             <span class="ze-dashboard-stat-note">بررسی حضور و غیاب <?= ze_admin_icon('chevron') ?></span>
         </a>
-        <a class="ze-dashboard-stat ze-dashboard-stat--indigo" href="scores_approval.php">
-            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('check') ?></span>
-            <span class="ze-dashboard-stat-label">نمرات در انتظار تأیید</span>
-            <strong><?= number_format($pendingScores) ?></strong>
-            <span class="ze-dashboard-stat-note">رفتن به تأیید نمرات <?= ze_admin_icon('chevron') ?></span>
+        <a class="ze-dashboard-stat ze-dashboard-stat--indigo" href="tuitions.php">
+            <span class="ze-dashboard-stat-icon"><?= ze_admin_icon('wallet') ?></span>
+            <span class="ze-dashboard-stat-label">حسابداری و شهریه</span>
+            <strong>ورود</strong>
+            <span class="ze-dashboard-stat-note">رفتن به امور مالی <?= ze_admin_icon('chevron') ?></span>
         </a>
     </section>
 
