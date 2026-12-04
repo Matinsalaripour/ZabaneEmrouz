@@ -19,7 +19,7 @@ function leitner_manage_page(string $role): void
         redirect('teacher/dashboard.php');
     }
     if (!leitner_ready($pdo)) {
-        ui_page_start('جعبه لایتنر', 'dashboard.php', '../', $role === 'admin');
+        ui_page_start('جعبه لایتنر', 'dashboard.php', '../', $role === 'admin', '<link rel="stylesheet" href="../assets/css/leitner.css?v=1">');
         ui_flash('', ['ابتدا فایل‌های sql_migrations/7_school_features.sql و 8_counseling_approval_leitner_groups.sql را روی دیتابیس اجرا کنید.']);
         ui_page_end();
         return;
@@ -167,7 +167,7 @@ function leitner_manage_page(string $role): void
     ui_page_start('جعبه لایتنر', 'dashboard.php', '../', $role === 'admin');
     ui_flash($flash, $errors);
     ?>
-    <div class="px-5 py-5 space-y-6">
+    <div class="px-5 py-5 space-y-6 leitner-page leitner-manage">
 
     <?php if ($role === 'admin'): ?>
     <form method="POST" class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 space-y-2">
@@ -195,7 +195,7 @@ function leitner_manage_page(string $role): void
         <?php foreach ($groups as $g):
             $gBooks = $booksByGroup[(int)$g['id']] ?? [];
             $open = $book && (int)$book['group_id'] === (int)$g['id'] || (count($groups) === 1); ?>
-        <details class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl" <?= $open ? 'open' : '' ?>>
+        <details class="leitner-manage-group bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl" <?= $open ? 'open' : '' ?>>
             <summary class="px-4 py-3 cursor-pointer flex items-center justify-between">
                 <span class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><?= e($g['name']) ?></span>
                 <span class="text-[10px] text-zinc-400"><?= count($gBooks) ?> کتاب</span>
@@ -208,7 +208,7 @@ function leitner_manage_page(string $role): void
                 </form>
 
                 <?php foreach ($gBooks as $b): ?>
-                <div class="flex items-center gap-2 bg-zinc-50 dark:bg-zinc-900/40 rounded-xl px-3 py-2 <?= $book && (int)$book['id'] === (int)$b['id'] ? 'ring-2 ring-orange-400' : '' ?>">
+                <div class="leitner-manage-book flex items-center gap-2 bg-zinc-50 dark:bg-zinc-900/40 rounded-xl px-3 py-2 <?= $book && (int)$book['id'] === (int)$b['id'] ? 'ring-2 ring-orange-400' : '' ?>">
                     <a href="?book_id=<?= (int)$b['id'] ?>" class="flex-1 min-w-0">
                         <p class="text-sm text-zinc-900 dark:text-white truncate" dir="auto"><?= e($b['title']) ?></p>
                         <p class="text-[10px] text-zinc-400"><?= (int)$b['word_count'] ?> کلمه — مدیریت کلمه‌ها ←</p>
@@ -246,13 +246,13 @@ function leitner_manage_page(string $role): void
     <section class="space-y-4">
         <h2 class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto">کلمه‌های «<?= e($book['title']) ?>» <span class="text-[11px] text-zinc-400">— گروه <?= e($book['group_name']) ?></span></h2>
 
-        <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 space-y-3">
+        <div class="leitner-upload-panel bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 space-y-3">
             <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-6">
                 فایل اکسل با ستون‌های <b>کلمه، فونتیک، معنی، جمله، معنی جمله، درس، مترادف، متضاد، تعریف</b> (با سطر سرستون؛ ستون‌های مترادف/متضاد/تعریف اختیاری هستند و برای کلمه‌ی خالی آیکونش نمایش داده نمی‌شود).
                 ستون «درس» مشخص می‌کند هر کلمه مربوط به کدام درس کتاب است. با آپلود، کلمه‌های این کتاب با فایل جایگزین (همگام) می‌شود:
                 کلمه‌های تکراری به‌روز، جدیدها اضافه و کلمه‌هایی که در فایل نیستند حذف می‌شوند.
             </p>
-            <a href="../assets/leitner_template.xlsx" download class="inline-block text-xs text-blue-500 underline">دانلود نمونه‌ی فایل اکسل</a>
+            <a href="../assets/leitner_template.xlsx" download class="leitner-template-link inline-block text-xs text-blue-500 underline">دانلود نمونه‌ی فایل اکسل</a>
             <form method="POST" enctype="multipart/form-data" class="space-y-2"
                   onsubmit="return <?= $wordCount > 0 ? "confirm('کلمه‌های فعلی این کتاب با فایل جدید جایگزین می‌شود. ادامه می‌دهید؟')" : 'true' ?>;">
                 <input type="hidden" name="action" value="upload"><input type="hidden" name="book_id" value="<?= (int)$book['id'] ?>">
@@ -261,7 +261,7 @@ function leitner_manage_page(string $role): void
             </form>
         </div>
 
-        <form method="POST" class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 space-y-2" id="wordForm">
+        <form method="POST" class="leitner-word-form bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 space-y-2" id="wordForm">
             <h3 class="text-xs font-medium text-zinc-700 dark:text-zinc-200"><?= $editWord ? 'ویرایش کلمه' : 'افزودن تک‌کلمه' ?></h3>
             <input type="hidden" name="action" value="save_word"><input type="hidden" name="book_id" value="<?= (int)$book['id'] ?>">
             <input type="hidden" name="id" value="<?= $editWord ? (int)$editWord['id'] : 0 ?>">
@@ -303,7 +303,7 @@ function leitner_manage_page(string $role): void
             <?php endif; ?>
 
             <?php foreach ($words as $w): ?>
-            <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5">
+            <div class="leitner-word-entry bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5">
                 <div class="flex items-baseline justify-between gap-2">
                     <span class="text-sm font-medium text-zinc-900 dark:text-white" dir="ltr"><?= e($w['word']) ?></span>
                     <span class="flex items-center gap-2">

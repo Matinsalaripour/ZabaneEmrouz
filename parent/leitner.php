@@ -124,16 +124,22 @@ $childQ = count($children) > 1 ? '&child_id=' . $studentId : '';
 $back = $book ? $self . '?group=' . (int)$book['group_id'] . $childQ
       : ($group ? $self . ($childQ ? '?' . ltrim($childQ, '&') : '') : 'dashboard.php');
 
-ui_page_start('جعبه لایتنر', $back, '../');
+ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="stylesheet" href="../assets/css/leitner.css?v=1">');
 ?>
-<div class="px-5 py-5">
+<div class="px-5 py-5 leitner-page">
 <?php if (!$ready): ?>
-    <p class="text-sm text-zinc-400 text-center py-10">جعبه لایتنر هنوز فعال نشده است.</p>
+    <div class="leitner-empty-state">
+        <span aria-hidden="true">✨</span>
+        <p class="text-sm text-zinc-500 dark:text-zinc-300 text-center py-10">جعبه لایتنر هنوز فعال نشده است.</p>
+    </div>
 
 <?php elseif ($book): ?>
     <!-- ================= مرحله ۳: کارت کلمه ================= -->
-    <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><?= e($book['title']) ?></h2>
+    <div class="leitner-intro flex items-center justify-between mb-3">
+        <div>
+            <span class="leitner-eyebrow">وقت یک مرور کوتاهه ✨</span>
+            <h2 class="text-lg font-bold text-zinc-900 dark:text-white" dir="auto"><?= e($book['title']) ?></h2>
+        </div>
         <span id="progressText" class="text-[11px] text-zinc-400"></span>
     </div>
 
@@ -147,16 +153,19 @@ ui_page_start('جعبه لایتنر', $back, '../');
     </div>
     <?php endif; ?>
 
-    <div class="h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden mb-5">
-        <div id="progressBar" class="h-full bg-green-500 transition-all" style="width:0%"></div>
+    <div class="leitner-progress-track h-2 rounded-full overflow-hidden mb-5">
+        <div id="progressBar" class="h-full transition-all" style="width:0%"></div>
     </div>
 
     <div id="cardWrap">
-        <div id="card" class="rounded-3xl p-6 text-center shadow-lg text-white" style="background:linear-gradient(135deg,#7c3aed 0%,#2563eb 60%,#06b6d4 100%);min-height:300px">
+        <div id="card" class="leitner-word-card rounded-3xl p-6 text-center shadow-lg text-white">
+            <div class="leitner-card-glow" aria-hidden="true"></div>
+            <div class="leitner-sparks" id="leitnerSparks" aria-hidden="true"></div>
+            <span class="leitner-card-kicker">کلمه‌ی بعدی شما</span>
             <span id="wLesson" dir="auto" class="hidden inline-block mb-3 text-[10px] bg-white/20 rounded-full px-3 py-1"></span>
             <div class="flex items-center justify-center gap-3">
                 <h3 id="wWord" dir="ltr" class="text-3xl font-bold break-words"></h3>
-                <button type="button" onclick="speak('word')" aria-label="خواندن کلمه" class="shrink-0 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center active:scale-90">
+                <button type="button" onclick="speak('word')" aria-label="خواندن کلمه" class="leitner-audio-button shrink-0 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center active:scale-90">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
                 </button>
             </div>
@@ -173,10 +182,10 @@ ui_page_start('جعبه لایتنر', $back, '../');
                 <p id="extraText" dir="ltr" class="text-base leading-7 font-medium"></p>
             </div>
 
-            <div id="sentBox" class="mt-5 bg-white/10 rounded-2xl px-4 py-3">
+            <div id="sentBox" class="leitner-sentence mt-5 bg-white/10 rounded-2xl px-4 py-3">
                 <div class="flex items-start justify-center gap-2">
                     <p id="wSentence" dir="ltr" class="text-sm leading-7 flex-1 text-left"></p>
-                    <button type="button" onclick="speak('sentence')" aria-label="خواندن جمله" class="shrink-0 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center active:scale-90">
+                    <button type="button" onclick="speak('sentence')" aria-label="خواندن جمله" class="leitner-audio-button shrink-0 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center active:scale-90">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
                     </button>
                 </div>
@@ -184,20 +193,21 @@ ui_page_start('جعبه لایتنر', $back, '../');
                 <p id="wSentFa" dir="auto" class="hidden mt-3 text-lg font-bold leading-9 text-white"></p>
             </div>
 
-            <button type="button" id="showBtn" onclick="showMeaning()" class="mt-5 bg-white text-violet-700 rounded-xl px-6 py-2.5 text-sm font-bold active:scale-95">نمایش معنی</button>
+            <button type="button" id="showBtn" onclick="showMeaning()" class="leitner-reveal-button mt-5 bg-white text-violet-700 rounded-xl px-6 py-2.5 text-sm font-bold active:scale-95">نمایش معنی</button>
             <p id="wMeaning" dir="auto" class="hidden mt-5 text-xl font-bold"></p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 mt-5">
-            <button type="button" onclick="answer(false)" class="bg-red-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95">بلد نبودم</button>
-            <button type="button" onclick="answer(true)" class="bg-green-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95">بلد بودم</button>
+        <div class="grid grid-cols-2 gap-3 mt-5 leitner-answer-actions">
+            <button type="button" onclick="answer(false)" class="leitner-answer leitner-answer-learning bg-red-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95"><span aria-hidden="true">↻</span> بلد نبودم</button>
+            <button type="button" onclick="answer(true)" class="leitner-answer leitner-answer-known bg-green-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95"><span aria-hidden="true">✓</span> بلد بودم</button>
         </div>
         <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5"><?= is_shared_student_user() ? 'پاسخ‌های این حساب ذخیره نمی‌شود.' : '«بلد بودم» کلمه را بایگانی می‌کند. «بلد نبودم» کلمه را بعد از ۱۰ کلمه‌ی بعدی دوباره نشان می‌دهد.' ?></p>
     </div>
 
-    <div id="doneBox" class="hidden text-center py-12">
-        <div class="text-5xl mb-3">🎉</div>
+    <div id="doneBox" class="hidden leitner-done-state text-center py-12">
+        <div class="leitner-done-icon text-5xl mb-3">🎉</div>
         <p class="text-base font-bold text-zinc-900 dark:text-white">آفرین! همه‌ی کلمه‌های این بخش را یاد گرفتی.</p>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2">یک قدم بزرگ به سوی تسلط! 🌟</p>
     </div>
 
     <!-- مرور از ابتدا: پایین هر بخش -->
@@ -324,6 +334,10 @@ ui_page_start('جعبه لایتنر', $back, '../');
         cur = data.word;
         if (!cur) { $('cardWrap').classList.add('hidden'); $('doneBox').classList.remove('hidden'); return; }
         $('cardWrap').classList.remove('hidden'); $('doneBox').classList.add('hidden');
+        const card = $('card');
+        card.classList.remove('leitner-card-enter');
+        void card.offsetWidth;
+        card.classList.add('leitner-card-enter');
         $('wWord').textContent = cur.word;
         $('wPhonetic').textContent = cur.phonetic || '';
         closeExtra();
@@ -353,8 +367,23 @@ ui_page_start('جعبه لایتنر', $back, '../');
         try {
             const r = await fetch(API + 'answer&' + Q, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ word_id: cur.id, known }) });
-            render(await r.json());
+            const data = await r.json();
+            if (known) celebrateAnswer();
+            render(data);
         } finally { busy = false; }
+    }
+    function celebrateAnswer() {
+        const box = $('leitnerSparks');
+        const colors = ['#fde047', '#86efac', '#f9a8d4', '#a5b4fc', '#ffffff'];
+        for (let i = 0; i < 12; i++) {
+            const spark = document.createElement('span');
+            spark.className = 'leitner-spark';
+            spark.style.setProperty('--spark-color', colors[i % colors.length]);
+            spark.style.setProperty('--spark-x', (Math.random() * 180 - 90) + 'px');
+            spark.style.setProperty('--spark-y', (Math.random() * 100 - 50) + 'px');
+            box.appendChild(spark);
+            setTimeout(() => spark.remove(), 900);
+        }
     }
     async function resetSection() {
         if (!confirm('پیشرفت این بخش پاک شود و همه‌ی کلمه‌ها از اول نمایش داده شوند؟')) return;
@@ -367,17 +396,21 @@ ui_page_start('جعبه لایتنر', $back, '../');
 
 <?php elseif ($group): ?>
     <!-- ================= مرحله ۲: انتخاب کتاب ================= -->
-    <h2 class="text-sm font-medium text-zinc-900 dark:text-white mb-1" dir="auto">گروه: <?= e($group['name']) ?></h2>
-    <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">یکی از کتاب‌ها را انتخاب کنید.</p>
+    <div class="leitner-intro mb-4">
+        <span class="leitner-eyebrow">انتخاب مرحله‌ی بعد</span>
+        <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1" dir="auto">گروه: <?= e($group['name']) ?></h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">یکی از کتاب‌ها را انتخاب کنید و مسیر یادگیری‌تان را ادامه دهید.</p>
+    </div>
     <div class="space-y-3">
-        <?php foreach ($books as $b): $pct = $b['word_count'] ? round($b['known_count'] * 100 / $b['word_count']) : 0; ?>
-        <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">
+        <?php foreach ($books as $bookIndex => $b): $pct = $b['word_count'] ? round($b['known_count'] * 100 / $b['word_count']) : 0; ?>
+        <div class="leitner-book-choice bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4" style="--card-index:<?= (int)$bookIndex ?>">
             <a href="<?= $self ?>?book_id=<?= (int)$b['id'] ?><?= $childQ ?>" class="block active:scale-[.98] transition">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><?= e($b['title']) ?></span>
+                    <span class="flex items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><span class="leitner-book-icon" aria-hidden="true">📘</span><?= e($b['title']) ?></span>
                     <span class="text-[11px] text-zinc-400"><?= (int)$b['known_count'] ?>/<?= (int)$b['word_count'] ?> کلمه</span>
                 </div>
-                <div class="h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden"><div class="h-full bg-green-500" style="width:<?= $pct ?>%"></div></div>
+                <div class="leitner-book-progress h-2 rounded-full overflow-hidden"><div style="width:<?= $pct ?>%"></div></div>
+                <p class="text-[10px] text-zinc-400 mt-2"><?= $pct ? 'ادامه بده؛ عالی پیش می‌ری!' : 'آماده‌ای اولین واژه را یاد بگیری؟' ?></p>
             </a>
             <?php if ((int)$b['known_count'] > 0): ?>
             <button type="button" onclick="resetBook(<?= (int)$b['id'] ?>)" class="mt-3 text-[11px] text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-600 rounded-lg px-3 py-1.5">🔄 مرور از ابتدا</button>
@@ -403,14 +436,22 @@ ui_page_start('جعبه لایتنر', $back, '../');
         </select>
     </form>
     <?php endif; ?>
-    <h2 class="text-sm font-medium text-zinc-900 dark:text-white mb-1">جعبه لایتنر</h2>
-    <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">گروه را انتخاب کنید، بعد کتاب، و کلمه‌ها را مرور کنید.</p>
-    <div class="grid grid-cols-2 gap-3">
-        <?php foreach ($groups as $g): ?>
-        <a href="<?= $self ?>?group=<?= (int)$g['id'] ?><?= $childQ ?>" class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-95 transition">
-            <div class="w-12 h-12 rounded-xl bg-orange-500 flex items-center justify-center text-white text-xl">📦</div>
+    <div class="leitner-hero mb-5">
+        <div class="leitner-hero-orb leitner-hero-orb-one"></div>
+        <div class="leitner-hero-orb leitner-hero-orb-two"></div>
+        <span class="leitner-hero-icon" aria-hidden="true">🧠</span>
+        <p class="leitner-hero-label">یادگیری هوشمند، هر روز کمی بهتر</p>
+        <h2 class="text-xl font-extrabold text-white mb-2">جعبه لایتنر</h2>
+        <p class="text-xs text-white/85 leading-6">گروه را انتخاب کن، کتابت را باز کن و با مرورهای کوتاه واژه‌ها را برای همیشه به خاطر بسپار.</p>
+        <div class="leitner-hero-foot"><span>✨ یادگیری با تکرار هوشمند</span><span>شروع کن ←</span></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3 leitner-groups-grid">
+        <?php foreach ($groups as $groupIndex => $g): ?>
+        <a href="<?= $self ?>?group=<?= (int)$g['id'] ?><?= $childQ ?>" class="leitner-group-choice bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-95 transition" style="--card-index:<?= (int)$groupIndex ?>">
+            <div class="leitner-group-icon w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl">📦</div>
             <span class="text-sm font-medium text-zinc-900 dark:text-white text-center" dir="auto"><?= e($g['name']) ?></span>
             <span class="text-[10px] text-zinc-400"><?= (int)$g['book_count'] ?> کتاب · <?= (int)$g['word_count'] ?> کلمه</span>
+            <span class="leitner-group-arrow" aria-hidden="true">←</span>
         </a>
         <?php endforeach; ?>
     </div>
