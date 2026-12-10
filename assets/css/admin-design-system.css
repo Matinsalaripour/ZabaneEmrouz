@@ -477,6 +477,12 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 .ze-admin .ze-dashboard-print-request p { min-width: 0; margin: 0; color: inherit; }
 .ze-admin .ze-dashboard-print-request-icon { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--ze-info); background: var(--ze-info-soft); }
 .ze-admin .ze-dashboard-print-request-icon svg { width: 18px; height: 18px; }
+.ze-admin .ze-dashboard-print-request-dismiss { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; margin-inline-start: auto; padding: 0; border: 0; border-radius: 9px; color: var(--ze-text-muted); background: transparent; cursor: pointer; transition: color .16s ease, background .16s ease; }
+.ze-admin .ze-dashboard-print-request-dismiss:hover { color: var(--ze-danger); background: var(--ze-danger-soft); }
+.ze-admin .ze-dashboard-print-request-dismiss:focus-visible { outline: 2px solid var(--ze-primary); outline-offset: 2px; }
+.ze-admin .ze-dashboard-print-request-dismiss:disabled { opacity: .55; cursor: wait; }
+.ze-admin .ze-dashboard-print-request-dismiss svg { width: 16px; height: 16px; }
+.ze-admin .ze-dashboard-print-requests-error { padding: 16px 18px; border-color: color-mix(in srgb, var(--ze-danger) 24%, var(--ze-border)); color: var(--ze-danger); font-size: 11px; line-height: 1.9; }
 .ze-admin .ze-dashboard-cancellation-notices { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--ze-danger) 22%, var(--ze-border)); border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--ze-danger-soft) 66%, var(--ze-surface)), var(--ze-surface) 70%); box-shadow: var(--ze-shadow-sm); }
 .ze-admin .ze-dashboard-cancellation-heading { display: flex; align-items: center; gap: 10px; }
 .ze-admin .ze-dashboard-cancellation-heading-icon { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--ze-danger); background: var(--ze-danger-soft); }

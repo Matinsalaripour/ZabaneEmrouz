@@ -8,6 +8,10 @@ require_once __DIR__ . '/../includes/cancellations.php';
 $__tileIcons = admin_icons_load($pdo);
 $__dashboardTiles = admin_icons_tiles();
 $__dashboardSections = admin_icons_sections();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$dashboardCsrfToken = $_SESSION['csrf_token'];
 $__defaultTileSections = [];
 $__storedTileSections = is_array($__tileIcons['_tile_sections'] ?? null) ? $__tileIcons['_tile_sections'] : [];
 $__tileSections = [];
@@ -77,6 +81,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'dismiss_teacher_exam_print') {
+    header('Content-Type: application/json; charset=UTF-8');
+    if (!isset($_POST['csrf_token']) || !hash_equals($dashboardCsrfToken, (string)$_POST['csrf_token'])) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'درخواست معتبر نیست؛ صفحه را تازه‌سازی کنید.']);
+        exit;
+    }
+
+    $examId = filter_var($_POST['exam_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($examId === false || $examId === null) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'درخواست چاپ معتبر نیست.']);
+        exit;
+    }
+
+    try {
+        $examExists = $pdo->prepare("
+            SELECT 1 FROM class_exams
+            WHERE id = ? AND created_by_role = 'teacher' AND exam_date >= CURDATE()
+        ");
+        $examExists->execute([$examId]);
+        if (!$examExists->fetchColumn()) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'این درخواست چاپ دیگر در دسترس نیست.']);
+            exit;
+        }
+
+        $dismiss = $pdo->prepare("
+            INSERT INTO admin_dismissed_exam_print_requests (exam_id, dismissed_by)
+            VALUES (?, ?)
+            ON DUPLICATE KEY UPDATE dismissed_by = VALUES(dismissed_by), dismissed_at = CURRENT_TIMESTAMP
+        ");
+        $dismiss->execute([$examId, (int)(current_user()['id'] ?? 0)]);
+        echo json_encode(['ok' => true]);
+    } catch (Throwable $e) {
+        error_log('Could not dismiss teacher exam print request: ' . $e->getMessage());
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'بستن درخواست چاپ انجام نشد. دوباره تلاش کنید.']);
+    }
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_section_label') {
     header('Content-Type: application/json; charset=UTF-8');
     $sectionKey = $_POST['section_key'] ?? '';
@@ -125,19 +171,27 @@ $totalClasses  = (int)$pdo->query("SELECT COUNT(*) c FROM classes WHERE is_activ
 $totalStudents = (int)$pdo->query("SELECT COUNT(*) c FROM students WHERE is_active = 1")->fetch()['c'];
 $totalTeachers = (int)$pdo->query("SELECT COUNT(*) c FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.is_active = 1")->fetch()['c'];
 
-$teacherExamPrintJobs = $pdo->query("
-    SELECT e.id, e.exam_type, e.from_page, e.to_page, e.exam_date, c.name AS class_name,
-           COALESCE(b.title, 'تعیین‌نشده') AS book_title,
-           (SELECT COUNT(*) FROM class_students cs
-            JOIN students s ON s.id = cs.student_id
-            WHERE cs.class_id = c.id AND cs.is_active = 1 AND s.is_active = 1) AS student_count
-    FROM class_exams e
-    JOIN classes c ON c.id = e.class_id
-    LEFT JOIN books b ON b.id = c.book_id
-    WHERE e.created_by_role = 'teacher' AND e.exam_date >= CURDATE()
-    ORDER BY e.exam_date ASC, e.created_at DESC, e.id DESC
-    LIMIT 20
-")->fetchAll();
+$teacherExamPrintJobs = [];
+$teacherExamPrintJobsError = false;
+try {
+    $teacherExamPrintJobs = $pdo->query("
+        SELECT e.id, e.exam_type, e.from_page, e.to_page, e.exam_date, c.name AS class_name,
+               COALESCE(b.title, 'تعیین‌نشده') AS book_title,
+               (SELECT COUNT(*) FROM class_students cs
+                JOIN students s ON s.id = cs.student_id
+                WHERE cs.class_id = c.id AND cs.is_active = 1 AND s.is_active = 1) AS student_count
+        FROM class_exams e
+        JOIN classes c ON c.id = e.class_id
+        LEFT JOIN books b ON b.id = c.book_id
+        LEFT JOIN admin_dismissed_exam_print_requests d ON d.exam_id = e.id
+        WHERE e.created_by_role = 'teacher' AND e.exam_date >= CURDATE() AND d.exam_id IS NULL
+        ORDER BY e.exam_date ASC, e.created_at DESC, e.id DESC
+        LIMIT 20
+    ")->fetchAll();
+} catch (Throwable $e) {
+    error_log('Could not load teacher exam print requests: ' . $e->getMessage());
+    $teacherExamPrintJobsError = true;
+}
 $cancellationNoticesHtml = cancel_staff_notices_html($pdo);
 
 // غایبین امروز: غیرموجه (absent) + موجه (excused)
@@ -282,7 +336,11 @@ ze_admin_layout_start(
     <div class="ze-dashboard-columns">
         <div class="ze-dashboard-main-column">
             <?= $cancellationNoticesHtml ?>
-            <?php if ($teacherExamPrintJobs): ?>
+            <?php if ($teacherExamPrintJobsError): ?>
+                <section class="ze-card ze-dashboard-print-requests-error" role="status">
+                    درخواست‌های چاپ در دسترس نیستند؛ اتصال دیتابیس و اجرای migration شمارهٔ ۱۳ را بررسی کنید.
+                </section>
+            <?php elseif ($teacherExamPrintJobs): ?>
                 <section class="ze-card ze-dashboard-print-requests" aria-labelledby="teacher-exam-print-title">
                     <div class="ze-dashboard-panel-heading">
                         <div>
@@ -294,16 +352,19 @@ ze_admin_layout_start(
                     <div class="ze-dashboard-print-request-list">
                         <?php foreach ($teacherExamPrintJobs as $printJob):
                             $examLabel = $printJob['exam_type'] === 'final' ? 'پایانترم' : 'میانترم';
-                            $printMessage = 'مدیر جان، برای کلاس ' . ui_class_number((string)$printJob['class_name'])
+                            $printMessage = 'کلاس ' . ui_class_number((string)$printJob['class_name'])
                                 . ' به تعداد ' . ui_fa_digits((string)(int)$printJob['student_count'])
-                                . ' برای کتاب ' . $printJob['book_title']
-                                . ' از صفحه ' . ui_fa_digits((string)(int)$printJob['from_page'])
+                                . ' تعداد برای کتاب ' . $printJob['book_title']
+                                . ' ' . $examLabel . ' صفحه ' . ui_fa_digits((string)(int)$printJob['from_page'])
                                 . ' تا ' . ui_fa_digits((string)(int)$printJob['to_page'])
-                                . ' برگه ' . $examLabel . ' چاپ کن.';
+                                . ' چاپ شود.';
                         ?>
-                            <div class="ze-dashboard-print-request" role="status">
+                            <div class="ze-dashboard-print-request" role="status" data-print-request data-exam-id="<?= (int)$printJob['id'] ?>">
                                 <span class="ze-dashboard-print-request-icon" aria-hidden="true"><?= ze_admin_icon('printer') ?></span>
                                 <p><?= e($printMessage) ?></p>
+                                <button type="button" class="ze-dashboard-print-request-dismiss" data-dismiss-print-request aria-label="بستن درخواست چاپ" title="بستن درخواست چاپ">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                                </button>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -805,6 +866,49 @@ ze_admin_layout_start(
                 if (event.key === 'Escape') closeEditor();
             });
         });
+    });
+})();
+</script>
+<script>
+(() => {
+    const section = document.querySelector('.ze-dashboard-print-requests');
+    if (!section) return;
+
+    const csrfToken = <?= json_encode($dashboardCsrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+    section.addEventListener('click', async event => {
+        const button = event.target.closest('[data-dismiss-print-request]');
+        if (!button) return;
+
+        const request = button.closest('[data-print-request]');
+        if (!request || button.disabled) return;
+        button.disabled = true;
+        try {
+            const response = await fetch('dashboard.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({
+                    action: 'dismiss_teacher_exam_print',
+                    exam_id: request.dataset.examId,
+                    csrf_token: csrfToken
+                })
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result || !result.ok) {
+                throw new Error(result && result.error ? result.error : 'بستن درخواست چاپ انجام نشد.');
+            }
+
+            request.remove();
+            const remaining = section.querySelectorAll('[data-print-request]').length;
+            if (!remaining) {
+                section.remove();
+            } else {
+                const count = section.querySelector('.ze-dashboard-alert-count');
+                if (count) count.textContent = new Intl.NumberFormat('fa-IR').format(remaining);
+            }
+        } catch (error) {
+            button.disabled = false;
+            if (window.ZabaneAdmin) window.ZabaneAdmin.toast(error.message || 'بستن درخواست چاپ انجام نشد.', 'danger');
+        }
     });
 })();
 </script>
