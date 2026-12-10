@@ -8,6 +8,7 @@ $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 
 $ready  = podcast_ready($pdo);
 $plusSchemaReady = podcast_plus_ready($pdo);
+$chaptersReady = podcast_chapters_ready($pdo);
 $errors = [];
 $flash  = '';
 $user   = current_user();
@@ -21,9 +22,22 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = trim($_POST['name'] ?? '');
         $sort = (int)($_POST['sort_order'] ?? 0);
         $groupName = trim($_POST['group_name'] ?? '');
+        $chapterCount = 0;
+        if ($chaptersReady) {
+            $chapterCountInput = trim((string)($_POST['chapter_count'] ?? ''));
+            $chapterCount = filter_var($chapterCountInput, FILTER_VALIDATE_INT);
+            if ($chapterCount === false || $chapterCount < 0) $errors[] = 'آخرین شماره درس باید عددی بزرگ‌تر یا مساوی صفر باشد.';
+        }
         if (mb_strlen($groupName) > 120) $errors[] = 'نام گروه بیش از حد طولانی است.';
         if ($name === '') $errors[] = 'نام دسته‌بندی الزامی است.';
         if (mb_strlen($name) > 120) $errors[] = 'نام دسته‌بندی بیش از حد طولانی است.';
+
+        if (!$errors && $id > 0 && $chaptersReady) {
+            $chapterFilter = $plusSchemaReady ? ' AND is_plus=0' : '';
+            $assigned = $pdo->prepare("SELECT COUNT(*) FROM podcast_episodes WHERE category_id=? AND chapter_number>?$chapterFilter");
+            $assigned->execute([$id, $chapterCount]);
+            if ((int)$assigned->fetchColumn() > 0) $errors[] = 'ابتدا شماره درس اپیزودهای موجود را به محدوده جدید منتقل کنید.';
+        }
 
         $newCover = null;
         if (!$errors && !empty($_FILES['cover']['name'])) {
@@ -38,19 +52,35 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($oldCover === false) { $errors[] = 'دسته‌بندی پیدا نشد.'; }
                 else {
                     if ($newCover !== null) {
-                        $pdo->prepare("UPDATE podcast_categories SET name=?, sort_order=?, cover_path=? WHERE id=?")->execute([$name, $sort, $newCover, $id]);
+                        $sql = "UPDATE podcast_categories SET name=?, sort_order=?, cover_path=?" . ($chaptersReady ? ', chapter_count=?' : '') . " WHERE id=?";
+                        $params = [$name, $sort, $newCover];
+                        if ($chaptersReady) $params[] = $chapterCount;
+                        $params[] = $id;
+                        $pdo->prepare($sql)->execute($params);
                         podcast_delete_file($oldCover);
                     } elseif (!empty($_POST['remove_cover'])) {
-                        $pdo->prepare("UPDATE podcast_categories SET name=?, sort_order=?, cover_path=NULL WHERE id=?")->execute([$name, $sort, $id]);
+                        $sql = "UPDATE podcast_categories SET name=?, sort_order=?, cover_path=NULL" . ($chaptersReady ? ', chapter_count=?' : '') . " WHERE id=?";
+                        $params = [$name, $sort];
+                        if ($chaptersReady) $params[] = $chapterCount;
+                        $params[] = $id;
+                        $pdo->prepare($sql)->execute($params);
                         podcast_delete_file($oldCover);
                     } else {
-                        $pdo->prepare("UPDATE podcast_categories SET name=?, sort_order=? WHERE id=?")->execute([$name, $sort, $id]);
+                        $sql = "UPDATE podcast_categories SET name=?, sort_order=?" . ($chaptersReady ? ', chapter_count=?' : '') . " WHERE id=?";
+                        $params = [$name, $sort];
+                        if ($chaptersReady) $params[] = $chapterCount;
+                        $params[] = $id;
+                        $pdo->prepare($sql)->execute($params);
                     }
                     $pdo->prepare("UPDATE podcast_categories SET group_name=? WHERE id=?")->execute([$groupName !== '' ? $groupName : null, $id]);
                     $flash = 'دسته‌بندی ذخیره شد.';
                 }
             } else {
-                $pdo->prepare("INSERT INTO podcast_categories (name, group_name, sort_order, cover_path) VALUES (?,?,?,?)")->execute([$name, $groupName !== '' ? $groupName : null, $sort, $newCover]);
+                $columns = 'name, group_name, sort_order, cover_path' . ($chaptersReady ? ', chapter_count' : '');
+                $placeholders = '?,?,?,?' . ($chaptersReady ? ',?' : '');
+                $params = [$name, $groupName !== '' ? $groupName : null, $sort, $newCover];
+                if ($chaptersReady) $params[] = $chapterCount;
+                $pdo->prepare("INSERT INTO podcast_categories ($columns) VALUES ($placeholders)")->execute($params);
                 $flash = 'دسته‌بندی جدید اضافه شد.';
             }
         }
@@ -63,6 +93,9 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $oldCover = $old->fetchColumn();
         if ($oldCover !== false) {
             // اپیزودهای این دسته حذف نمی‌شوند؛ «بدون دسته» می‌شوند (FK: ON DELETE SET NULL)
+            if ($chaptersReady) {
+                $pdo->prepare("UPDATE podcast_episodes SET chapter_number=NULL WHERE category_id=?")->execute([$id]);
+            }
             $pdo->prepare("DELETE FROM podcast_categories WHERE id=?")->execute([$id]);
             podcast_delete_file($oldCover);
             $flash = 'دسته‌بندی حذف شد. اپیزودهای آن به «بدون دسته» منتقل شدند.';
@@ -77,15 +110,30 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $lyrics = trim(str_replace("\r\n", "\n", (string)($_POST['lyrics'] ?? '')));   // متن پادکست (lyrics)
         if (mb_strlen($lyrics) > 60000) $errors[] = 'متن پادکست بیش از حد طولانی است.';
         $catId = (int)($_POST['category_id'] ?? 0);
+        $chapterNumber = null;
+        if ($chaptersReady) {
+            $chapterInput = trim((string)($_POST['chapter_number'] ?? ''));
+            if ($chapterInput !== '') {
+                $chapterNumber = filter_var($chapterInput, FILTER_VALIDATE_INT);
+                if ($chapterNumber === false || $chapterNumber < 0) $errors[] = 'درس انتخاب‌شده معتبر نیست.';
+            }
+        }
         $pub   = !empty($_POST['is_published']) ? 1 : 0;
         $dur   = max(0, min(86400, (int)($_POST['duration_seconds'] ?? 0)));
 
         if ($title === '') $errors[] = 'عنوان اپیزود الزامی است.';
         if (mb_strlen($title) > 200) $errors[] = 'عنوان بیش از حد طولانی است.';
         if ($catId > 0) {
-            $chk = $pdo->prepare("SELECT COUNT(*) FROM podcast_categories WHERE id=?");
+            $chk = $pdo->prepare("SELECT " . ($chaptersReady ? 'chapter_count' : 'id') . " FROM podcast_categories WHERE id=?");
             $chk->execute([$catId]);
-            if (!(int)$chk->fetchColumn()) $errors[] = 'دسته‌بندی انتخاب‌شده معتبر نیست.';
+            $categoryChapterCount = $chk->fetchColumn();
+            if ($categoryChapterCount === false) {
+                $errors[] = 'دسته‌بندی انتخاب‌شده معتبر نیست.';
+            } elseif ($chaptersReady && $chapterNumber !== null && $chapterNumber > (int)$categoryChapterCount) {
+                $errors[] = 'درس انتخاب‌شده خارج از محدوده درس‌های این کتاب است.';
+            }
+        } elseif ($chaptersReady && $chapterNumber !== null) {
+            $errors[] = 'برای انتخاب درس، ابتدا یک کتاب انتخاب کنید.';
         }
         $catVal = $catId > 0 ? $catId : null;
 
@@ -115,8 +163,11 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($newAudio) podcast_delete_file($newAudio);
                     if ($newCover) podcast_delete_file($newCover);
                 } else {
-                    $pdo->prepare("UPDATE podcast_episodes SET title=?, description=?, category_id=?, is_published=? WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : ""))
-                        ->execute([$title, $desc, $catVal, $pub, $id]);
+                    $sql = "UPDATE podcast_episodes SET title=?, description=?, category_id=?, is_published=?" . ($chaptersReady ? ', chapter_number=?' : '') . " WHERE id=?" . ($plusSchemaReady ? " AND is_plus=0" : "");
+                    $params = [$title, $desc, $catVal, $pub];
+                    if ($chaptersReady) $params[] = $catVal === null ? null : $chapterNumber;
+                    $params[] = $id;
+                    $pdo->prepare($sql)->execute($params);
                     if ($newAudio !== null) {
                         $pdo->prepare("UPDATE podcast_episodes SET audio_path=?, file_size=?, duration_seconds=? WHERE id=?")
                             ->execute([$newAudio, $newSize, $dur, $id]);
@@ -135,9 +186,11 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     $flash = 'اپیزود ذخیره شد.';
                 }
             } else {
-                $pdo->prepare("INSERT INTO podcast_episodes (category_id, title, description, audio_path, cover_path, duration_seconds, file_size, is_published, created_by)
-                               VALUES (?,?,?,?,?,?,?,?,?)")
-                    ->execute([$catVal, $title, $desc, $newAudio, $newCover, $dur, $newSize, $pub, $user['id'] ?? null]);
+                $columns = 'category_id, title, description, audio_path, cover_path, duration_seconds, file_size, is_published, created_by' . ($chaptersReady ? ', chapter_number' : '');
+                $placeholders = '?,?,?,?,?,?,?,?,?' . ($chaptersReady ? ',?' : '');
+                $params = [$catVal, $title, $desc, $newAudio, $newCover, $dur, $newSize, $pub, $user['id'] ?? null];
+                if ($chaptersReady) $params[] = $catVal === null ? null : $chapterNumber;
+                $pdo->prepare("INSERT INTO podcast_episodes ($columns) VALUES ($placeholders)")->execute($params);
                 if ($lyrics !== '') {
                     $pdo->prepare("UPDATE podcast_episodes SET lyrics=? WHERE id=?")->execute([$lyrics, (int)$pdo->lastInsertId()]);
                 }
@@ -214,7 +267,7 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
                 </div>
                 <a href="?cat=<?= (int)$c['id'] ?>#episodes" class="flex-1 min-w-0 block">
                     <p class="text-sm font-medium text-zinc-900 dark:text-white truncate"><?= e($c['name']) ?></p>
-                    <p class="text-[11px] text-zinc-400"><?= !empty($c['group_name']) ? 'گروه: ' . e($c['group_name']) . ' · ' : '' ?><?= (int)$c['ep_count'] ?> اپیزود — نمایش فایل‌ها ←</p>
+                    <p class="text-[11px] text-zinc-400"><?= !empty($c['group_name']) ? 'گروه: ' . e($c['group_name']) . ' · ' : '' ?><?= $chaptersReady ? 'درس ۰ تا ' . (int)$c['chapter_count'] . ' · ' : '' ?><?= (int)$c['ep_count'] ?> اپیزود — نمایش فایل‌ها ←</p>
                 </a>
                 <button type="button" onclick='openCategory(<?= json_encode($c, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)' class="text-[11px] text-blue-500 px-2 py-1">ویرایش</button>
                 <form method="post" onsubmit="return confirm('این دسته حذف شود؟ اپیزودهای آن حذف نمی‌شوند و «بدون دسته» می‌شوند.')">
@@ -262,6 +315,7 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
 
     <?php if ($flash): ?><div class="mx-5 mt-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl px-4 py-3 text-xs"><?= e($flash) ?></div><?php endif; ?>
     <?php foreach ($errors as $er): ?><div class="mx-5 mt-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl px-4 py-3 text-xs"><?= e($er) ?></div><?php endforeach; ?>
+    <?php if (!$chaptersReady): ?><div class="mx-5 mt-4 rounded-xl bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-xs leading-6 text-amber-700 dark:text-amber-300">برای فعال‌کردن درس‌بندی پادکست، migration شماره ۱۲ را از پوشه‌ی sql_migrations اجرا کنید.</div><?php endif; ?>
 
     <!-- آمار -->
     <div class="px-5 pt-5 grid grid-cols-4 gap-2">
@@ -346,7 +400,7 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-medium text-zinc-900 dark:text-white truncate"><?= e($ep['title']) ?></p>
                         <p class="text-[11px] text-zinc-400 mt-0.5 truncate">
-                            <?= e($ep['category_name'] ?? 'بدون دسته') ?> · <?= e(podcast_fmt_duration((int)$ep['duration_seconds'])) ?> · <?= fmt_mb((int)$ep['file_size']) ?>
+                            <?= e($ep['category_name'] ?? 'بدون دسته') ?><?= $chaptersReady && $ep['chapter_number'] !== null ? ' · درس ' . (int)$ep['chapter_number'] : '' ?> · <?= e(podcast_fmt_duration((int)$ep['duration_seconds'])) ?> · <?= fmt_mb((int)$ep['file_size']) ?>
                         </p>
                         <p class="text-[11px] mt-0.5">
                             <?php if ($ep['is_published']): ?><span class="text-emerald-500">منتشرشده</span><?php else: ?><span class="text-amber-500">پیش‌نویس (مخفی)</span><?php endif; ?>
@@ -388,6 +442,12 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
                 <label class="block text-xs text-zinc-500 mb-1.5">نام دسته (ترجیحاً انگلیسی)</label>
                 <input type="text" name="name" id="cat_name" required maxlength="120" dir="auto" class="<?= $inputCls ?>" placeholder="Grammar">
             </div>
+            <?php if ($chaptersReady): ?>
+            <div>
+                <label class="block text-xs text-zinc-500 mb-1.5">آخرین شماره درس (درس‌ها از ۰ تا این عدد)</label>
+                <input type="number" name="chapter_count" id="cat_chapter_count" min="0" step="1" value="0" required class="<?= $inputCls ?>">
+            </div>
+            <?php endif; ?>
             <div>
                 <label class="block text-xs text-zinc-500 mb-1.5">گروه (اختیاری) — مثلاً <span dir="ltr">Family</span> برای Family 1، Family 2، ...</label>
                 <input type="text" name="group_name" id="cat_group" maxlength="120" dir="auto" list="groupList" autocomplete="off" class="<?= $inputCls ?>" placeholder="Family">
@@ -397,7 +457,7 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
                 <p class="text-[10px] text-zinc-400 mt-1">دسته‌هایی که گروه یکسان دارند، برای والدین زیر یک دکمه‌ی گروه جمع می‌شوند و با کلیک روی آن باز می‌شوند.</p>
             </div>
             <div>
-                <label class="block text-xs text-zinc-500 mb-1.5">ترتیب نمایش (عدد کوچک‌تر بالاتر)</label>
+                <label class="block text-xs text-zinc-500 mb-1.5">ترتیب نمایش کتاب در فهرست (عدد کوچک‌تر بالاتر)</label>
                 <input type="number" name="sort_order" id="cat_sort" value="0" class="<?= $inputCls ?>">
             </div>
             <div>
@@ -427,11 +487,19 @@ function podcast_admin_cat_row(array $c, ?string $selCat): void
             </div>
             <div>
                 <label class="block text-xs text-zinc-500 mb-1.5">دسته‌بندی</label>
-                <select name="category_id" id="ep_cat" class="<?= $inputCls ?>">
+                <select name="category_id" id="ep_cat" class="<?= $inputCls ?>" <?= $chaptersReady ? 'onchange="updateEpisodeChapter(0)"' : '' ?>>
                     <option value="0">بدون دسته</option>
                     <?php foreach ($categories as $c): ?><option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
                 </select>
             </div>
+            <?php if ($chaptersReady): ?>
+            <div>
+                <label class="block text-xs text-zinc-500 mb-1.5">درس</label>
+                <select name="chapter_number" id="ep_chapter" class="<?= $inputCls ?>">
+                    <option value="">ابتدا کتاب را انتخاب کنید</option>
+                </select>
+            </div>
+            <?php endif; ?>
             <div>
                 <label class="block text-xs text-zinc-500 mb-1.5">توضیحات (اختیاری)</label>
                 <textarea name="description" id="ep_desc" rows="3" dir="auto" class="<?= $inputCls ?>"></textarea>
@@ -472,11 +540,31 @@ function openCategory(c) {
     $('cat_name').value = c ? c.name : '';
     $('cat_sort').value = c ? c.sort_order : 0;
     $('cat_group').value = c && c.group_name ? c.group_name : '';
+    if ($('cat_chapter_count')) $('cat_chapter_count').value = c ? (c.chapter_count || 0) : 0;
     $('cat_rm_wrap').classList.toggle('hidden', !(c && c.cover_path));
     $('catModal').classList.remove('hidden');
 }
 
 const SELECTED_CAT = <?= ctype_digit((string)$selCat) ? (int)$selCat : 0 ?>;   // کتابِ انتخاب‌شده؛ اپیزود جدید در همین کتاب ساخته می‌شود
+<?php if ($chaptersReady): ?>
+const CATEGORY_CHAPTERS = <?= json_encode(array_column(array_map(fn($c) => ['id' => (int)$c['id'], 'chapter_count' => (int)$c['chapter_count']], $categories), 'chapter_count', 'id'), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+function updateEpisodeChapter(chapterNumber) {
+    const select = $('ep_chapter');
+    const categoryId = $('ep_cat').value;
+    select.innerHTML = '';
+    if (!categoryId || CATEGORY_CHAPTERS[categoryId] === undefined) {
+        select.add(new Option('ابتدا کتاب را انتخاب کنید', ''));
+        select.disabled = true;
+        return;
+    }
+    select.disabled = false;
+    select.add(new Option('بدون درس', ''));
+    for (let chapter = 0; chapter <= CATEGORY_CHAPTERS[categoryId]; chapter++) {
+        select.add(new Option('درس ' + chapter, String(chapter)));
+    }
+    select.value = chapterNumber === null || chapterNumber === undefined ? '' : String(chapterNumber);
+}
+<?php endif; ?>
 function openEpisode(ep) {
     $('epForm').reset();
     $('uploadProgress').classList.add('hidden');
@@ -484,7 +572,11 @@ function openEpisode(ep) {
     $('epTitle').textContent = ep ? 'ویرایش اپیزود' : 'اپیزود جدید';
     $('ep_id').value = ep ? ep.id : '';
     $('ep_title').value = ep ? ep.title : '';
-    $('ep_cat').value = ep && ep.category_id ? ep.category_id : (ep ? 0 : (SELECTED_CAT > 0 ? SELECTED_CAT : 0));
+    const categoryId = ep && ep.category_id ? String(ep.category_id) : (ep ? '0' : (SELECTED_CAT > 0 ? String(SELECTED_CAT) : '0'));
+    $('ep_cat').value = categoryId;
+    <?php if ($chaptersReady): ?>
+    updateEpisodeChapter(ep ? ep.chapter_number : (categoryId !== '0' ? 0 : null));
+    <?php endif; ?>
     $('ep_desc').value = ep ? (ep.description || '') : '';
     $('ep_lyrics').value = ep ? (ep.lyrics || '') : '';
     $('ep_pub').checked = ep ? String(ep.is_published) === '1' : true;

@@ -61,6 +61,24 @@ function podcast_plus_ready(PDO $pdo): bool
     return $ready;
 }
 
+function podcast_chapters_ready(PDO $pdo): bool
+{
+    static $ready = null;
+    if ($ready !== null) return $ready;
+    try {
+        $st = $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND ((TABLE_NAME = 'podcast_categories' AND COLUMN_NAME = 'chapter_count')
+                 OR (TABLE_NAME = 'podcast_episodes' AND COLUMN_NAME = 'chapter_number'))"
+        );
+        $ready = (int)$st->fetchColumn() === 2;
+    } catch (Throwable $e) {
+        $ready = false;
+    }
+    return $ready;
+}
+
 /** مسیر فیزیکی ریشه‌ی سایت (پوشه‌ی بالاتر از includes) */
 function podcast_root(): string
 {

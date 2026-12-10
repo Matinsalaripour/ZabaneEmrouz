@@ -24,13 +24,15 @@ if (is_shared_student_user()) {
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 $plusSchemaReady = podcast_plus_ready($pdo);
+$chaptersReady = podcast_chapters_ready($pdo);
 $ready    = podcast_ready($pdo) && (!$plusMode || $plusSchemaReady);
 
 $categories = [];
 $episodes   = [];
+$bookChapterCounts = [];
 if ($ready) {
     if ($plusMode) {
-        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.plus_level, e.duration_seconds, e.cover_path, e.play_count,
+        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, NULL AS chapter_number, e.plus_level, e.duration_seconds, e.cover_path, e.play_count,
                                         CASE e.plus_level WHEN 'children' THEN 'کودکان' WHEN 'beginner' THEN 'مقدماتی'
                                              WHEN 'intermediate' THEN 'متوسط' WHEN 'advanced' THEN 'پیشرفته' END AS category_name
                                  FROM podcast_episodes e
@@ -48,10 +50,17 @@ if ($ready) {
                                    FROM podcast_categories c$schoolCategoryFilter
                                    HAVING ep_count > 0
                                    ORDER BY sort_order, name")->fetchAll();
+        foreach ($categories as $category) {
+            $bookChapterCounts[(int)$category['id']] = $chaptersReady ? (int)$category['chapter_count'] : 0;
+        }
         $typeFilter = $plusSchemaReady ? ' AND e.is_plus=0' : '';
-        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, e.duration_seconds, e.cover_path, e.play_count, c.name AS category_name
+        $chapterColumn = $chaptersReady ? 'e.chapter_number' : 'NULL AS chapter_number';
+        $episodeOrder = $chaptersReady
+            ? 'CASE WHEN e.chapter_number IS NULL THEN 1 ELSE 0 END, e.chapter_number ASC, e.created_at DESC, e.id DESC'
+            : 'e.created_at DESC, e.id DESC';
+        $episodes = $pdo->query("SELECT e.id, e.title, e.description, e.lyrics, e.category_id, $chapterColumn, e.duration_seconds, e.cover_path, e.play_count, c.name AS category_name
                                  FROM podcast_episodes e LEFT JOIN podcast_categories c ON c.id = e.category_id
-                                 WHERE e.is_published = 1$typeFilter$schoolEpisodeFilter ORDER BY e.created_at DESC, e.id DESC")->fetchAll();
+                                 WHERE e.is_published = 1$typeFilter$schoolEpisodeFilter ORDER BY $episodeOrder")->fetchAll();
     }
 }
 $episodesJson = json_encode(array_map(function ($e) {
@@ -388,12 +397,25 @@ $groupsJson = json_encode(array_map(function ($members) {
     </div>
     <?php endif; ?>
 
+    <?php if (!$plusMode && $chaptersReady && $categories): ?>
+    <div class="px-5 mb-3">
+        <label for="chapterFilter" class="block text-[11px] text-zinc-400 mb-1.5">فیلتر بر اساس درس</label>
+        <select id="chapterFilter" onchange="filterChapter(this.value)" class="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-xs text-zinc-200">
+            <option value="">همه درس‌ها</option>
+            <?php $maxChapterCount = max($bookChapterCounts ?: [0]); for ($chapter = 0; $chapter <= $maxChapterCount; $chapter++): ?>
+            <option value="<?= $chapter ?>">درس <?= $chapter ?></option>
+            <?php endfor; ?>
+            <option value="none">بدون درس</option>
+        </select>
+    </div>
+    <?php endif; ?>
+
     <!-- لیست اپیزودها -->
     <div class="pc-episode-list px-5 space-y-2" id="epList">
         <?php foreach ($episodes as $i => $ep): ?>
         <button type="button" onclick="playEpisode(<?= (int)$ep['id'] ?>)"
             class="ep-row w-full flex items-center gap-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-2xl p-2.5 text-right transition-colors"
-            data-cat="<?= $plusMode ? e((string)$ep['plus_level']) : ($ep['category_id'] ? (int)$ep['category_id'] : '') ?>" data-id="<?= (int)$ep['id'] ?>">
+            data-cat="<?= $plusMode ? e((string)$ep['plus_level']) : ($ep['category_id'] ? (int)$ep['category_id'] : '') ?>" data-chapter="<?= $chaptersReady && $ep['chapter_number'] !== null ? (int)$ep['chapter_number'] : '' ?>" data-id="<?= (int)$ep['id'] ?>">
             <div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br <?= podcast_gradient((int)$ep['id']) ?> flex items-center justify-center relative">
                 <?php if ($ep['cover_path']): ?>
                     <img src="../podcast/media.php?type=cover&id=<?= (int)$ep['id'] ?>" class="w-full h-full object-cover" alt="" loading="lazy">
@@ -406,7 +428,7 @@ $groupsJson = json_encode(array_map(function ($members) {
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-white truncate"><?= e($ep['title']) ?></p>
-                <p class="text-[11px] text-zinc-400 mt-0.5 truncate"><?= e($ep['category_name'] ?? 'عمومی') ?> · <?= e(podcast_fmt_duration((int)$ep['duration_seconds'])) ?></p>
+                <p class="text-[11px] text-zinc-400 mt-0.5 truncate"><?= e($ep['category_name'] ?? 'عمومی') ?><?= $chaptersReady && $ep['chapter_number'] !== null ? ' · درس ' . (int)$ep['chapter_number'] : '' ?> · <?= e(podcast_fmt_duration((int)$ep['duration_seconds'])) ?></p>
             </div>
             <?php if (trim((string)($ep['lyrics'] ?? '')) !== ''): ?>
             <span role="button" tabindex="0" onclick="event.stopPropagation(); showLyricsFor(<?= (int)$ep['id'] ?>)"
@@ -539,6 +561,11 @@ const audio = document.getElementById('player');
 let currentEp = null;
 let currentIndex = -1;
 
+function getVisibleEpisodes() {
+    const visibleIds = new Set([...document.querySelectorAll('.ep-row:not(.hidden)')].map(row => Number(row.dataset.id)));
+    return EPISODES.filter(episode => visibleIds.has(episode.id));
+}
+
 function fmtTime(s) {
     if (!isFinite(s) || s < 0) s = 0;
     const m = Math.floor(s / 60), sec = Math.floor(s % 60);
@@ -595,6 +622,7 @@ function playEpisode(id) {
     const idx = findIndex(id);
     if (idx === -1) return;
     const ep = EPISODES[idx];
+    if (!getVisibleEpisodes().some(visibleEpisode => visibleEpisode.id === ep.id)) return;
     if (currentEp && currentEp.id === id) { togglePlay(); return; }
     currentEp = ep; currentIndex = idx; playCountSent = false;
     audio.src = audioUrl(id);
@@ -630,7 +658,8 @@ function heroAction() {
         openFullPlayer();
         return;
     }
-    playEpisode(EPISODES[0].id);
+    const firstVisibleEpisode = getVisibleEpisodes()[0];
+    if (firstVisibleEpisode) playEpisode(firstVisibleEpisode.id);
 }
 
 function seekBy(sec) {
@@ -666,7 +695,9 @@ audio.addEventListener('play', () => setPlayIcon(true));
 audio.addEventListener('pause', () => setPlayIcon(false));
 audio.addEventListener('ended', () => {
     setPlayIcon(false);
-    if (currentIndex > 0) playEpisode(EPISODES[currentIndex - 1].id); // لیست از جدید به قدیم است؛ بعدی = قدیمی‌تر نه، بلکه آیتم بالاتر
+    const visibleEpisodes = getVisibleEpisodes();
+    const visibleIndex = visibleEpisodes.findIndex(episode => episode.id === currentEp?.id);
+    if (visibleIndex > 0) playEpisode(visibleEpisodes[visibleIndex - 1].id);
 });
 
 function seekFromClick(el, ev) {
@@ -682,6 +713,9 @@ function openFullPlayer() { if (currentEp) document.getElementById('fullPlayer')
 function closeFullPlayer() { document.getElementById('fullPlayer').classList.add('hidden'); }
 
 const GROUPS = <?= $groupsJson ?: '{}' ?>;   // نام گروه => [{id, name}, ...]
+const BOOK_CHAPTER_COUNTS = <?= json_encode($bookChapterCounts, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?: '{}' ?>;
+let activeCategoryIds = null;
+let activeChapter = null;
 
 function styleChips(chips, activeBtn) {
     chips.forEach(c => {
@@ -692,14 +726,57 @@ function styleChips(chips, activeBtn) {
     });
 }
 
-function showEpisodes(idList) {          // idList === null یعنی همه
+function applyEpisodeFilters() {
     let any = false;
     document.querySelectorAll('.ep-row').forEach(r => {
-        const show = idList === null || idList.some(id => String(id) === r.dataset.cat);
+        const categoryMatches = activeCategoryIds === null || activeCategoryIds.some(id => String(id) === r.dataset.cat);
+        const chapterMatches = activeChapter === null
+            || (activeChapter === 'none' ? r.dataset.chapter === '' : r.dataset.chapter === activeChapter);
+        const show = categoryMatches && chapterMatches;
         r.classList.toggle('hidden', !show);
         if (show) any = true;
     });
     document.getElementById('emptyFilter').classList.toggle('hidden', any);
+    if (currentEp && !getVisibleEpisodes().some(episode => episode.id === currentEp.id)) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        currentEp = null;
+        currentIndex = -1;
+        document.getElementById('miniPlayer').classList.add('hidden');
+        document.getElementById('fullPlayer').classList.add('hidden');
+        document.body.classList.remove('pc-has-player');
+        document.querySelector('.podcast-shell').classList.remove('podcast-is-playing');
+        document.querySelectorAll('.ep-row').forEach(row => {
+            row.classList.remove('is-current');
+            row.removeAttribute('aria-current');
+            row.querySelector('.ep-playing-badge').classList.add('hidden');
+        });
+        setPlayIcon(false);
+    }
+}
+
+function updateChapterOptions(categoryIds) {
+    const select = document.getElementById('chapterFilter');
+    if (!select) return;
+    let maxChapter = 0;
+    const ids = categoryIds === null ? Object.keys(BOOK_CHAPTER_COUNTS) : categoryIds;
+    ids.forEach(id => { maxChapter = Math.max(maxChapter, Number(BOOK_CHAPTER_COUNTS[id]) || 0); });
+    const previous = select.value;
+    const keepPrevious = previous === 'none' || (previous !== '' && Number(previous) <= maxChapter);
+    select.innerHTML = '';
+    select.add(new Option('همه درس‌ها', ''));
+    for (let chapter = 0; chapter <= maxChapter; chapter++) {
+        select.add(new Option('درس ' + chapter, String(chapter)));
+    }
+    select.add(new Option('بدون درس', 'none'));
+    select.value = keepPrevious ? previous : '';
+    activeChapter = select.value === '' ? null : select.value;
+}
+
+function filterChapter(chapter) {
+    activeChapter = chapter === '' ? null : chapter;
+    applyEpisodeFilters();
 }
 
 function closeSubChips() {
@@ -711,6 +788,8 @@ function closeSubChips() {
 // کلیک روی گروه (مثلاً Family): زیرمجموعه‌ها باز می‌شوند و اپیزودهای کل گروه نمایش داده می‌شود
 function filterGroup(name, btn) {
     const members = GROUPS[name] || [];
+    activeCategoryIds = members.map(m => m.id);
+    updateChapterOptions(activeCategoryIds);
     styleChips([...document.querySelectorAll('.cat-chip')], btn);
     document.querySelectorAll('.group-arrow').forEach(a => a.style.transform = '');
     btn.querySelector('.group-arrow').style.transform = 'rotate(180deg)';
@@ -722,17 +801,24 @@ function filterGroup(name, btn) {
         b.className = 'sub-chip flex-shrink-0 px-4 py-2 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300';
         b.textContent = m.name;
         b.dir = 'auto';
-        b.onclick = () => { styleChips([...box.querySelectorAll('.sub-chip')], b); showEpisodes([m.id]); };
+        b.onclick = () => {
+            styleChips([...box.querySelectorAll('.sub-chip')], b);
+            activeCategoryIds = [m.id];
+            updateChapterOptions(activeCategoryIds);
+            applyEpisodeFilters();
+        };
         box.appendChild(b);
     });
     document.getElementById('subChipsWrap').classList.remove('hidden');
-    showEpisodes(members.map(m => m.id));
+    applyEpisodeFilters();
 }
 
 function filterCat(catId, btn) {
+    activeCategoryIds = catId === null ? null : [catId];
+    updateChapterOptions(activeCategoryIds);
     styleChips([...document.querySelectorAll('.cat-chip')], btn);
     closeSubChips();
-    showEpisodes(catId === null ? null : [catId]);
+    applyEpisodeFilters();
 }
 
 function openLyrics() { document.getElementById('lyricsPanel').classList.remove('hidden'); }
