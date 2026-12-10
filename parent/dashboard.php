@@ -8,6 +8,9 @@ require_role(['parent']);
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 $appLogo  = $settings['app_logo'] ?? null;
+$schoolLogo = !empty($appLogo) && is_file(__DIR__ . '/../' . ltrim($appLogo, '/'))
+    ? '../' . ltrim($appLogo, '/')
+    : BASE_URL . '/assets/images/icon-192.png';
 $user     = current_user();
 $sharedGuestMode = is_shared_student_user();
 $showLockedNotice = false;
@@ -889,8 +892,8 @@ if ($selectedChild) {
         <header class="parent-hero px-5 pb-8">
             <div class="parent-header-bar flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="parent-avatar w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
-                        <?= e(mb_substr($user['full_name'],0,2)) ?>
+                    <div class="parent-avatar w-11 h-11 rounded-full bg-white flex items-center justify-center overflow-hidden p-1">
+                        <img src="<?= e($schoolLogo) ?>" alt="لوگوی آموزشگاه" class="w-full h-full object-contain">
                     </div>
                     <div>
                         <h1 class="text-white text-sm font-medium"><?= e($user['full_name']) ?></h1>
