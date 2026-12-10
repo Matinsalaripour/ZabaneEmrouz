@@ -144,14 +144,80 @@ if ($termId) {
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <style>
+        .report-container {
+            max-width: 860px;
+        }
+        .report-sheet {
+            border: 1px solid #d4dbe7;
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, .08);
+        }
+        .report-meta {
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #f8fafc;
+        }
+        .report-section-title {
+            color: #1e3a8a;
+            font-weight: 700;
+        }
         @media print {
+            @page { size: A4 portrait; margin: 10mm; }
             .no-print { display: none !important; }
-            body { background: white !important; }
+            html, body { background: #fff !important; }
+            body {
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .report-container {
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+            .report-sheet {
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 9mm !important;
+                border: 2px double #1e3a8a !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                color: #18181b !important;
+                background: #fff !important;
+            }
+            .report-sheet h2,
+            .report-sheet h3,
+            .report-sheet p,
+            .report-sheet td,
+            .report-sheet th {
+                color: #18181b !important;
+            }
+            .report-sheet .report-section-title {
+                color: #1e3a8a !important;
+            }
+            .report-meta {
+                border-color: #cbd5e1 !important;
+                background: #f8fafc !important;
+                break-inside: avoid;
+            }
+            .report-sheet table,
+            .report-sheet .attendance-summary,
+            .report-sheet .report-footer {
+                break-inside: avoid;
+            }
+            .report-sheet img {
+                print-color-adjust: exact;
+            }
         }
     </style>
 </head>
 <body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-10">
+    <div class="report-container mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-10">
 
         <header class="no-print bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
             <a href="dashboard.php?child_id=<?= $childId ?>" class="text-zinc-400">
@@ -163,7 +229,7 @@ if ($termId) {
             </button>
         </header>
 
-        <?= get_parent_high_debt_banner_html($pdo, $user) ?>
+        <div class="no-print"><?= get_parent_high_debt_banner_html($pdo, $user) ?></div>
 
         <!-- فیلترهای ترم و کتاب -->
         <?php if ($termsAvailable): ?>
@@ -205,7 +271,7 @@ if ($termId) {
         <p class="text-center text-sm text-zinc-400 py-16 px-5">هنوز نمره‌ای برای این دانش‌آموز ثبت نشده است.</p>
         <?php else: ?>
 
-        <div class="p-5">
+        <div class="report-sheet m-4 p-5 sm:m-6 sm:p-8">
             <!-- سربرگ کارنامه با لوگو -->
             <div class="text-center mb-6 pb-4 border-b-2 border-zinc-800 dark:border-zinc-200">
                 <?php if (!empty($sett_logo['app_logo'])): ?>
@@ -219,10 +285,19 @@ if ($termId) {
             </div>
 
             <!-- اطلاعات دانش‌آموز -->
-            <div class="grid grid-cols-2 gap-3 mb-6 text-sm">
-                <div>
-                    <p class="text-[10px] text-zinc-400">نام دانش‌آموز</p>
-                    <p class="text-zinc-800 dark:text-zinc-200 font-medium"><?= e($child['full_name']) ?></p>
+            <div class="grid grid-cols-2 gap-3 mb-6 text-sm report-meta">
+                <div class="flex items-center gap-3">
+                    <div class="w-14 h-[4.5rem] shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                        <?php if (!empty($child['avatar'])): ?>
+                        <img src="../assets/avatars/students/<?= e($child['avatar']) ?>" alt="عکس <?= e($child['full_name']) ?>" class="w-full h-full object-cover">
+                        <?php else: ?>
+                        <div class="w-full h-full flex items-center justify-center bg-blue-50 text-lg font-bold text-blue-800"><?= e(mb_substr($child['full_name'], 0, 1)) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-zinc-400">نام دانش‌آموز</p>
+                        <p class="text-zinc-800 dark:text-zinc-200 font-medium"><?= e($child['full_name']) ?></p>
+                    </div>
                 </div>
                 <div>
                     <p class="text-[10px] text-zinc-400">ترم</p>
@@ -249,7 +324,7 @@ if ($termId) {
             </div>
 
             <!-- نمرات این ترم -->
-            <h3 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">نمرات</h3>
+            <h3 class="report-section-title text-xs mb-2">نمرات</h3>
             <table class="w-full text-xs border-collapse mb-6">
                 <thead>
                     <tr class="bg-zinc-50 dark:bg-zinc-800">
@@ -277,8 +352,8 @@ if ($termId) {
             </table>
 
             <!-- حضور و غیاب -->
-            <h3 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">حضور و غیاب <?= $bookId ? '(این کتاب)' : '(این ترم)' ?></h3>
-            <div class="grid grid-cols-4 gap-2">
+            <h3 class="report-section-title text-xs mb-2">حضور و غیاب <?= $bookId ? '(این کتاب)' : '(این ترم)' ?></h3>
+            <div class="grid grid-cols-4 gap-2 attendance-summary">
                 <div class="text-center bg-green-50 dark:bg-green-900/20 rounded-xl py-3">
                     <div class="text-sm font-bold text-green-600 dark:text-green-400"><?= $counts['present'] ?></div>
                     <div class="text-[10px] text-zinc-500 dark:text-zinc-400">حاضر</div>
@@ -299,7 +374,7 @@ if ($termId) {
 
             <?php $sch = ui_school_info($pdo); ?>
             <!-- پایین کارنامه: مشخصات آموزشگاه، نام مدیر و مهر -->
-            <div class="mt-8 pt-4 border-t border-zinc-300 dark:border-zinc-700">
+            <div class="report-footer mt-8 pt-4 border-t border-zinc-300 dark:border-zinc-700">
                 <div class="flex items-center justify-between gap-3">
                     <div class="text-[11px] leading-6 text-zinc-600 dark:text-zinc-300 flex-1">
                         <p class="font-bold text-sm text-zinc-900 dark:text-white"><?= e($sch['institute_name'] ?? $appName) ?></p>

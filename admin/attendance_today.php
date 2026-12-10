@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -13,7 +14,7 @@ $user     = current_user();
 $today = date('Y-m-d');
 
 $rows = $pdo->prepare("
-    SELECT a.id, a.status, s.full_name AS student_name, s.id AS student_id,
+    SELECT a.id, a.status, s.full_name AS student_name, s.avatar AS student_avatar, s.id AS student_id,
            c.id AS class_id, c.name AS class_name, cs.session_date
     FROM attendance a
     JOIN students s ON s.id = a.student_id
@@ -65,7 +66,7 @@ $lates    = array_values(array_filter($all, fn($r) => $r['status'] === 'late'));
             <div class="space-y-2 mb-5">
                 <?php foreach ($absences as $r): ?>
                 <a href="../admin/students.php?q=<?= urlencode($r['student_name']) ?>" class="flex items-center justify-between bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-900/40 px-4 py-2.5">
-                    <span class="text-sm text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></span>
+                    <span class="text-sm text-zinc-900 dark:text-white"><?= student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') ?></span>
                     <span class="flex items-center gap-2 shrink-0">
                         <span class="text-[11px] text-red-500"><?= e($r['class_name']) ?></span>
                         <?php if ($r['status'] === 'excused'): ?>
@@ -86,7 +87,7 @@ $lates    = array_values(array_filter($all, fn($r) => $r['status'] === 'late'));
             <div class="space-y-2">
                 <?php foreach ($lates as $r): ?>
                 <a href="../admin/students.php?q=<?= urlencode($r['student_name']) ?>" class="flex items-center justify-between bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-900/40 px-4 py-2.5">
-                    <span class="text-sm text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></span>
+                    <span class="text-sm text-zinc-900 dark:text-white"><?= student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') ?></span>
                     <span class="text-[11px] text-amber-500"><?= e($r['class_name']) ?></span>
                 </a>
                 <?php endforeach; ?>

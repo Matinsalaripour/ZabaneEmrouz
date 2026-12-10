@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -33,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'log_c
 $search = trim($_GET['q'] ?? '');
 
 $sql = "
-    SELECT s.id, s.full_name, s.phone AS student_phone,
+    SELECT s.id, s.full_name, MAX(s.avatar) AS avatar, s.phone AS student_phone,
         u.father_phone, u.mother_phone
     FROM students s
     LEFT JOIN student_parent sp ON sp.student_id = s.id
@@ -134,7 +135,7 @@ $contactLabels = ['father' => 'پدر', 'mother' => 'مادر', 'student' => 'د
                 ];
             ?>
             <div class="bg-white dark:bg-zinc-800 rounded-2xl border-2 border-zinc-400 dark:border-zinc-500 p-4">
-                <p class="text-sm font-medium text-zinc-900 dark:text-white mb-3"><?= e($s['full_name']) ?></p>
+                <p class="text-sm font-medium text-zinc-900 dark:text-white mb-3"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></p>
 
                 <div class="space-y-2">
                     <?php foreach ($contacts as $type => $phone): if (!$phone) continue;

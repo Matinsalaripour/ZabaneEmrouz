@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 // منشی فقط می‌تواند مشاهده کند؛ ثبت هزینه‌ی جدید فقط توسط مدیر مجاز است
 // (چون معادل تغییر تنظیمات مالی دانش‌آموزان است).
@@ -123,7 +124,7 @@ $feeTypesAll = $pdo->query("SELECT * FROM fee_types WHERE is_active=1 ORDER BY n
 $chargesQ = trim($_GET['cq'] ?? '');
 if ($chargesQ !== '') {
     $stmt = $pdo->prepare("
-        SELECT sc.*, s.full_name AS student_name, ft.name AS fee_name, c.name AS class_name,
+        SELECT sc.*, s.full_name AS student_name, s.avatar AS student_avatar, ft.name AS fee_name, c.name AS class_name,
                (SELECT COALESCE(SUM(amount),0) FROM payments WHERE charge_id = sc.id) AS paid_amount
         FROM student_charges sc
         JOIN students s ON s.id = sc.student_id
@@ -137,7 +138,7 @@ if ($chargesQ !== '') {
     $recentCharges = $stmt->fetchAll();
 } else {
     $recentCharges = $pdo->query("
-        SELECT sc.*, s.full_name AS student_name, ft.name AS fee_name, c.name AS class_name,
+        SELECT sc.*, s.full_name AS student_name, s.avatar AS student_avatar, ft.name AS fee_name, c.name AS class_name,
                (SELECT COALESCE(SUM(amount),0) FROM payments WHERE charge_id = sc.id) AS paid_amount
         FROM student_charges sc
         JOIN students s ON s.id = sc.student_id
@@ -281,7 +282,7 @@ if ($chargesQ !== '') {
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 <?= $cardBorderAccent ?> p-3.5">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm text-zinc-900 dark:text-white"><?= e($ch['student_name']) ?></p>
+                            <p class="text-sm text-zinc-900 dark:text-white"><?= student_identity_html($ch['student_avatar'] ?? null, $ch['student_name'], 'sm') ?></p>
                             <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
                                 <?= e($ch['fee_name']) ?><?= $ch['class_name'] ? ' · ' . e($ch['class_name']) : '' ?>
                             </p>

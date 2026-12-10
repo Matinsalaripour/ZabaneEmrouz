@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/ui.php';
+require_once __DIR__ . '/student_avatar.php';
 
 const CLASS_TOPPERS_MEDALS = [1 => '🥇', 2 => '🥈', 3 => '🥉'];
 
@@ -62,7 +63,7 @@ function class_toppers_load_live(PDO $pdo, int $classId, int $termId, string $st
         return ['ok' => false, 'message' => 'کلاس یا ترم انتخاب‌شده معتبر نیست.', 'context' => null, 'rows' => []];
     }
     $scoreSql = "
-        SELECT ts.id, ts.student_id, s.full_name, ts.book_id, ts.midterm_score, ts.final_score,
+        SELECT ts.id, ts.student_id, s.full_name, s.avatar, ts.book_id, ts.midterm_score, ts.final_score,
                ts.class_activity_score, ts.total_score, ts.midterm_sms_sent, ts.midterm_sms_sent_at,
                ts.final_sms_sent, ts.final_sms_sent_at, ts.admin_approved, ts.approved_at
         FROM term_scores ts
@@ -124,6 +125,7 @@ function class_toppers_load_live(PDO $pdo, int $classId, int $termId, string $st
         $rankRows[] = [
             'student_id' => (int)$row['student_id'],
             'name' => (string)$row['full_name'],
+            'avatar' => $row['avatar'],
             'score' => $score,
         ];
     }
@@ -162,9 +164,10 @@ function class_toppers_latest_publication(PDO $pdo, int $classId, int $termId): 
 function class_toppers_publication_rows(PDO $pdo, int $publicationId): array
 {
     $stmt = $pdo->prepare("
-        SELECT student_id, student_name_snapshot AS name, score, `rank`
-        FROM class_toppers_publication_entries
-        WHERE publication_id = ?
+        SELECT e.student_id, e.student_name_snapshot AS name, s.avatar, e.score, e.`rank`
+        FROM class_toppers_publication_entries e
+        LEFT JOIN students s ON s.id = e.student_id
+        WHERE e.publication_id = ?
         ORDER BY `rank`, student_name_snapshot
     ");
     $stmt->execute([$publicationId]);
@@ -182,17 +185,19 @@ function class_toppers_publication_rows(PDO $pdo, int $publicationId): array
 function class_toppers_parent_snapshot_view(PDO $pdo, int $publicationId, int $studentId): array
 {
     $stmt = $pdo->prepare("
-        SELECT student_id, student_name_snapshot AS name, `rank`
-        FROM class_toppers_publication_entries
-        WHERE publication_id = ? AND `rank` <= 3
-        ORDER BY `rank`, student_name_snapshot
+        SELECT e.student_id, e.student_name_snapshot AS name, s.avatar, e.`rank`
+        FROM class_toppers_publication_entries e
+        LEFT JOIN students s ON s.id = e.student_id
+        WHERE e.publication_id = ? AND e.`rank` <= 3
+        ORDER BY e.`rank`, e.student_name_snapshot
     ");
     $stmt->execute([$publicationId]);
     $top = $stmt->fetchAll();
     $stmt = $pdo->prepare("
-        SELECT student_id, student_name_snapshot AS name, score, `rank`
-        FROM class_toppers_publication_entries
-        WHERE publication_id = ? AND student_id = ?
+        SELECT e.student_id, e.student_name_snapshot AS name, s.avatar, e.score, e.`rank`
+        FROM class_toppers_publication_entries e
+        LEFT JOIN students s ON s.id = e.student_id
+        WHERE e.publication_id = ? AND e.student_id = ?
         LIMIT 1
     ");
     $stmt->execute([$publicationId, $studentId]);
@@ -455,7 +460,7 @@ function class_toppers_render_staff_table(array $rows, string $scoreHeading = '�
         $rankLabel = $medal ? $medal . ' ' . ui_fa_digits((string)$rank) : ui_fa_digits((string)$rank);
         echo '<tr class="border-t border-zinc-200 dark:border-zinc-700">';
         echo '<td class="p-3 font-bold">' . e($rankLabel) . '</td>';
-        echo '<td class="p-3" dir="auto">' . e((string)$row['name']) . '</td>';
+        echo '<td class="p-3" dir="auto"><span class="inline-flex items-center gap-2">' . student_avatar_badge_html($row['avatar'] ?? null, (string)$row['name'], 'sm') . e((string)$row['name']) . '</span></td>';
         echo '<td class="p-3 font-bold">' . e(class_toppers_format_score((float)$row['score'])) . '</td>';
         echo '</tr>';
     }

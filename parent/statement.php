@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $user = current_user();
 $acc  = new Accounting($pdo);
@@ -177,7 +178,7 @@ $statusColors = ['unpaid' => 'text-red-500', 'partial' => 'text-amber-500', 'pai
                 <?php foreach ($childrenList as $c): ?>
                 <a href="?child_id=<?= (int)$c['id'] ?>"
                     class="shrink-0 px-3.5 py-1.5 rounded-full text-xs <?= (int)$c['id'] === (int)$selectedChild['id'] ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300' ?>">
-                    <?= e($c['full_name']) ?>
+                    <?= student_identity_html($c['avatar'] ?? null, $c['full_name'], 'sm') ?>
                 </a>
                 <?php endforeach; ?>
             </div>
@@ -185,7 +186,7 @@ $statusColors = ['unpaid' => 'text-red-500', 'partial' => 'text-amber-500', 'pai
         <?php endif; ?>
 
         <div class="px-5 pt-4">
-            <p class="text-sm font-medium text-zinc-900 dark:text-white mb-3"><?= e($selectedChild['full_name']) ?></p>
+            <p class="text-sm font-medium text-zinc-900 dark:text-white mb-3"><?= student_identity_html($selectedChild['avatar'] ?? null, $selectedChild['full_name'], 'sm') ?></p>
 
             <?php if ($creditBalance > 0): ?>
             <div class="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs rounded-xl px-4 py-3 mb-4 flex items-center justify-between">

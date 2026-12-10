@@ -2,6 +2,7 @@
 // admin/exam_sms_recipients.php — «گیرنده‌ی پیامک امتحان»: مدیر یک‌بار برای دانش‌آموزان (به‌تفکیک کلاس)
 // تعیین می‌کند پیامک اعلام امتحان به چه کسانی برود: فقط پدر / فقط مادر / هر دو / ارسال نشود / خودکار.
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/exam_sms.php';
 require_role(['admin']);
 
@@ -81,7 +82,7 @@ if (!$ready): ui_flash('', ['ابتدا فایل sql_migrations/11_sms_shad_quiz
         <?php foreach ($students as $s): $m = exam_sms_norm_phone($s['mother_phone']); $f = exam_sms_norm_phone($s['father_phone']); ?>
         <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3">
             <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><?= e($s['full_name']) ?></span>
+                <span class="text-sm font-medium text-zinc-900 dark:text-white" dir="auto"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></span>
                 <span class="text-[10px] flex gap-1.5">
                     <span class="px-2 py-0.5 rounded-full <?= $m ? 'bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400' : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-700' ?>">مادر <?= $m ? '✓' : '—' ?></span>
                     <span class="px-2 py-0.5 rounded-full <?= $f ? 'bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-400' : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-700' ?>">پدر <?= $f ? '✓' : '—' ?></span>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $settings = get_settings();
@@ -81,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= get_parent_high_debt_banner_html($pdo, $user) ?>
 
         <p class="px-5 pt-4 text-xs text-zinc-500 dark:text-zinc-400">
-            لطفاً قبل از مشاهده کارنامه <?= e($child['full_name']) ?>، به چند سوال کوتاه پاسخ دهید.
+            لطفاً قبل از مشاهده کارنامه <?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?>، به چند سوال کوتاه پاسخ دهید.
         </p>
 
         <?php if ($errors): ?>

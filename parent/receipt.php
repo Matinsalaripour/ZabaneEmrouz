@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $user = current_user();
 $isStaffView = isset($_GET['admin_view_student']) && $user && in_array($user['role'], ['admin', 'secretary'], true);
@@ -58,6 +59,9 @@ $methodLabels = [
 // نشان دهد».
 // =====================================================
 $totalRemainingBalance = $acc->getStudentBalance($batch['student_id']);
+$avatarStmt = $pdo->prepare("SELECT avatar FROM students WHERE id=?");
+$avatarStmt->execute([(int)$batch['student_id']]);
+$studentAvatar = $avatarStmt->fetchColumn() ?: null;
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -87,7 +91,7 @@ $singleItem = count($batch['items']) === 1 ? $batch['items'][0] : null;
 
         <div class="space-y-3 text-sm mb-6">
             <div class="flex justify-between"><span class="text-zinc-500">شماره رسید</span><span class="font-medium" dir="ltr"><?= e($batch['receipt_no']) ?></span></div>
-            <div class="flex justify-between"><span class="text-zinc-500">دانش‌آموز</span><span class="font-medium"><?= e($batch['student_name']) ?></span></div>
+            <div class="flex justify-between"><span class="text-zinc-500">دانش‌آموز</span><span class="font-medium"><?= student_identity_html($studentAvatar, $batch['student_name'], 'sm') ?></span></div>
             <?php if ($singleItem && $singleItem['class_name']): ?>
             <div class="flex justify-between"><span class="text-zinc-500">کلاس</span><span class="font-medium"><?= e($singleItem['class_name']) ?></span></div>
             <?php endif; ?>

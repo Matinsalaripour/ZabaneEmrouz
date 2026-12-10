@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/ClassSchedule.php';
 require_role(['admin', 'secretary']);
 
@@ -633,7 +634,7 @@ if ($manageClassId && $availableStudents) {
             <div class="space-y-2 mb-5 max-h-40 overflow-y-auto">
                 <?php foreach ($manageMembers as $m): ?>
                 <div class="flex items-center justify-between bg-zinc-50 dark:bg-zinc-800 rounded-xl px-4 py-2.5">
-                    <span class="text-sm text-zinc-800 dark:text-zinc-200"><?= e($m['full_name']) ?></span>
+                    <span class="text-sm text-zinc-800 dark:text-zinc-200"><?= student_identity_html($m['avatar'] ?? null, $m['full_name'], 'sm') ?></span>
                     <a href="?manage=<?= $manageClass['id'] ?>&remove_student=<?= $m['id'] ?>&from_class=<?= $manageClass['id'] ?>" class="text-red-500 text-xs" onclick="return confirm('حذف از کلاس؟')">حذف</a>
                 </div>
                 <?php endforeach; ?>
@@ -670,7 +671,7 @@ if ($manageClassId && $availableStudents) {
                         data-name="<?= e($s['full_name']) ?>"
                         data-other-classes="<?= e(implode('، ', $otherNames)) ?>"
                         onclick="selectStudent(this)">
-                        <?= e($s['full_name']) ?>
+                        <?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?>
                         <?php if ($otherNames): ?>
                         <span class="block text-[10px] text-amber-500 mt-0.5">هم‌اکنون در: <?= e(implode('، ', $otherNames)) ?></span>
                         <?php endif; ?>

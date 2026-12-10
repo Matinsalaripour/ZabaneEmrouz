@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
 
@@ -106,7 +107,7 @@ if ($debtorIds) {
             <?php foreach ($debtors as $s): ?>
             <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
                 <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></h3>
+                    <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></h3>
                     <span class="text-sm font-bold text-red-500" dir="ltr"><?= number_format($s['balance']) ?> ت</span>
                 </div>
 
@@ -168,7 +169,7 @@ if ($debtorIds) {
                 <?php foreach ($settledWithdrawn as $s): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></h3>
+                        <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></h3>
                         <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400">تسویه‌شده</span>
                     </div>
                     <?php if ($canManage): ?>

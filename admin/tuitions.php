@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 // طبق الزامات کسب‌وکار: منشی می‌تواند شهریه را ببیند و پرداخت ثبت کند،
 // اما نمی‌تواند مبلغ شهریه/تخفیف/تنظیمات مالی را تغییر دهد.
@@ -168,7 +169,7 @@ $pdo->exec("UPDATE tuition_installments SET status='overdue' WHERE status='pendi
 // داشته باشد، اینجا فقط اولین قسط آن را برای نمایش یک‌جا در نظر می‌گیریم
 // تا نمایش تکراری نشود؛ سایر اقساط قدیمی همچنان در دیتابیس محفوظ می‌مانند.
 $tuitions = $pdo->query("
-    SELECT t.*, s.full_name AS student_name, c.name AS class_name,
+    SELECT t.*, s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name,
         ti.id AS installment_id, ti.amount AS installment_amount, ti.amount_paid, ti.discount_amount, ti.status AS installment_status, ti.due_date
     FROM tuitions t
     JOIN students s ON s.id = t.student_id
@@ -400,7 +401,7 @@ $tuitions = $pdo->query("
                     <div class="flex items-center justify-between mb-2">
                         <div>
                             <p class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($displayTitle) ?></p>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400"><?= e($t['student_name']) ?> · <?= e($t['class_name']) ?></p>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400"><?= student_identity_html($t['student_avatar'] ?? null, $t['student_name'], 'sm') ?> · <?= e($t['class_name']) ?></p>
                             <p class="text-[10px] text-zinc-400">ثبت‌شده در <?= gregorianToJalali($t['created_at']) ?></p>
                         </div>
                         <div class="text-left">

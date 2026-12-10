@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/survey_retention.php';
 require_role(['admin']);
 survey_purge_old($pdo);   // نتایج بیش از ۳۰ روز پاک می‌شوند
@@ -51,7 +52,7 @@ foreach ($questions as $q) {
 
 // لیست پاسخ‌دهندگان این کلاس
 $stmt = $pdo->prepare("
-    SELECT ss.*, s.full_name AS student_name
+    SELECT ss.*, s.full_name AS student_name, s.avatar AS student_avatar
     FROM survey_submissions ss
     JOIN students s ON s.id = ss.student_id
     JOIN class_students cs ON cs.student_id = ss.student_id
@@ -140,7 +141,7 @@ if ($viewSubmissionId) {
             <div class="space-y-2">
                 <?php foreach ($submissions as $s): ?>
                 <a href="?class_id=<?= $classId ?>&view=<?= $s['id'] ?>" class="flex items-center justify-between bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5">
-                    <span class="text-sm text-zinc-800 dark:text-zinc-200"><?= e($s['student_name']) ?></span>
+                    <span class="text-sm text-zinc-800 dark:text-zinc-200"><?= student_identity_html($s['student_avatar'] ?? null, $s['student_name'], 'sm') ?></span>
                     <span class="text-[10px] text-zinc-400"><?= e(gregorianToJalali($s['submitted_at'])) ?></span>
                 </a>
                 <?php endforeach; ?>

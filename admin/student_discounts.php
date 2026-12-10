@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']); // تخفیف دائمی فقط توسط مدیر تعریف می‌شود
 require_once __DIR__ . '/../includes/Accounting.php';
 
@@ -49,7 +50,7 @@ if ($q !== '') {
 
 // لیست دانش‌آموزانی که هم‌اکنون تخفیف دائمی فعال دارند
 $activeDiscounts = $pdo->query("
-    SELECT id, full_name, standing_discount_type, standing_discount_value, standing_discount_note
+    SELECT id, full_name, avatar, standing_discount_type, standing_discount_value, standing_discount_note
     FROM students
     WHERE is_active=1 AND standing_discount_type IS NOT NULL
     ORDER BY full_name
@@ -116,7 +117,7 @@ $activeDiscounts = $pdo->query("
                 ] : null;
             ?>
             <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3.5 mb-3">
-                <p class="text-xs font-medium text-zinc-900 dark:text-white mb-2"><?= e($s['full_name']) ?></p>
+                <p class="text-xs font-medium text-zinc-900 dark:text-white mb-2"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></p>
                 <?php if ($existing): ?>
                 <div class="bg-green-50 dark:bg-green-900/20 rounded-lg px-3 py-2 text-[11px] text-green-700 dark:text-green-400 mb-2">
                     تخفیف دائمی فعال: <?= $existing['type'] === 'percent' ? number_format($existing['value']) . '٪' : number_format($existing['value']) . ' تومان' ?>
@@ -153,7 +154,7 @@ $activeDiscounts = $pdo->query("
                 <?php foreach ($activeDiscounts as $ad): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3 flex items-center justify-between">
                     <div>
-                        <p class="text-xs text-zinc-900 dark:text-white"><?= e($ad['full_name']) ?></p>
+                        <p class="text-xs text-zinc-900 dark:text-white"><?= student_identity_html($ad['avatar'] ?? null, $ad['full_name'], 'sm') ?></p>
                         <?php if ($ad['standing_discount_note']): ?>
                         <p class="text-[10px] text-zinc-400"><?= e($ad['standing_discount_note']) ?></p>
                         <?php endif; ?>

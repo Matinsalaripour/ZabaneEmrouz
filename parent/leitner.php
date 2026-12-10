@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/leitner.php';
 require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/usage.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 // این صفحه برای پنل معلم هم استفاده می‌شود (teacher/leitner_box.php این دو متغیر را تنظیم می‌کند):
 //   $LEITNER_ROLE = 'teacher' ← پیشرفت مرور به نام خود معلم ذخیره می‌شود (شناسه‌ی منفی = -user_id تا با دانش‌آموزان قاطی نشود)
@@ -126,6 +127,9 @@ $back = $book ? $self . '?group=' . (int)$book['group_id'] . $childQ
 
 ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="stylesheet" href="../assets/css/leitner.css?v=1">');
 ?>
+<?php if ($leitnerRole === 'parent' && !is_shared_student_user()): ?>
+<div class="px-5 pt-4 text-sm text-zinc-700 dark:text-zinc-200"><?= student_identity_html($selectedChild['avatar'] ?? null, $selectedChild['full_name'], 'sm') ?></div>
+<?php endif; ?>
 <div class="px-5 py-5 leitner-page">
 <?php if (!$ready): ?>
     <div class="leitner-empty-state">

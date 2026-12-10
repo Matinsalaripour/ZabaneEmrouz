@@ -2,6 +2,7 @@
 // parent/counseling.php — مشاوره‌های تأییدشده‌ی مدیر برای فرزند (یادداشت‌های اختصاصیِ او + یادداشت‌های کل کلاسش)
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ui.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $user = current_user();
@@ -54,7 +55,7 @@ ui_page_start('مشاوره', 'dashboard.php', '../');
         <?php foreach ($children as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)$c['id'] === $sid ? 'selected' : '' ?>><?= e($c['full_name']) ?></option><?php endforeach; ?>
     </select></form>
     <?php endif; ?>
-    <p class="text-xs text-zinc-500 dark:text-zinc-400">مشاوره‌های آموزشی ثبت‌شده برای <b dir="auto"><?= e($child['full_name']) ?></b></p>
+    <p class="text-xs text-zinc-500 dark:text-zinc-400">مشاوره‌های آموزشی ثبت‌شده برای <b dir="auto"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></b></p>
 
     <?php foreach ($notes as $n): ?>
     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">

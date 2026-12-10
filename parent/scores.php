@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/usage.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $settings = get_settings();
@@ -64,7 +65,7 @@ $evaluations = $stmt->fetchAll();
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             </a>
             <div class="flex-1">
-                <h1 class="text-white text-sm font-medium"><?= e($child['full_name']) ?></h1>
+                <h1 class="text-white text-sm font-medium"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></h1>
                 <p class="text-zinc-400 text-[11px]">نمرات</p>
             </div>
         </header>

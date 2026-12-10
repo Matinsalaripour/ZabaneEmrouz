@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $settings = get_settings();
@@ -125,7 +126,7 @@ $sentMessages = $stmt->fetchAll();
             </a>
             <div class="flex-1">
                 <h1 class="text-white text-sm font-medium">پیام‌ها</h1>
-                <p class="text-zinc-400 text-[11px]"><?= e($child['full_name']) ?></p>
+                <p class="text-zinc-400 text-[11px]"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></p>
             </div>
         </header>
 

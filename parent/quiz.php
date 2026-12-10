@@ -2,13 +2,14 @@
 // parent/quiz.php — آزمون چهارگزینه‌ای برای تمرین: گروه ← کتاب ← درس (یا محدوده‌ی صفحه) ← آزمون
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/quiz.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $user = current_user();
 if (is_shared_student_user()) {
     $children = [['id' => 0, 'full_name' => 'دانش‌آموز مهمان']];
 } else {
-    $st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
+    $st = $pdo->prepare("SELECT s.id, s.full_name, s.avatar FROM student_parent sp JOIN students s ON s.id = sp.student_id
                          WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
     $st->execute([$user['id']]);
     $children = $st->fetchAll();
@@ -405,6 +406,7 @@ ui_page_start('آزمون تستی', $back, '../');
     </script>
 
 <?php elseif ($group): ?>
+    <?php if (!is_shared_student_user()): ?><p class="mb-3 text-sm text-zinc-700 dark:text-zinc-200"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></p><?php endif; ?>
     <div class="quiz-hero mb-5">
         <div class="quiz-hero-content">
             <span class="quiz-hero-kicker">📚 قدم اول، انتخاب کتاب</span>
@@ -428,6 +430,7 @@ ui_page_start('آزمون تستی', $back, '../');
     <form method="GET" class="mb-4"><select name="child_id" onchange="this.form.submit()" class="<?= UI_INPUT ?>">
         <?php foreach ($children as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)$c['id'] === $studentId ? 'selected' : '' ?>><?= e($c['full_name']) ?></option><?php endforeach; ?></select></form>
     <?php endif; ?>
+    <?php if (!is_shared_student_user()): ?><p class="mb-3 text-sm text-zinc-700 dark:text-zinc-200"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></p><?php endif; ?>
     <div class="quiz-hero mb-5">
         <div class="quiz-hero-content">
             <span class="quiz-hero-kicker">✨ آماده‌ای خودت را بسنجی؟</span>

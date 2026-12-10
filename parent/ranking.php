@@ -2,10 +2,11 @@
 // parent/ranking.php — رتبه‌بندی فعال‌ترین دانش‌آموزان کلاسِ فرزند (مدال طلا/نقره/برنز)
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ranking.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $user = current_user();
-$st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
+$st = $pdo->prepare("SELECT s.id, s.full_name, s.avatar FROM student_parent sp JOIN students s ON s.id = sp.student_id
                      WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
 $st->execute([$user['id']]);
 $children = $st->fetchAll();
@@ -31,6 +32,7 @@ ui_page_start('فعال‌ترین‌های کلاس', 'dashboard.php', '../');
         <?php if (count($classes) > 1): ?><select name="class_id" onchange="this.form.submit()" class="<?= UI_INPUT ?>"><?php foreach ($classes as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $classId === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select><?php endif; ?>
         <select name="days" onchange="this.form.submit()" class="<?= UI_INPUT ?> !w-32"><option value="30" <?= $days === 30 ? 'selected' : '' ?>>۳۰ روز اخیر</option><option value="60" <?= $days === 60 ? 'selected' : '' ?>>۶۰ روز اخیر</option></select>
     </form>
+    <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></p>
     <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">دانش‌آموزان کلاس بر اساس گوش دادن به پادکست، تمرین جعبه لایتنر و شرکت در آزمون‌ها رتبه‌بندی می‌شوند. 🥇 🥈 🥉 برای سه نفر اول.</p>
     <?php ranking_render($list, $childIds, false); ?>
 </div>

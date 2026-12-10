@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin']); // فقط مدیر — طبق الزام کسب‌وکار، تخفیف فقط توسط مدیر
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -54,7 +55,7 @@ $q = trim($_GET['q'] ?? '');
 $installmentResults = []; $chargeResults = [];
 if ($q !== '') {
     $stmt = $pdo->prepare("
-        SELECT ti.id, ti.amount, ti.discount_amount, t.title AS tuition_title, s.full_name AS student_name, c.name AS class_name
+        SELECT ti.id, ti.amount, ti.discount_amount, t.title AS tuition_title, s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name
         FROM tuition_installments ti
         JOIN tuitions t ON t.id = ti.tuition_id
         JOIN students s ON s.id = t.student_id
@@ -66,7 +67,7 @@ if ($q !== '') {
     $installmentResults = $stmt->fetchAll();
 
     $stmt = $pdo->prepare("
-        SELECT sc.id, sc.amount, sc.discount_amount, s.full_name AS student_name, ft.name AS fee_name
+        SELECT sc.id, sc.amount, sc.discount_amount, s.full_name AS student_name, s.avatar AS student_avatar, ft.name AS fee_name
         FROM student_charges sc
         JOIN students s ON s.id = sc.student_id
         JOIN fee_types ft ON ft.id = sc.fee_type_id
@@ -84,6 +85,10 @@ $recentDiscounts = $pdo->query("
             THEN (SELECT s.full_name FROM tuition_installments ti JOIN tuitions t ON t.id=ti.tuition_id JOIN students s ON s.id=t.student_id WHERE ti.id = d.target_id)
             ELSE (SELECT s.full_name FROM student_charges sc JOIN students s ON s.id=sc.student_id WHERE sc.id = d.target_id)
         END AS student_name,
+        CASE WHEN d.target_type='installment'
+            THEN (SELECT s.avatar FROM tuition_installments ti JOIN tuitions t ON t.id=ti.tuition_id JOIN students s ON s.id=t.student_id WHERE ti.id = d.target_id)
+            ELSE (SELECT s.avatar FROM student_charges sc JOIN students s ON s.id=sc.student_id WHERE sc.id = d.target_id)
+        END AS student_avatar,
         u.full_name AS applied_by_name
     FROM discounts d
     JOIN users u ON u.id = d.applied_by
@@ -138,7 +143,7 @@ $recentDiscounts = $pdo->query("
             <div class="space-y-2">
                 <?php foreach ($installmentResults as $ins): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3">
-                    <p class="text-xs text-zinc-900 dark:text-white"><?= e($ins['student_name']) ?> — <?= e($ins['tuition_title'] ?: ('شهریه ' . $ins['class_name'])) ?></p>
+                    <p class="text-xs text-zinc-900 dark:text-white"><?= student_identity_html($ins['student_avatar'] ?? null, $ins['student_name'], 'sm') ?> — <?= e($ins['tuition_title'] ?: ('شهریه ' . $ins['class_name'])) ?></p>
                     <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-2" dir="ltr">مبلغ: <?= number_format((int)$ins['amount']) ?> ت — تخفیف فعلی: <?= number_format((int)$ins['discount_amount']) ?> ت</p>
                     <form method="POST" class="flex items-center gap-1.5">
                         <input type="hidden" name="action" value="apply_discount">
@@ -159,7 +164,7 @@ $recentDiscounts = $pdo->query("
 
                 <?php foreach ($chargeResults as $ch): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3">
-                    <p class="text-xs text-zinc-900 dark:text-white"><?= e($ch['student_name']) ?> — <?= e($ch['fee_name']) ?></p>
+                    <p class="text-xs text-zinc-900 dark:text-white"><?= student_identity_html($ch['student_avatar'] ?? null, $ch['student_name'], 'sm') ?> — <?= e($ch['fee_name']) ?></p>
                     <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-2" dir="ltr">مبلغ: <?= number_format((int)$ch['amount']) ?> ت — تخفیف فعلی: <?= number_format((int)$ch['discount_amount']) ?> ت</p>
                     <form method="POST" class="flex items-center gap-1.5">
                         <input type="hidden" name="action" value="apply_discount">
@@ -193,7 +198,7 @@ $recentDiscounts = $pdo->query("
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-xs text-zinc-900 dark:text-white"><?= e($d['student_name'] ?? '—') ?></p>
+                            <p class="text-xs text-zinc-900 dark:text-white"><?= student_identity_html($d['student_avatar'] ?? null, $d['student_name'] ?? '—', 'sm') ?></p>
                             <p class="text-[11px] text-zinc-500 dark:text-zinc-400"><?= e($d['reason']) ?> — توسط <?= e($d['applied_by_name']) ?></p>
                         </div>
                         <div class="text-left">

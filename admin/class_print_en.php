@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -68,7 +69,7 @@ if (!$class) {
 
 // دانش‌آموزان فعالِ این کلاس، به همراه نام انگلیسی
 $studentsStmt = $pdo->prepare("
-    SELECT s.id, s.full_name, s.first_name_en, s.last_name_en
+    SELECT s.id, s.full_name, s.avatar, s.first_name_en, s.last_name_en
     FROM class_students cs
     JOIN students s ON s.id = cs.student_id
     WHERE cs.class_id = ? AND cs.is_active = 1
@@ -179,7 +180,7 @@ $blankColumns = 18;
                 ?>
                 <tr>
                     <td class="px-2 py-1.5 text-center"><?= $i + 1 ?></td>
-                    <td class="px-2 py-1.5 name-col"><?= e($displayName) ?></td>
+                    <td class="px-2 py-1.5 name-col"><?= $s ? student_avatar_badge_html($s['avatar'] ?? null, $s['full_name'], 'sm') . ' ' . e($displayName) : '' ?></td>
                     <?php for ($c = 0; $c < $blankColumns; $c++): ?>
                     <td class="blank-col">&nbsp;</td>
                     <?php endfor; ?>

@@ -106,7 +106,7 @@ if (isset($_GET['view'])) {
     
     if ($viewHomework) {
         $stmt = $pdo->prepare("
-            SELECT hs.*, s.full_name
+            SELECT hs.*, s.full_name, s.avatar
             FROM homework_submissions hs
             JOIN students s ON s.id = hs.student_id
             WHERE hs.homework_id=?
@@ -188,7 +188,16 @@ $homeworks = $stmt->fetchAll();
                 <div class="space-y-2">
                     <?php foreach ($submissions as $sub): ?>
                     <div class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3">
-                        <p class="text-sm text-zinc-900 dark:text-white mb-2"><?= e($sub['full_name']) ?></p>
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-9 h-9 shrink-0 overflow-hidden rounded-full bg-blue-100 dark:bg-zinc-700 flex items-center justify-center text-xs font-medium text-blue-700 dark:text-zinc-200">
+                                <?php if (!empty($sub['avatar'])): ?>
+                                <img src="../assets/avatars/students/<?= e($sub['avatar']) ?>" alt="" class="w-full h-full object-cover">
+                                <?php else: ?>
+                                <?= e(mb_substr($sub['full_name'], 0, 1)) ?>
+                                <?php endif; ?>
+                            </div>
+                            <p class="text-sm text-zinc-900 dark:text-white"><?= e($sub['full_name']) ?></p>
+                        </div>
                         <div class="flex gap-2 mb-2">
                             <?php
                             $opts = [

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ClassSchedule.php';
 require_once __DIR__ . '/../includes/cancellations.php';
 require_once __DIR__ . '/../includes/exams.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $settings = get_settings();
@@ -65,6 +66,63 @@ if (!$children) {
         if ($c['id'] == $selectedChildId) { $selectedChild = $c; break; }
     }
     if (!$selectedChild) { $selectedChild = $children[0]; }
+}
+
+$avatarFlash = $_SESSION['student_avatar_flash'] ?? '';
+unset($_SESSION['student_avatar_flash']);
+$avatarFlashIsError = $avatarFlash !== '' && strpos($avatarFlash, 'موفقیت') === false;
+if (empty($_SESSION['student_avatar_csrf'])) {
+    $_SESSION['student_avatar_csrf'] = bin2hex(random_bytes(32));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'upload_student_avatar') {
+    $targetStudentId = (int)($_POST['student_id'] ?? 0);
+    try {
+        if ($sharedGuestMode || !$selectedChild || $targetStudentId < 1 || $targetStudentId !== (int)$selectedChild['id']) {
+            throw new RuntimeException('دسترسی به این دانش‌آموز مجاز نیست.');
+        }
+        if (!hash_equals($_SESSION['student_avatar_csrf'], (string)($_POST['csrf_token'] ?? ''))) {
+            throw new RuntimeException('درخواست معتبر نیست؛ صفحه را تازه‌سازی و دوباره تلاش کنید.');
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT s.avatar
+            FROM student_parent sp
+            JOIN students s ON s.id = sp.student_id
+            WHERE sp.parent_user_id = ? AND sp.student_id = ? AND s.is_active = 1
+            LIMIT 1
+        ");
+        $stmt->execute([$user['id'], $targetStudentId]);
+        $avatarRow = $stmt->fetch();
+        if (!$avatarRow) {
+            throw new RuntimeException('دانش‌آموز انتخاب‌شده به این حساب اولیا متصل نیست.');
+        }
+
+        $avatarUploadDir = __DIR__ . '/../assets/avatars/students/';
+        $avatarFile = $_FILES['student_avatar_camera'] ?? [];
+        if (($avatarFile['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            $avatarFile = $_FILES['student_avatar'] ?? [];
+        }
+        $newAvatar = store_student_avatar_upload($avatarFile, $avatarUploadDir);
+        try {
+            $pdo->prepare("UPDATE students SET avatar=? WHERE id=?")
+                ->execute([$newAvatar, $targetStudentId]);
+        } catch (Throwable $e) {
+            if (is_file($avatarUploadDir . $newAvatar)) {
+                unlink($avatarUploadDir . $newAvatar);
+            }
+            throw $e;
+        }
+
+        if (!empty($avatarRow['avatar']) && is_file($avatarUploadDir . $avatarRow['avatar'])) {
+            unlink($avatarUploadDir . $avatarRow['avatar']);
+        }
+        $_SESSION['student_avatar_flash'] = 'عکس دانش‌آموز با موفقیت به‌روزرسانی شد.';
+        header('Location: dashboard.php?child_id=' . $targetStudentId);
+        exit;
+    } catch (RuntimeException $e) {
+        $avatarFlash = $e->getMessage();
+    }
 }
 
 $classInfo = null; $attendancePercent = null; $sessionCount = 0; $avgScore = null;
@@ -149,6 +207,15 @@ if ($selectedChild) {
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <style>
+        .student-avatar-modal-card {
+            animation: student-avatar-pop .24s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        @keyframes student-avatar-pop {
+            from { opacity: 0; transform: translateY(12px) scale(.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         body {
             background: #f3f5fb;
             background-image: radial-gradient(ellipse at 90% 0, rgba(99, 102, 241, .09), transparent 34rem);
@@ -909,12 +976,31 @@ if ($selectedChild) {
           <?php if ($selectedChild): ?>
     <div class="parent-child-card rounded-2xl p-4 backdrop-blur-sm border">
         <div class="flex items-center gap-3 mb-3">
-            <!-- Avatar Section -->
+            <?php if (!$sharedGuestMode): ?>
+    <button type="button" onclick="openStudentAvatarModal()" title="بارگذاری یا ویرایش عکس دانش‌آموز"
+                    aria-label="بارگذاری یا ویرایش عکس دانش‌آموز"
+            class="parent-student-avatar group relative block w-10 h-10 shrink-0 cursor-pointer overflow-hidden rounded-full border border-zinc-600 bg-zinc-700 p-0">
+                    <?php if (!empty($selectedChild['avatar'])): ?>
+                    <img src="/assets/avatars/students/<?= e($selectedChild['avatar']) ?>" alt="<?= e($selectedChild['full_name']) ?>" class="w-full h-full object-cover">
+                    <?php else: ?>
+                    <span class="w-full h-full flex items-center justify-center text-sm font-medium text-white"><?= e(mb_substr($selectedChild['full_name'], 0, 1)) ?></span>
+                    <?php endif; ?>
+                    <span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                    </span>
+                    <span class="absolute bottom-0 left-0 rounded-full bg-blue-500 p-0.5 text-white" aria-hidden="true">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                    </span>
+            </button>
+            <?php else: ?>
             <div class="parent-student-avatar w-10 h-10 rounded-full overflow-hidden bg-zinc-700 border border-zinc-600 flex-shrink-0">
-                <img src="<?= !empty($selectedChild['avatar']) ? '/assets/avatars/students/'.e($selectedChild['avatar']) : 'https://ui-avatars.com/api/?name=' . urlencode($selectedChild['full_name']) . '&background=random' ?>" 
-                     alt="<?= e($selectedChild['full_name']) ?>" 
-                     class="w-full h-full object-cover">
+                <?php if (!empty($selectedChild['avatar'])): ?>
+                <img src="/assets/avatars/students/<?= e($selectedChild['avatar']) ?>" alt="<?= e($selectedChild['full_name']) ?>" class="w-full h-full object-cover">
+                <?php else: ?>
+                <span class="w-full h-full flex items-center justify-center text-sm font-medium text-white"><?= e(mb_substr($selectedChild['full_name'], 0, 1)) ?></span>
+                <?php endif; ?>
             </div>
+            <?php endif; ?>
 
             <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
@@ -931,6 +1017,11 @@ if ($selectedChild) {
                     <span class="text-xs text-zinc-400 bg-zinc-700/50 px-2 py-1 rounded-full">دانش‌آموز</span>
                     <?php endif; ?>
                 </div>
+                <?php if (!$sharedGuestMode): ?>
+                <?php if ($avatarFlash !== '' && !$avatarFlashIsError): ?>
+                <p class="text-[10px] mt-1 <?= strpos($avatarFlash, 'موفقیت') !== false ? 'text-emerald-300' : 'text-rose-300' ?>"><?= e($avatarFlash) ?></p>
+                <?php endif; ?>
+                <?php endif; ?>
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400 mt-1">
                     <span class="min-w-0 max-w-full truncate"><?= e($classInfo['name'] ?? 'بدون کلاس') ?></span>
                     <?php if ($classInfo): ?>
@@ -940,6 +1031,64 @@ if ($selectedChild) {
                 </div>
             </div>
         </div>
+        <?php if (!$sharedGuestMode): ?>
+        <div id="studentAvatarModal" class="<?= $avatarFlashIsError ? '' : 'hidden' ?> fixed inset-0 z-50 flex items-center justify-center p-5"
+            role="dialog" aria-modal="true" aria-labelledby="studentAvatarModalTitle" tabindex="-1"
+            onclick="if (event.target === this) closeStudentAvatarModal()">
+            <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" aria-hidden="true" onclick="closeStudentAvatarModal()"></div>
+            <div class="student-avatar-modal-card relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/70 bg-gradient-to-br from-sky-50 via-white to-violet-100 shadow-2xl">
+                <div class="absolute -left-10 -top-12 h-36 w-36 rounded-full bg-fuchsia-200/50 blur-2xl" aria-hidden="true"></div>
+                <div class="absolute -bottom-12 -right-10 h-36 w-36 rounded-full bg-sky-200/60 blur-2xl" aria-hidden="true"></div>
+                <div class="relative flex items-start gap-3 p-5 pb-3">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 text-white shadow-lg shadow-blue-500/25">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="studentAvatarModalTitle" class="text-sm font-bold text-slate-900">عکس دانش‌آموز</h3>
+                        <p class="mt-1 text-xs text-slate-500">عکس را از دستگاه انتخاب کنید یا همان لحظه با دوربین بگیرید.</p>
+                    </div>
+                    <button type="button" onclick="closeStudentAvatarModal()" aria-label="بستن" class="rounded-full p-2 text-slate-400 transition hover:bg-white/70 hover:text-slate-700">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <form method="POST" enctype="multipart/form-data" action="dashboard.php?child_id=<?= (int)$selectedChild['id'] ?>" class="relative space-y-2 px-5 pb-5">
+                    <input type="hidden" name="action" value="upload_student_avatar">
+                    <input type="hidden" name="student_id" value="<?= (int)$selectedChild['id'] ?>">
+                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['student_avatar_csrf']) ?>">
+                    <input type="file" id="student_avatar_upload" name="student_avatar" class="hidden" accept="image/jpeg,image/png,image/webp"
+                        onchange="if (this.files.length) this.form.submit()">
+                    <input type="file" id="student_avatar_camera" name="student_avatar_camera" class="hidden" accept="image/jpeg,image/png,image/webp" capture="environment"
+                        onchange="if (this.files.length) this.form.submit()">
+                    <?php if ($avatarFlash !== '' && $avatarFlashIsError): ?>
+                    <p class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"><?= e($avatarFlash) ?></p>
+                    <?php endif; ?>
+                    <button type="button" onclick="document.getElementById('student_avatar_upload').click()"
+                        class="flex w-full items-center gap-3 rounded-2xl border border-blue-100 bg-white/80 p-3 text-right shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-white hover:shadow-md">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold text-slate-800">انتخاب عکس از دستگاه</span>
+                            <span class="mt-0.5 block text-[10px] text-slate-500">بارگذاری تصویر موجود</span>
+                        </span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('student_avatar_camera').click()"
+                        class="flex w-full items-center gap-3 rounded-2xl border border-violet-100 bg-gradient-to-l from-violet-50 to-white/90 p-3 text-right shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold text-slate-800">گرفتن عکس با دوربین</span>
+                            <span class="mt-0.5 block text-[10px] text-slate-500">باز کردن دوربین دستگاه</span>
+                        </span>
+                    </button>
+                    <p class="rounded-xl bg-slate-900/[0.04] px-3 py-2 text-[10px] leading-5 text-slate-600">
+                        JPG، PNG یا WebP؛ حداکثر ۵۰۰ کیلوبایت و ابعاد ۱۲۰۰×۱۲۰۰ پیکسل.
+                    </p>
+                </form>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 <?php else: ?>
     <div class="bg-zinc-800/50 rounded-2xl p-4 text-center text-zinc-400 text-xs">
@@ -1231,6 +1380,35 @@ try {
 
     <?= theme_toggle_script() ?>
     <script src="../assets/js/date-picker.js?v=1.4"></script>
+    <script>
+        let studentAvatarModalTrigger = null;
+
+        function openStudentAvatarModal() {
+            const modal = document.getElementById('studentAvatarModal');
+            if (!modal) return;
+            studentAvatarModalTrigger = document.activeElement;
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            const firstButton = modal.querySelector('button');
+            if (firstButton) firstButton.focus();
+        }
+
+        function closeStudentAvatarModal() {
+            const modal = document.getElementById('studentAvatarModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+            if (studentAvatarModalTrigger) studentAvatarModalTrigger.focus();
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeStudentAvatarModal();
+        });
+
+        <?php if ($avatarFlashIsError): ?>
+        openStudentAvatarModal();
+        <?php endif; ?>
+    </script>
     <?php if ($sharedGuestMode): ?>
     <script>
         (() => {

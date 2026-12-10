@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/message_reply.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['teacher']);
 
 $settings = get_settings();
@@ -50,7 +51,7 @@ $myClasses = $stmt->fetchAll();
 
 // پیام‌های ارسالی این معلم (به والدین)
 $stmt = $pdo->prepare("
-    SELECT m.*, c.name AS class_name, s.full_name AS student_name
+    SELECT m.*, c.name AS class_name, s.full_name AS student_name, s.avatar AS student_avatar
     FROM messages m
     LEFT JOIN classes c ON c.id = m.class_id
     LEFT JOIN students s ON s.id = m.student_id
@@ -64,7 +65,7 @@ $sentMessages = $stmt->fetchAll();
 // یا از مدیریت (پیام عمومی بدون دانش‌آموز خاص)؛ به همین دلیل JOIN با
 // students باید LEFT باشد وگرنه پیام‌های عمومی مدیر حذف می‌شوند.
 $stmt = $pdo->prepare("
-    SELECT m.*, s.full_name AS student_name, u.full_name AS sender_name
+    SELECT m.*, s.full_name AS student_name, s.avatar AS student_avatar, u.full_name AS sender_name
     FROM messages m
     LEFT JOIN students s ON s.id = m.student_id
     JOIN users u ON u.id = m.sender_id
@@ -170,7 +171,9 @@ if ($tab === 'inbox' && $unreadCount > 0) {
                         <span class="text-sm text-zinc-800 dark:text-zinc-200"><?= e($m['title']) ?></span>
                         <span class="text-[10px] text-zinc-400"><?= e(gregorianToJalali(date('Y-m-d', strtotime($m['created_at'])))) ?></span>
                     </div>
-                    <p class="text-[11px] text-zinc-400"><?= $m['student_name'] ? 'به: ' . e($m['student_name']) : ($m['class_name'] ? 'به کل کلاس: ' . e($m['class_name']) : 'پاسخ به پیام دریافتی') ?></p>
+                    <p class="text-[11px] text-zinc-400">
+                        <?= $m['student_name'] ? 'به: ' . student_identity_html($m['student_avatar'] ?? null, $m['student_name'], 'sm') : ($m['class_name'] ? 'به کل کلاس: ' . e($m['class_name']) : 'پاسخ به پیام دریافتی') ?>
+                    </p>
                 </div>
                 <?php endforeach; ?>
                 <?php if (!$sentMessages): ?>
@@ -189,7 +192,7 @@ if ($tab === 'inbox' && $unreadCount > 0) {
                 </div>
                 <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-6"><?= nl2br(e($m['body'])) ?></p>
                 <p class="text-[10px] text-zinc-400 mt-2">
-                    از طرف: <?= e($m['sender_name']) ?><?php if ($m['student_name']): ?> — دانش‌آموز: <?= e($m['student_name']) ?><?php endif; ?>
+                    از طرف: <?= e($m['sender_name']) ?><?php if ($m['student_name']): ?> — دانش‌آموز: <?= student_identity_html($m['student_avatar'] ?? null, $m['student_name'], 'sm') ?><?php endif; ?>
                     <?php if (!$m['is_read']): ?><span class="text-amber-500 mr-1">(جدید)</span><?php endif; ?>
                 </p>
                 <?php msg_reply_box($m, $myReplies[(int)$m['id']] ?? null); ?>

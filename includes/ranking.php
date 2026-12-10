@@ -7,6 +7,7 @@
 // =====================================================================
 require_once __DIR__ . '/ui.php';
 require_once __DIR__ . '/usage.php';
+require_once __DIR__ . '/student_avatar.php';
 
 const RANK_PODCAST_POINTS_PER_MINUTE = 2;
 const RANK_LEITNER_POINTS_PER_MINUTE = 1;
@@ -40,11 +41,11 @@ function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
 {
     $days = in_array($days, [30, 60], true) ? $days : 30;
     $from = date('Y-m-d', strtotime("-$days days"));
-    $st = $pdo->prepare("SELECT s.id, s.full_name FROM class_students cs JOIN students s ON s.id = cs.student_id
+    $st = $pdo->prepare("SELECT s.id, s.full_name, s.avatar FROM class_students cs JOIN students s ON s.id = cs.student_id
                          WHERE cs.class_id = ? AND cs.is_active = 1 AND s.is_active = 1 ORDER BY s.full_name");
     $st->execute([$classId]);
     $rows = [];
-    foreach ($st->fetchAll() as $s) $rows[(int)$s['id']] = ['id' => (int)$s['id'], 'name' => $s['full_name'], 'podcast_min' => 0.0, 'leitner_min' => 0.0, 'quizzes' => 0, 'points' => 0.0, 'rank' => null, 'medal' => null];
+    foreach ($st->fetchAll() as $s) $rows[(int)$s['id']] = ['id' => (int)$s['id'], 'name' => $s['full_name'], 'avatar' => $s['avatar'], 'podcast_min' => 0.0, 'leitner_min' => 0.0, 'quizzes' => 0, 'points' => 0.0, 'rank' => null, 'medal' => null];
     if (!$rows) return [];
     $in = implode(',', array_keys($rows));
 
@@ -124,7 +125,7 @@ function ranking_render(array $list, array $highlight = [], bool $showBreakdown 
                                    3 => 'bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-800', default => 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700' };
         echo '<div class="flex items-center gap-3 border rounded-2xl px-4 py-3 ' . $bg . ($mine ? ' ring-2 ring-blue-400' : '') . '">';
         echo '<div class="w-10 text-center text-2xl leading-none">' . ($r['medal'] ?? ($r['rank'] ? '<span class="text-sm text-zinc-400">' . ui_fa_digits((string)$r['rank']) . '</span>' : '<span class="text-sm text-zinc-300">—</span>')) . '</div>';
-        echo '<div class="flex-1 min-w-0"><p class="text-sm font-medium text-zinc-900 dark:text-white truncate" dir="auto">' . e($r['name']) . ($mine ? ' <span class="text-[10px] text-blue-600">(فرزند شما)</span>' : '') . '</p>';
+        echo '<div class="flex-1 min-w-0"><p class="flex items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white truncate" dir="auto">' . student_avatar_badge_html($r['avatar'] ?? null, (string)$r['name'], 'sm') . '<span class="truncate">' . e($r['name']) . ($mine ? ' <span class="text-[10px] text-blue-600">(فرزند شما)</span>' : '') . '</span></p>';
         if ($showBreakdown) {
             echo '<p class="text-[10px] text-zinc-400">پادکست ' . ui_fa_digits((string)round($r['podcast_min'])) . ' دقیقه · لایتنر ' . ui_fa_digits((string)round($r['leitner_min'])) . ' دقیقه · آزمون ' . ui_fa_digits((string)$r['quizzes']) . ' بار</p>';
         }

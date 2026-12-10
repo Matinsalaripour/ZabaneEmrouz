@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']); // گزارش‌های مالی کامل فقط برای مدیر
 require_once __DIR__ . '/../includes/Accounting.php';
 
@@ -24,7 +25,7 @@ $debtorsByClass = [];
 $totalDebt = 0;
 if ($reportType === 'debtors') {
     $stmt = $pdo->query("
-        SELECT s.id AS student_id, s.full_name, s.national_code, c.id AS class_id, c.name AS class_name,
+        SELECT s.id AS student_id, s.full_name, s.avatar, s.national_code, c.id AS class_id, c.name AS class_name,
             u.full_name AS parent_name, u.father_phone, u.mother_phone
         FROM students s
         JOIN class_students cs ON cs.student_id = s.id AND cs.is_active = 1
@@ -259,7 +260,7 @@ $printMode = isset($_GET['print']);
                         <?php foreach ($rows as $r): ?>
                         <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
                             <div>
-                                <p class="text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></p>
+                                <p class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['full_name'], 'sm') ?></p>
                                 <p class="text-[10px] text-zinc-500 dark:text-zinc-400"><?= e($r['parent_name'] ?: 'بدون نام والد ثبت‌شده') ?></p>
                                 <p class="text-[10px] text-zinc-400" dir="ltr"><?= e($r['father_phone'] ?: $r['mother_phone'] ?: '—') ?></p>
                             </div>

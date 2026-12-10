@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -89,7 +90,7 @@ foreach ($activeStudentIds as $sid) {
 
 // لیست تراکنش‌های این بازه
 $stmt = $pdo->prepare("
-    SELECT p.*, s.full_name AS student_name, u.full_name AS operator_name
+    SELECT p.*, s.full_name AS student_name, s.avatar AS student_avatar, u.full_name AS operator_name
     FROM payments p
     JOIN students s ON s.id = p.student_id
     LEFT JOIN users u ON u.id = p.operator_user_id
@@ -218,7 +219,7 @@ $periodLabels = ['daily' => 'روزانه', 'monthly' => 'ماهانه', 'yearly
                 <?php foreach ($transactions as $tx): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3 flex items-center justify-between">
                     <div>
-                        <p class="text-xs text-zinc-900 dark:text-white"><?= e($tx['student_name']) ?></p>
+                        <p class="text-xs text-zinc-900 dark:text-white"><?= student_identity_html($tx['student_avatar'] ?? null, $tx['student_name'], 'sm') ?></p>
                         <p class="text-[10px] text-zinc-500 dark:text-zinc-400">
                             <?= e($methodLabels[$tx['method']] ?? $tx['method']) ?>
                             <?php if ($tx['operator_name']): ?> · <?= e($tx['operator_name']) ?><?php endif; ?>

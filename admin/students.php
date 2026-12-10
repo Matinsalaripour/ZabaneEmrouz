@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -85,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         $currentAvatar = $stmt->fetchColumn() ?: null;
     }
     $avatar = $currentAvatar;
+    $newAvatarFile = null;
 
     if ($removeAvatar) {
         $avatar = null;
@@ -92,35 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 
     // آپلود فایل
     if (!$errors && !empty($_FILES['avatar_file']['name']) && $_FILES['avatar_file']['error'] !== UPLOAD_ERR_NO_FILE) {
-        $file = $_FILES['avatar_file'];
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            $errors[] = 'خطا در آپلود تصویر آواتار.';
-        } elseif ($file['size'] > 2 * 1024 * 1024) {
-            $errors[] = 'حجم تصویر آواتار نباید بیشتر از ۲ مگابایت باشد.';
-        } else {
-            $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-            $allowedExt  = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-            $allowedMime = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mime  = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-            if (!in_array($ext, $allowedExt, true) || !in_array($mime, $allowedMime, true)) {
-                $errors[] = 'فرمت تصویر مجاز نیست. (jpg, png, webp, gif)';
-            } else {
-                if (!is_dir($avatarUploadDir)) mkdir($avatarUploadDir, 0755, true);
-                $newFileName = 'avatar_' . bin2hex(random_bytes(8)) . '.' . $ext;
-                if (move_uploaded_file($file['tmp_name'], $avatarUploadDir . $newFileName)) {
-                    if ($currentAvatar && is_file($avatarUploadDir . $currentAvatar)) {
-                        @unlink($avatarUploadDir . $currentAvatar);
-                    }
-                    $avatar = $newFileName;
-                } else {
-                    $errors[] = 'ذخیره‌سازی فایل آواتار با خطا مواجه شد.';
-                }
-            }
+        try {
+            $newAvatarFile = store_student_avatar_upload($_FILES['avatar_file'], $avatarUploadDir);
+            $avatar = $newAvatarFile;
+        } catch (RuntimeException $e) {
+            $errors[] = $e->getMessage();
         }
-    } elseif ($removeAvatar && $currentAvatar && is_file($avatarUploadDir . $currentAvatar)) {
-        @unlink($avatarUploadDir . $currentAvatar);
     }
 
     if (!$errors) {
@@ -217,6 +196,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
             }
 
             $pdo->commit();
+            if ($currentAvatar && $avatar !== $currentAvatar && is_file($avatarUploadDir . $currentAvatar)) {
+                unlink($avatarUploadDir . $currentAvatar);
+            }
             if ($hasParentData && $isNewStudent && !empty($linkedToExistingParent)) {
                 $flash = 'دانش‌آموز جدید ثبت و به حساب ولیِ موجود (خواهر/برادر) متصل شد.';
             } else {
@@ -227,6 +209,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 
         } catch (\Exception $e) {
             $pdo->rollBack();
+            if ($newAvatarFile && is_file($avatarUploadDir . $newAvatarFile)) {
+                unlink($avatarUploadDir . $newAvatarFile);
+            }
             $errors[] = 'خطا در ذخیره‌سازی: ' . $e->getMessage();
         }
     }
@@ -620,11 +605,11 @@ foreach ($pdo->query("
                             ؟
                         </div>
                         <div class="flex-1 space-y-1.5">
-                            <input type="file" name="avatar_file" id="f_avatar_file" accept="image/png,image/jpeg,image/webp,image/gif"
+                            <input type="file" name="avatar_file" id="f_avatar_file" accept="image/jpeg,image/png,image/webp"
                                 onchange="previewAvatarFile(this)"
                                 class="w-full text-[11px] text-zinc-500 dark:text-zinc-400 file:ml-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:bg-zinc-100 dark:file:bg-zinc-700 file:text-zinc-700 dark:file:text-zinc-200">
                             <button type="button" id="removeAvatarBtn" onclick="removeAvatarSelection()" class="hidden text-[11px] text-red-500 underline">حذف آواتار فعلی</button>
-                            <p class="text-[10px] text-zinc-400">حداکثر ۲ مگابایت — jpg, png, webp, gif</p>
+                            <p class="text-[10px] text-zinc-400">JPG، PNG یا WebP؛ حداکثر ۵۰۰ کیلوبایت و ۱۲۰۰×۱۲۰۰ پیکسل</p>
                         </div>
                     </div>
                 </div>

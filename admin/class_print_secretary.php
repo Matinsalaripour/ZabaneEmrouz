@@ -7,6 +7,7 @@
 // =====================================================================
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ui.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -31,7 +32,7 @@ $hasHome = true;
 try { $pdo->query("SELECT home_phone FROM students LIMIT 1"); } catch (Throwable $e) { $hasHome = false; }   // قبل از migration 9
 $homeCol = $hasHome ? 's.home_phone' : 'NULL';
 $st = $pdo->prepare("
-    SELECT s.id, s.full_name, s.phone AS student_phone, $homeCol AS home_phone,
+    SELECT s.id, s.full_name, MAX(s.avatar) AS avatar, s.phone AS student_phone, $homeCol AS home_phone,
            MAX(NULLIF(u.father_phone, '')) AS father_phone,
            MAX(NULLIF(u.mother_phone, '')) AS mother_phone
     FROM class_students cs
@@ -156,7 +157,7 @@ $phone = fn($v) => ($t = secretary_fmt_phone($v)) !== '' ? '<span dir="ltr" styl
             $idx = $p * $perPage + $r; $s = $students[$idx] ?? null; ?>
             <tr class="<?= $r % 2 === 1 ? 'even' : '' ?>">
                 <td class="num"><?= $digits($idx + 1) ?></td>
-                <td class="name"><?= $s ? e($s['full_name']) : '' ?></td>
+                <td class="name"><?= $s ? student_avatar_badge_html($s['avatar'] ?? null, $s['full_name'], 'sm') . ' ' . e($s['full_name']) : '' ?></td>
                 <td><?= $s ? $phone($s['home_phone'] ?? null) : '' ?></td>
                 <td><?= $s ? $phone($s['mother_phone']) : '' ?></td>
                 <td><?= $s ? $phone($s['father_phone']) : '' ?></td>

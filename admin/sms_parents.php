@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']);
 require_once __DIR__ . '/../includes/SmsProvider.php';
 
@@ -62,7 +63,7 @@ $totalClassParents = count($classParentPhones);
 // لیست دانش‌آموزان فعال (برای جستجو و ارسال پیامک به شماره‌های یک دانش‌آموز خاص)
 // =====================================================
 $allStudents = $pdo->query("
-    SELECT id, full_name, phone
+    SELECT id, full_name, avatar, phone
     FROM students
     WHERE is_active = 1
     ORDER BY full_name
@@ -407,6 +408,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'send_
                     <?php endforeach; ?>
                 </select>
             </form>
+
+            <?php if ($selectedStudentRow): ?>
+            <p class="mb-4 text-sm text-zinc-700 dark:text-zinc-200"><?= student_identity_html($selectedStudentRow['avatar'] ?? null, $selectedStudentRow['full_name'], 'sm') ?></p>
+            <?php endif; ?>
 
             <?php if ($selectedStudentId && $selectedStudentRow): ?>
                 <?php if (!$studentNumbers): ?>

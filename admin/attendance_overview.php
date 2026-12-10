@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/SmsProvider.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -237,7 +238,7 @@ foreach ($existingStatus as $r) { $counts[$r['status']]++; }
         <div class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3">
             <!-- ردیف اصلی: نام و دکمه‌های وضعیت -->
             <div class="flex items-center gap-3">
-                <p class="flex-1 text-sm text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></p>
+                <p class="flex-1 text-sm text-zinc-900 dark:text-white"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></p>
                 <div class="flex gap-1">
                    <?php foreach ([
     'present' => ['✓', 'حاضر', '#22c55e'],

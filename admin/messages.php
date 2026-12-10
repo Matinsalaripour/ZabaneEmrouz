@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/message_reply.php';
 require_role(['admin']);
 
@@ -115,7 +116,7 @@ $totalActiveTeachers = (int)$pdo->query("
 // ردیف جداگانه در دیتابیس ذخیره می‌کند، این ردیف‌ها را بر اساس عنوان+متن+زمان
 // یکسان، برای نمایش در یک آیتم خلاصه می‌کنیم تا فهرست شلوغ نشود.
 $stmt = $pdo->prepare("
-    SELECT m.*, c.name AS class_name, s.full_name AS student_name, ut.full_name AS teacher_name
+    SELECT m.*, c.name AS class_name, s.full_name AS student_name, s.avatar AS student_avatar, ut.full_name AS teacher_name
     FROM messages m
     LEFT JOIN classes c ON c.id = m.class_id
     LEFT JOIN students s ON s.id = m.student_id
@@ -145,7 +146,7 @@ $sentMessages = array_slice(array_values($sentMessages), 0, 30);
 
 // پیام‌های دریافتی از والدین خطاب به مدیریت
 $stmt = $pdo->prepare("
-    SELECT m.*, s.full_name AS student_name, u.full_name AS sender_name
+    SELECT m.*, s.full_name AS student_name, s.avatar AS student_avatar, u.full_name AS sender_name
     FROM messages m
     LEFT JOIN students s ON s.id = m.student_id
     JOIN users u ON u.id = m.sender_id
@@ -290,7 +291,7 @@ if ($tab === 'inbox' && $unreadCount > 0) {
                         <?php elseif ($m['recipient_role'] === 'teacher'): ?>
                             به معلم: <?= e($m['teacher_name'] ?: 'یک معلم') ?>
                         <?php elseif ($m['student_name']): ?>
-                            به: <?= e($m['student_name']) ?>
+                            به: <?= student_identity_html($m['student_avatar'] ?? null, $m['student_name'], 'sm') ?>
                         <?php else: ?>
                             به کل کلاس: <?= e($m['class_name']) ?>
                         <?php endif; ?>
@@ -313,7 +314,7 @@ if ($tab === 'inbox' && $unreadCount > 0) {
                 </div>
                 <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-6"><?= nl2br(e($m['body'])) ?></p>
                 <p class="text-[10px] text-zinc-400 mt-2">
-                    از طرف: <?= e($m['sender_name']) ?><?php if ($m['student_name']): ?> — دانش‌آموز: <?= e($m['student_name']) ?><?php endif; ?>
+                    از طرف: <?= e($m['sender_name']) ?><?php if ($m['student_name']): ?> — دانش‌آموز: <?= student_identity_html($m['student_avatar'] ?? null, $m['student_name'], 'sm') ?><?php endif; ?>
                     <?php if (!$m['is_read']): ?><span class="text-amber-500 mr-1">(جدید)</span><?php endif; ?>
                 </p>
                 <?php msg_reply_box($m, $myReplies[(int)$m['id']] ?? null); ?>

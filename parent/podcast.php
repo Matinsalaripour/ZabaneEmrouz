@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/podcast_functions.php';
 require_once __DIR__ . '/../includes/usage.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role($PODCAST_ROLES ?? ['parent']);   // پنل معلم همین صفحه را با نقش teacher باز می‌کند
 $plusMode = !empty($PODCAST_PLUS);
 $plusLevels = ['children' => 'کودکان', 'beginner' => 'مقدماتی', 'intermediate' => 'متوسط', 'advanced' => 'پیشرفته'];
@@ -10,7 +11,7 @@ $podcastChildren = []; $podcastChildId = 0;
 if (is_shared_student_user()) {
     $podcastChildId = 0;
 } elseif ((current_user()['role'] ?? '') === 'parent') {
-    $st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
+    $st = $pdo->prepare("SELECT s.id, s.full_name, s.avatar FROM student_parent sp JOIN students s ON s.id = sp.student_id
                          WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
     $st->execute([current_user()['id']]);
     $podcastChildren = $st->fetchAll();
@@ -331,7 +332,7 @@ $groupsJson = json_encode(array_map(function ($members) {
         <p class="text-[11px] text-zinc-400 mb-1.5">کدام فرزند گوش می‌دهد؟ (فعالیت به نام او ثبت می‌شود)</p>
         <div class="flex gap-2 overflow-x-auto pc-scrollbar-none pb-1">
             <?php foreach ($podcastChildren as $pc): ?>
-            <a href="?child_id=<?= (int)$pc['id'] ?>" dir="auto" class="pc-child-chip flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-medium <?= (int)$pc['id'] === $podcastChildId ? 'is-selected text-white' : 'bg-zinc-800 text-zinc-300' ?>"><?= e($pc['full_name']) ?></a>
+            <a href="?child_id=<?= (int)$pc['id'] ?>" dir="auto" class="pc-child-chip flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-medium <?= (int)$pc['id'] === $podcastChildId ? 'is-selected text-white' : 'bg-zinc-800 text-zinc-300' ?>"><?= student_identity_html($pc['avatar'] ?? null, $pc['full_name'], 'sm') ?></a>
             <?php endforeach; ?>
         </div>
     </div>

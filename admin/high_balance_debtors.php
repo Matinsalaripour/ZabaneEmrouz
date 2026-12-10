@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
 
@@ -138,7 +139,7 @@ if ($debtorIds) {
                 <?php foreach ($debtors as $s): ?>
                 <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4 debtor-card" data-name="<?= e(mb_strtolower($s['full_name'])) ?>">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></h3>
+                        <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></h3>
                         <span class="text-sm font-bold text-red-500" dir="ltr"><?= number_format($s['balance']) ?> ت</span>
                     </div>
                     <div class="bg-zinc-50 dark:bg-zinc-900 rounded-xl p-3 space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">

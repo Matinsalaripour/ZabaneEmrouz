@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin', 'secretary']);
 
 $settings = get_settings();
@@ -73,7 +74,7 @@ $page = min($page, $totalPages);
 $offset = ($page - 1) * $perPage;
 
 $listStmt = $pdo->prepare("
-    SELECT sl.*, s.full_name AS student_name
+    SELECT sl.*, s.full_name AS student_name, s.avatar AS student_avatar
     FROM sms_logs sl LEFT JOIN students s ON s.id = sl.student_id
     {$whereSql}
     ORDER BY sl.created_at DESC
@@ -188,7 +189,7 @@ function sms_history_qs(array $overrides = []): string
             <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs font-medium text-zinc-900 dark:text-white">
-                        <?= e($log['student_name'] ?? 'نامشخص') ?>
+                        <?= $log['student_name'] ? student_identity_html($log['student_avatar'] ?? null, $log['student_name'], 'sm') : 'نامشخص' ?>
                     </span>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-<?= $statusColor ?>-50 dark:bg-<?= $statusColor ?>-900/20 text-<?= $statusColor ?>-600 dark:text-<?= $statusColor ?>-400">
                         <?= e($statusLabels[$log['status']] ?? $log['status']) ?>

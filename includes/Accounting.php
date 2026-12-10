@@ -2619,7 +2619,7 @@ class Accounting
             return [];
         }
 
-        $stmt = $this->pdo->query("SELECT id, full_name, national_code, phone FROM students WHERE is_active = 1 ORDER BY full_name");
+        $stmt = $this->pdo->query("SELECT id, full_name, avatar, national_code, phone FROM students WHERE is_active = 1 ORDER BY full_name");
         $activeStudents = $stmt->fetchAll();
 
         $result = [];

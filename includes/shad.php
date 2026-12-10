@@ -5,6 +5,7 @@
 //   با زدن آیکون «گروه شاد»، دانش‌آموز مستقیم وارد گروه خودش در اپلیکیشن شاد می‌شود.
 // =====================================================================
 require_once __DIR__ . '/ui.php';
+require_once __DIR__ . '/student_avatar.php';
 
 /** فقط لینک http(s) معتبر؛ در غیر این صورت رشته‌ی خالی */
 function shad_clean_url(?string $u): string
@@ -34,12 +35,18 @@ function shad_links_for_student(PDO $pdo, int $studentId, string $studentName = 
     return $out;
 }
 
-function shad_open_page(string $heading, array $links, string $backHref, string $emptyText): void
+function shad_open_page(string $heading, array $links, string $backHref, string $emptyText, ?string $studentName = null, ?string $studentAvatar = null): void
 {
     ui_page_start('گروه شاد', $backHref, '../');
     ?>
     <div class="px-5 py-6 space-y-3">
-        <h2 class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($heading) ?></h2>
+        <h2 class="text-sm font-medium text-zinc-900 dark:text-white">
+            <?php if ($studentName !== null): ?>
+            <span class="inline-flex items-center gap-2"><?= student_avatar_badge_html($studentAvatar, $studentName, 'sm') ?>گروه شاد <?= e($studentName) ?></span>
+            <?php else: ?>
+            <?= e($heading) ?>
+            <?php endif; ?>
+        </h2>
         <?php foreach ($links as $l): ?>
         <a href="<?= e($l['url']) ?>" target="_blank" rel="noopener noreferrer"
            class="flex items-center justify-between bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-5 py-4 active:scale-[.98] transition">

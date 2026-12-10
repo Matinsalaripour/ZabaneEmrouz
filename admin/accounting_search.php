@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin', 'secretary']);
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -241,7 +242,7 @@ if ($selectedStudentId > 0) {
                 <a href="accounting_search.php?student_id=<?= (int)$r['id'] ?>" class="block bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3.5">
                     <div class="flex items-center justify-between mb-2">
                         <div>
-                            <p class="text-sm text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></p>
+                            <p class="text-sm text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['full_name'], 'sm') ?></p>
                             <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
                                 <?= e($r['national_code'] ?: '—') ?>
                                 <?php if (!$r['is_active']): ?><span class="text-amber-500">· انصرافی</span><?php endif; ?>
@@ -277,7 +278,7 @@ if ($selectedStudentId > 0) {
         <!-- ==================== پروفایل مالی متمرکز دانش‌آموز ==================== -->
         <div class="px-5 pt-5">
             <div class="flex items-center justify-between mb-1">
-                <p class="text-base font-medium text-zinc-900 dark:text-white"><?= e($profile['student']['full_name']) ?></p>
+                <p class="text-base font-medium text-zinc-900 dark:text-white"><?= student_identity_html($profile['student']['avatar'] ?? null, $profile['student']['full_name'], 'sm') ?></p>
                 <p class="text-lg font-bold <?= $profile['total_balance'] > 0 ? 'text-red-500' : 'text-green-500' ?>" dir="ltr">
                     <?= number_format($profile['total_balance']) ?> ت
                 </p>

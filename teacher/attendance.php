@@ -168,7 +168,16 @@ if ($session) {
                 ?>
                 <div class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3" data-student="<?= $s['id'] ?>">
                     <div class="flex items-center gap-3">
-                        <p class="flex-1 text-sm text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></p>
+                        <div class="flex flex-1 min-w-0 items-center gap-2">
+                            <div class="w-9 h-9 shrink-0 overflow-hidden rounded-full bg-blue-100 dark:bg-zinc-700 flex items-center justify-center text-xs font-medium text-blue-700 dark:text-zinc-200">
+                                <?php if (!empty($s['avatar'])): ?>
+                                <img src="../assets/avatars/students/<?= e($s['avatar']) ?>" alt="" class="w-full h-full object-cover">
+                                <?php else: ?>
+                                <?= e(mb_substr($s['full_name'], 0, 1)) ?>
+                                <?php endif; ?>
+                            </div>
+                            <p class="truncate text-sm text-zinc-900 dark:text-white"><?= e($s['full_name']) ?></p>
+                        </div>
                         <div class="flex gap-1">
                             <?php
                             $opts = [

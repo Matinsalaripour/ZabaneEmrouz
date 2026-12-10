@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']);
 
 $settings = get_settings();
@@ -90,7 +91,7 @@ if ($selectedStudentId) {
             <div class="mt-3 space-y-2">
                 <?php foreach ($searchResults as $s): ?>
                 <a href="?q=<?= urlencode($q) ?>&student_id=<?= $s['id'] ?>" class="block bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-800 dark:text-zinc-200">
-                    <?= e($s['full_name']) ?>
+                    <?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?>
                 </a>
                 <?php endforeach; ?>
             </div>
@@ -100,7 +101,7 @@ if ($selectedStudentId) {
         <?php if ($student): ?>
         <div class="px-5 py-5">
             <div class="bg-gradient-to-br from-zinc-900 to-zinc-800 dark:from-zinc-800 dark:to-zinc-900 rounded-2xl p-5 mb-5">
-                <h2 class="text-white text-base font-medium"><?= e($student['full_name']) ?></h2>
+                <h2 class="text-white text-base font-medium"><?= student_identity_html($student['avatar'] ?? null, $student['full_name'], 'sm') ?></h2>
                 <p class="text-zinc-400 text-xs mt-1">کارنامه و وضعیت کلی</p>
             </div>
 

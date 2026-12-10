@@ -5,7 +5,7 @@ require_once __DIR__ . '/../includes/shad.php';
 require_role(['parent']);
 
 $user = current_user();
-$st = $pdo->prepare("SELECT s.id, s.full_name FROM student_parent sp JOIN students s ON s.id = sp.student_id
+$st = $pdo->prepare("SELECT s.id, s.full_name, s.avatar FROM student_parent sp JOIN students s ON s.id = sp.student_id
                      WHERE sp.parent_user_id = ? AND s.is_active = 1 ORDER BY s.full_name");
 $st->execute([$user['id']]);
 $children = $st->fetchAll();
@@ -20,4 +20,5 @@ if (count($links) === 1 && !isset($_GET['stay'])) {
     exit;
 }
 shad_open_page('گروه شاد ' . $child['full_name'], $links, 'dashboard.php',
-    'هنوز لینک گروه شاد برای این دانش‌آموز ثبت نشده است. لطفاً به آموزشگاه اطلاع دهید.');
+    'هنوز لینک گروه شاد برای این دانش‌آموز ثبت نشده است. لطفاً به آموزشگاه اطلاع دهید.',
+    (string)$child['full_name'], $child['avatar'] ?? null);

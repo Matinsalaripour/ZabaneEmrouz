@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']);
 
 $settings = get_settings();
@@ -72,7 +73,7 @@ if ($q !== '') {
             <div class="space-y-2 mb-6">
                 <?php foreach ($studentResults as $s): ?>
                 <a href="reports.php?student_id=<?= $s['id'] ?>" class="block bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3">
-                    <p class="text-sm text-zinc-800 dark:text-zinc-200"><?= e($s['full_name']) ?></p>
+                    <p class="text-sm text-zinc-800 dark:text-zinc-200"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></p>
                     <p class="text-[11px] text-zinc-400 mt-0.5"><?= e($s['class_names'] ?: 'بدون کلاس') ?></p>
                 </a>
                 <?php endforeach; ?>

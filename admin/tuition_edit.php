@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_role(['admin']); // فقط مدیر می‌تواند شهریه را ویرایش کند (همان محدودیت ثبت/حذف شهریه)
 require_once __DIR__ . '/../includes/Accounting.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
@@ -15,7 +16,7 @@ if ($tuitionId <= 0) {
 }
 
 $stmt = $pdo->prepare("
-    SELECT t.*, s.full_name AS student_name, c.name AS class_name
+    SELECT t.*, s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name
     FROM tuitions t
     JOIN students s ON s.id = t.student_id
     JOIN classes c ON c.id = t.class_id
@@ -184,7 +185,7 @@ $fieldLabels = [
 
         <div class="px-5 pt-5">
             <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-1">دانش‌آموز</p>
-            <p class="text-sm font-medium text-zinc-900 dark:text-white mb-4"><?= e($tuition['student_name']) ?> · <?= e($tuition['class_name']) ?></p>
+            <p class="text-sm font-medium text-zinc-900 dark:text-white mb-4"><?= student_identity_html($tuition['student_avatar'] ?? null, $tuition['student_name'], 'sm') ?> · <?= e($tuition['class_name']) ?></p>
 
             <?php if ($alreadyPaid > 0): ?>
             <div class="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 text-xs rounded-xl px-4 py-3 mb-4 leading-6">

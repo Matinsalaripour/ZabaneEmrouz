@@ -1,6 +1,7 @@
 <?php
 // admin/shad_links.php — مدیر لینک گروه شاد را برای هر کلاس (و اختیاری برای هر دانش‌آموز) ثبت می‌کند
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/shad.php';
 require_role(['admin']);
 
@@ -30,7 +31,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
 $classes = []; $studentsByClass = [];
 if ($ready) {
     $classes = $pdo->query("SELECT id, name, shad_link FROM classes WHERE is_active = 1 ORDER BY name")->fetchAll();
-    foreach ($pdo->query("SELECT cs.class_id, s.id, s.full_name, s.shad_link FROM class_students cs JOIN students s ON s.id = cs.student_id
+    foreach ($pdo->query("SELECT cs.class_id, s.id, s.full_name, s.avatar, s.shad_link FROM class_students cs JOIN students s ON s.id = cs.student_id
                           WHERE cs.is_active = 1 AND s.is_active = 1 ORDER BY s.full_name")->fetchAll() as $r) $studentsByClass[(int)$r['class_id']][] = $r;
 }
 $missing = count(array_filter($classes, fn($c) => trim((string)$c['shad_link']) === ''));
@@ -57,7 +58,7 @@ if (!$ready): ui_flash('', ['ابتدا فایل sql_migrations/11_sms_shad_quiz
             <div class="mt-2 space-y-1.5">
                 <?php foreach ($stu as $s): ?>
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-zinc-600 dark:text-zinc-300 w-28 shrink-0 truncate" dir="auto"><?= e($s['full_name']) ?></span>
+                    <span class="text-[11px] text-zinc-600 dark:text-zinc-300 w-28 shrink-0 truncate" dir="auto"><?= student_identity_html($s['avatar'] ?? null, $s['full_name'], 'sm') ?></span>
                     <input type="url" name="student_link[<?= (int)$s['id'] ?>]" value="<?= e($s['shad_link'] ?? '') ?>" dir="ltr" placeholder="(همان لینک کلاس)" class="<?= UI_INPUT ?> !py-1.5 !text-xs">
                 </div>
                 <?php endforeach; ?>

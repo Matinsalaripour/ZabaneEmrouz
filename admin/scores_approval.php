@@ -2,6 +2,7 @@
 // admin/scores_approval.php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/SmsProvider.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']);
 
 $settings = get_settings();
@@ -20,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['approve_score'])) {
     $type    = $_POST['type']; // 'midterm' or 'final'
 
     $stmt = $pdo->prepare("
-        SELECT ts.*, s.full_name, s.phone, c.name AS class_name, t.title AS term_title
+        SELECT ts.*, s.full_name, s.avatar, s.phone, c.name AS class_name, t.title AS term_title
         FROM term_scores ts
         JOIN students s ON s.id = ts.student_id
         JOIN classes c ON c.id = ts.class_id
@@ -147,7 +148,7 @@ $scores = [];
 if ($classId && $termId) {
     if ($bookIdRaw === '') {
         $stmt = $pdo->prepare("
-            SELECT ts.*, s.full_name, c.name AS class_name, t.title AS term_title
+            SELECT ts.*, s.full_name, s.avatar, c.name AS class_name, t.title AS term_title
             FROM term_scores ts
             JOIN students s ON s.id = ts.student_id
             JOIN classes c ON c.id = ts.class_id
@@ -159,7 +160,7 @@ if ($classId && $termId) {
     } else {
         $bookIdParam = $bookIdRaw === 'none' ? null : (int)$bookIdRaw;
         $stmt = $pdo->prepare("
-            SELECT ts.*, s.full_name, c.name AS class_name, t.title AS term_title
+            SELECT ts.*, s.full_name, s.avatar, c.name AS class_name, t.title AS term_title
             FROM term_scores ts
             JOIN students s ON s.id = ts.student_id
             JOIN classes c ON c.id = ts.class_id
@@ -236,7 +237,7 @@ if (isset($_GET['flash'])) {
             <?php foreach ($scores as $sc): ?>
             <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">
                 <div class="flex items-center justify-between mb-1">
-                    <span class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($sc['full_name']) ?></span>
+                    <span class="text-sm font-medium text-zinc-900 dark:text-white"><?= student_identity_html($sc['avatar'] ?? null, $sc['full_name'], 'sm') ?></span>
                     <span class="text-xs font-bold text-blue-500"><?= $sc['total_score'] ?? '—' ?> / 100</span>
                 </div>
                 <?php if ($sc['book_title_snapshot']): ?>

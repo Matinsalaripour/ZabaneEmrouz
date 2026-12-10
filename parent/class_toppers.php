@@ -1,11 +1,12 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/class_toppers.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['parent']);
 
 $user = current_user();
 $childrenStmt = $pdo->prepare("
-    SELECT s.id, s.full_name
+    SELECT s.id, s.full_name, s.avatar
     FROM student_parent sp
     JOIN students s ON s.id = sp.student_id
     WHERE sp.parent_user_id = ? AND s.is_active = 1
@@ -94,6 +95,7 @@ if ($classId && $termId) {
             $topRows[] = [
                 'student_id' => (int)$row['student_id'],
                 'name' => (string)$row['name'],
+                'avatar' => $row['avatar'] ?? null,
                 'rank' => (int)$row['rank'],
                 'medal' => $row['medal'],
                 'score' => (float)$row['score'],
@@ -101,6 +103,7 @@ if ($classId && $termId) {
             if ($isChild) {
                 $childRow = [
                     'name' => (string)$row['name'],
+                    'avatar' => $row['avatar'] ?? null,
                     'rank' => (int)$row['rank'],
                     'score' => (float)$row['score'],
                 ];
@@ -152,7 +155,7 @@ ui_page_start('برترین‌های کلاس', 'dashboard.php?child_id=' . $chi
 
     <?php if ($stageLabel !== ''): ?>
         <section class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 p-4">
-            <h2 class="text-sm font-bold text-zinc-900 dark:text-white"><?= e($child['full_name']) ?></h2>
+            <h2 class="text-sm font-bold text-zinc-900 dark:text-white"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></h2>
             <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1"><?= e($className) ?> · <?= e($yearMap[$yearId] ?? '') ?> · <?= e($termMap[$termId] ?? '') ?> · <?= e($stageLabel) ?></p>
         </section>
 
@@ -167,7 +170,7 @@ ui_page_start('برترین‌های کلاس', 'dashboard.php?child_id=' . $chi
                             <span class="text-xl"><?= e($row['medal'] ?? (CLASS_TOPPERS_MEDALS[(int)$row['rank']] ?? '')) ?></span>
                             <span class="w-7 text-center text-xs font-bold <?= $isChild ? 'text-violet-700 dark:text-violet-200' : 'text-zinc-500' ?>"><?= ui_fa_digits((string)$row['rank']) ?></span>
                             <span class="flex-1 text-sm text-zinc-800 dark:text-zinc-100" dir="auto">
-                                <?= e((string)$row['name']) ?>
+                                <?= student_identity_html($row['avatar'] ?? null, (string)$row['name'], 'sm') ?>
                                 <?php if ($isChild): ?><span class="mr-1 rounded-full bg-violet-200 px-2 py-0.5 text-[9px] font-medium text-violet-800 dark:bg-violet-800 dark:text-violet-100">فرزند شما</span><?php endif; ?>
                             </span>
                             <span class="text-[10px] text-zinc-500">نمره</span>

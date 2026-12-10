@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ClassSchedule.php';
 require_once __DIR__ . '/../includes/ui.php';
+require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']); // گزارشات پیشرفته فقط برای مدیر
 
 function advanced_report_mobile_number(?string $phone): ?string
@@ -138,7 +139,7 @@ if ($reportType === 'avg_score_teacher') {
 $studentQ = trim($_GET['student_q'] ?? '');
 if ($reportType === 'student_scores') {
     if ($studentQ !== '') {
-        $sql = "SELECT ts.*, s.full_name AS student_name, c.name AS class_name
+        $sql = "SELECT ts.*, s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name
                 FROM term_scores ts
                 JOIN students s ON s.id = ts.student_id
                 JOIN classes c ON c.id = ts.class_id
@@ -193,7 +194,7 @@ if ($reportType === 'attendance_report') {
 // ---------- ۸) غیبت‌های هر دانش‌آموز (نیازمند جستجو) ----------
 if ($reportType === 'student_absences') {
     if ($studentQ !== '') {
-        $sql = "SELECT s.full_name AS student_name, c.name AS class_name, cs.session_date, a.status, a.late_minutes
+        $sql = "SELECT s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name, cs.session_date, a.status, a.late_minutes
                 FROM attendance a
                 JOIN students s ON s.id = a.student_id
                 JOIN class_sessions cs ON cs.id = a.session_id
@@ -210,7 +211,7 @@ if ($reportType === 'student_absences') {
 
 // ---------- ۹) گزارش تأخیرها ----------
 if ($reportType === 'lateness_report') {
-    $sql = "SELECT s.full_name AS student_name, c.name AS class_name, cs.session_date, a.late_minutes
+    $sql = "SELECT s.full_name AS student_name, s.avatar AS student_avatar, c.name AS class_name, cs.session_date, a.late_minutes
             FROM attendance a
             JOIN students s ON s.id = a.student_id
             JOIN class_sessions cs ON cs.id = a.session_id
@@ -247,7 +248,7 @@ if ($reportType === 'attendance_class_summary') {
 // ---------- ۱۱) دانش‌آموزان با غیبت بیش از حد ----------
 $excessiveThreshold = (int)($_GET['excessive_threshold'] ?? 3);
 if ($reportType === 'excessive_absence') {
-    $sql = "SELECT s.id, s.full_name, COUNT(a.id) AS absence_cnt
+    $sql = "SELECT s.id, s.full_name, s.avatar, COUNT(a.id) AS absence_cnt
             FROM attendance a
             JOIN students s ON s.id = a.student_id
             JOIN class_sessions cs ON cs.id = a.session_id
@@ -275,7 +276,7 @@ if ($reportType === 'sms_total') {
 
 // ---------- ۱۳) پیامک‌های ناموفق ----------
 if ($reportType === 'sms_failed') {
-    $sql = "SELECT sl.*, s.full_name AS student_name
+    $sql = "SELECT sl.*, s.full_name AS student_name, s.avatar AS student_avatar
             FROM sms_logs sl LEFT JOIN students s ON s.id = sl.student_id
             WHERE sl.status='failed'";
     $params = [];
@@ -289,7 +290,7 @@ if ($reportType === 'sms_failed') {
 // ---------- ۱۴) تاریخ آخرین پیامک هر دانش‌آموز (نیازمند جستجو چون تعداد دانش‌آموزان زیاد است) ----------
 if ($reportType === 'sms_last_per_student') {
     if ($studentQ !== '') {
-        $sql = "SELECT s.id, s.full_name, MAX(sl.created_at) AS last_sms_at,
+        $sql = "SELECT s.id, s.full_name, s.avatar, MAX(sl.created_at) AS last_sms_at,
                 (SELECT sl2.status FROM sms_logs sl2 WHERE sl2.student_id=s.id ORDER BY sl2.created_at DESC LIMIT 1) AS last_status
                 FROM students s
                 LEFT JOIN sms_logs sl ON sl.student_id = s.id
@@ -339,7 +340,7 @@ if ($reportType === 'no_app_install') {
 // همه خالی)، آن دانش‌آموز هم در این گزارش «بدون بازدید» نمایش داده می‌شود.
 if ($reportType === 'inactive_week') {
     $sql = "
-        SELECT s.id, s.full_name, s.phone,
+        SELECT s.id, s.full_name, s.avatar, s.phone,
             (SELECT MAX(u.last_seen) FROM student_parent sp JOIN users u ON u.id = sp.parent_user_id WHERE sp.student_id = s.id) AS last_parent_seen
         FROM students s
         WHERE s.is_active = 1
@@ -353,15 +354,15 @@ if ($reportType === 'inactive_week') {
 // ---------- شماره‌های موبایلِ دانش‌آموزان و اولیا ----------
 if ($reportType === 'mobile_phones') {
     $sql = "
-        SELECT s.id AS student_id, s.full_name AS student_name, 'دانش‌آموز' AS contact_type, s.phone AS phone
+        SELECT s.id AS student_id, s.full_name AS student_name, s.avatar, 'دانش‌آموز' AS contact_type, s.phone AS phone
         FROM students s WHERE s.is_active = 1
         UNION ALL
-        SELECT s.id, s.full_name, 'پدر', u.father_phone
+        SELECT s.id, s.full_name, s.avatar, 'پدر', u.father_phone
         FROM students s JOIN student_parent sp ON sp.student_id = s.id
         JOIN users u ON u.id = sp.parent_user_id
         WHERE s.is_active = 1
         UNION ALL
-        SELECT s.id, s.full_name, 'مادر', u.mother_phone
+        SELECT s.id, s.full_name, s.avatar, 'مادر', u.mother_phone
         FROM students s JOIN student_parent sp ON sp.student_id = s.id
         JOIN users u ON u.id = sp.parent_user_id
         WHERE s.is_active = 1
@@ -375,6 +376,7 @@ if ($reportType === 'mobile_phones') {
         $key = $phoneRow['student_id'] . ':' . $phoneRow['contact_type'] . ':' . $mobile;
         $uniquePhones[$key] = [
             'student_name' => $phoneRow['student_name'],
+            'avatar' => $phoneRow['avatar'] ?? null,
             'contact_type' => $phoneRow['contact_type'],
             'phone' => $mobile,
         ];
@@ -393,7 +395,7 @@ if ($reportType === 'leitner_activity') {
     }
     if ($reportError === '') {
         $sql = "
-            SELECT s.full_name AS student_name, class_names.class_names,
+            SELECT s.full_name AS student_name, s.avatar, class_names.class_names,
                    COUNT(DISTINCT u.usage_date) AS active_days, SUM(u.opens) AS opens,
                    SUM(u.seconds) AS seconds, MAX(u.last_at) AS last_at
             FROM user_feature_usage u
@@ -412,7 +414,7 @@ if ($reportType === 'leitner_activity') {
             $sql .= " AND EXISTS (SELECT 1 FROM class_students cs WHERE cs.student_id = s.id AND cs.class_id = ? AND cs.is_active = 1)";
             $params[] = $classId;
         }
-        $sql .= " GROUP BY s.id, s.full_name, class_names.class_names ORDER BY s.full_name";
+        $sql .= " GROUP BY s.id, s.full_name, s.avatar, class_names.class_names ORDER BY s.full_name";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
@@ -430,7 +432,7 @@ if ($reportType === 'quiz_results') {
     }
     if ($reportError === '') {
         $sql = "
-            SELECT s.id AS student_id, s.full_name AS student_name, b.title AS book_title,
+            SELECT s.id AS student_id, s.full_name AS student_name, s.avatar, b.title AS book_title,
                    qa.lesson, qa.total, qa.correct, qa.started_at, qa.finished_at,
                    class_names.class_names
             FROM quiz_attempts qa
@@ -954,7 +956,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-3 text-xs">
-                        <p class="text-zinc-900 dark:text-white mb-1"><?= e($r['student_name']) ?> — <?= e($r['class_name']) ?></p>
+                        <p class="text-zinc-900 dark:text-white mb-1"><?= student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') ?> — <?= e($r['class_name']) ?></p>
                         <p class="text-[11px] text-zinc-500 dark:text-zinc-400" dir="ltr">میان‌ترم: <?= $r['midterm_score'] ?? '-' ?> · پایان‌ترم: <?= $r['final_score'] ?? '-' ?> · کلاسی: <?= $r['class_activity_score'] ?? '-' ?> · <span class="font-bold text-blue-600 dark:text-blue-400">کل: <?= $r['total_score'] ?></span></p>
                     </div>
                     <?php endforeach; ?>
@@ -997,7 +999,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?> — <?= e($r['class_name']) ?></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') ?> — <?= e($r['class_name']) ?></span>
                         <span class="text-[10px] <?= $r['status']==='absent' ? 'text-red-500' : 'text-amber-500' ?>"><?= $attStatusLabelsFa[$r['status']] ?> · <?= gregorianToJalali($r['session_date']) ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -1009,7 +1011,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?> — <?= e($r['class_name']) ?></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') ?> — <?= e($r['class_name']) ?></span>
                         <span class="text-[10px] text-orange-500"><?= (int)$r['late_minutes'] ?> دقیقه · <?= gregorianToJalali($r['session_date']) ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -1038,7 +1040,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['full_name'], 'sm') ?></span>
                         <span class="font-bold text-red-500"><?= $r['absence_cnt'] ?> غیبت</span>
                     </div>
                     <?php endforeach; ?>
@@ -1067,7 +1069,7 @@ $printMode = isset($_GET['print']);
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
                         <div>
-                            <p class="text-zinc-900 dark:text-white"><?= e($r['student_name'] ?? '—') ?></p>
+                            <p class="text-zinc-900 dark:text-white"><?= $r['student_name'] ? student_identity_html($r['student_avatar'] ?? null, $r['student_name'], 'sm') : '—' ?></p>
                             <p class="text-[10px] text-zinc-400" dir="ltr"><?= e($r['recipient_phone']) ?></p>
                         </div>
                         <span class="text-[10px] text-red-500"><?= $smsTypeLabelsFa[$r['type']] ?? $r['type'] ?> · <?= gregorianToJalali(date('Y-m-d', strtotime($r['created_at']))) ?></span>
@@ -1085,7 +1087,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['full_name'], 'sm') ?></span>
                         <span class="text-[10px] text-zinc-500"><?= $r['last_sms_at'] ? gregorianToJalali(date('Y-m-d', strtotime($r['last_sms_at']))) : 'هرگز' ?> <?= $r['last_status'] ? '(' . ($smsStatusLabelsFa[$r['last_status']] ?? $r['last_status']) . ')' : '' ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -1131,7 +1133,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['full_name']) ?></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['full_name'], 'sm') ?></span>
                         <span class="text-[10px] <?= $r['last_parent_seen'] ? 'text-zinc-500' : 'text-red-500' ?>"><?= $r['last_parent_seen'] ? gregorianToJalali($r['last_parent_seen'], true) : 'هرگز وارد نشده' ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -1148,7 +1150,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 flex items-center justify-between text-xs">
-                        <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?> <span class="text-[10px] text-zinc-400">(<?= e($r['contact_type']) ?>)</span></span>
+                        <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['student_name'], 'sm') ?> <span class="text-[10px] text-zinc-400">(<?= e($r['contact_type']) ?>)</span></span>
                         <span class="text-zinc-600 dark:text-zinc-300" dir="ltr"><?= e($r['phone']) ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -1161,7 +1163,7 @@ $printMode = isset($_GET['print']);
                 <div class="space-y-1.5">
                     <?php foreach ($rows as $r): ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 text-xs">
-                        <p class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></p>
+                        <p class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['student_name'], 'sm') ?></p>
                         <p class="text-[10px] text-zinc-400"><?= e($r['class_names'] ?? 'بدون کلاس فعال') ?></p>
                         <p class="mt-1 text-[10px] text-orange-600 dark:text-orange-300">
                             <?= number_format((int)$r['active_days']) ?> روز · <?= number_format((int)$r['opens']) ?> بار ورود ·
@@ -1182,7 +1184,7 @@ $printMode = isset($_GET['print']);
                     ?>
                     <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2.5 text-xs">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-zinc-900 dark:text-white"><?= e($r['student_name']) ?></span>
+                            <span class="text-zinc-900 dark:text-white"><?= student_identity_html($r['avatar'] ?? null, $r['student_name'], 'sm') ?></span>
                             <strong class="text-blue-600 dark:text-blue-400"><?= (int)$r['correct'] ?> از <?= $quizTotal ?> (<?= $quizPercent ?>٪)</strong>
                         </div>
                         <p class="text-[10px] text-zinc-400"><?= e($r['book_title'] ?? 'کتاب حذف‌شده') ?><?= !empty($r['lesson']) ? ' · ' . e($r['lesson']) : '' ?> · <?= e($r['class_names'] ?? 'بدون کلاس فعال') ?></p>
