@@ -207,8 +207,17 @@ if ($selectedChild) {
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <style>
-        .student-avatar-modal-card {
+        #studentAvatarModal .student-avatar-modal-card {
             animation: student-avatar-pop .24s cubic-bezier(.2, .8, .2, 1) both;
+            max-height: calc(100vh - 2.5rem);
+            max-height: calc(100dvh - 2.5rem);
+        }
+
+        @media (max-height: 360px) {
+            #studentAvatarModal .student-avatar-modal-card {
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
         }
 
         @keyframes student-avatar-pop {
@@ -1382,6 +1391,8 @@ try {
     <script src="../assets/js/date-picker.js?v=1.4"></script>
     <script>
         let studentAvatarModalTrigger = null;
+        const studentAvatarModal = document.getElementById('studentAvatarModal');
+        if (studentAvatarModal) document.body.appendChild(studentAvatarModal);
 
         function openStudentAvatarModal() {
             const modal = document.getElementById('studentAvatarModal');
