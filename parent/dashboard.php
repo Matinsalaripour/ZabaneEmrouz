@@ -1251,7 +1251,7 @@ try {
             }
 
             const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>';
-            const allowedPages = new Set(['podcast.php', 'quiz.php', 'leitner.php']);
+            const allowedPages = new Set(['about.php', 'podcast.php', 'quiz.php', 'leitner.php']);
 
             function lockLink(link, anchor, isNav) {
                 link.addEventListener('click', event => {

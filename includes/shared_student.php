@@ -64,6 +64,7 @@ function shared_student_enforce_route_access(): void {
     $route = basename(dirname($scriptPath)) . '/' . basename($scriptPath);
     $allowedRoutes = [
         'parent/dashboard.php',
+        'parent/about.php',
         'parent/leitner.php',
         'parent/quiz.php',
         'parent/podcast.php',
