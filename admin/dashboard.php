@@ -723,7 +723,7 @@ ze_admin_layout_start(
     <div class="w-12 h-12 rounded-xl bg-lime-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
     </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ویرایش آیکون‌ها</span>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">چیدمان پنل اولیا</span>
 </a>
 <a href="password.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-sky-500 flex items-center justify-center">

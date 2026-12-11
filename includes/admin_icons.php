@@ -1,13 +1,11 @@
 <?php
 // =====================================================================
-// includes/admin_icons.php — ویرایش آیکون‌های کاشی‌های داشبورد مدیر
-//   برای هر کاشی می‌توان «ایموجی» یا «تصویر دلخواه» و «رنگ» را تعیین کرد؛ تنظیمات در
-//   app_settings.admin_tile_icons (JSON) ذخیره می‌شود و روی خروجی داشبورد اعمال می‌شود.
+// includes/admin_icons.php — تنظیم آیکون‌های داشبورد مدیر و ترتیب میانبرهای اولیا
+//   تنظیمات در app_settings.admin_tile_icons (JSON) ذخیره می‌شود و روی خروجی داشبوردها اعمال می‌شود.
 //   کاشی‌ها از روی خودِ فایل admin/dashboard.php شناسایی می‌شوند، پس هر کاشی جدید خودکار قابل ویرایش است.
 // =====================================================================
 
 const ADMIN_ICON_COLORS = ['blue','green','purple','orange','amber','cyan','pink','violet','rose','indigo','teal','emerald','fuchsia','red','sky','lime','yellow','slate'];
-const ADMIN_ICON_EMOJIS = ['🏫','🎓','👨‍🏫','👩‍🎓','📚','📖','📝','✏️','📅','🗓️','⏰','📊','📈','🏆','🥇','⭐','💬','📣','📞','✉️','💰','💳','🧾','📋','📁','🔔','🔒','🔑','⚙️','🛠️','🎧','🎵','🎤','📷','🖼️','🌐','📍','🧠','💡','🎯','🧩','🧮','🚀','🎁','❤️','🔥','✅','⚠️','👪','🏠'];
 
 function admin_icons_load(PDO $pdo): array
 {
@@ -64,6 +62,114 @@ function admin_icons_sections(): array
         }
     }
     return $sections;
+}
+
+const ADMIN_PARENT_ICON_EMPTY_SLOTS = 3;
+const ADMIN_PARENT_ICON_MAX_EMPTY_SLOTS = 20;
+
+/** لینک‌های میانبر داشبورد اولیا، به ترتیب پیش‌فرض. */
+function admin_parent_icon_tiles(): array
+{
+    return [
+        'attendance.php' => 'حضور و غیاب',
+        'homework.php' => 'تکالیف',
+        'scores.php' => 'نمرات',
+        'messages.php' => 'پیام‌ها',
+        'report_card.php' => 'کارنامه',
+        'statement.php' => 'شهریه',
+        'about.php' => 'درباره ما',
+        'podcast.php' => 'پادکست',
+        'podcast_plus.php' => 'پادکست پلاس',
+        'counseling.php' => 'مشاوره',
+        '../fingerprint.php' => 'ورود با اثر انگشت',
+        'ranking.php' => 'فعال‌ترین‌ها',
+        'class_toppers.php' => 'برترین‌های کلاس',
+        'quiz.php' => 'آزمون تستی',
+        'leitner.php' => 'جعبه لایتنر',
+    ];
+}
+
+/** آیکون SVG هر میانبر را از خود داشبورد اولیا می‌خواند تا پیش‌نمایش همسان بماند. */
+function admin_parent_icon_preview_tiles(): array
+{
+    $source = file_get_contents(__DIR__ . '/../parent/dashboard.php');
+    if ($source === false) {
+        throw new RuntimeException('خواندن آیکون‌های داشبورد اولیا ممکن نشد.');
+    }
+
+    $previewTiles = [];
+    foreach (admin_parent_icon_tiles() as $href => $label) {
+        $tilePattern = '#<a\s+data-parent-tile="' . preg_quote($href, '#') . '"[^>]*>(.*?)</a>#s';
+        if (!preg_match($tilePattern, $source, $tileMatch)
+            || !preg_match('#<div class="w-12 h-12 rounded-xl bg-[a-z]+-[0-9]+ flex items-center justify-center[^"]*">.*?</div>#s', $tileMatch[1], $iconMatch)) {
+            throw new RuntimeException('پیش‌نمایش آیکون «' . $label . '» در داشبورد اولیا پیدا نشد.');
+        }
+        $iconMarkup = str_replace('<div class="', '<div class="parent-icon-preview-drag-handle ', $iconMatch[0]);
+        $previewTiles[$href] = ['label' => $label, 'icon' => $iconMarkup];
+    }
+
+    return $previewTiles;
+}
+
+/** ترتیب پنل اولیا را با حفظ خانه‌های خالی و افزودن میانبرهای جدید کامل می‌کند. */
+function admin_parent_icon_resolve_order(array $requested): array
+{
+    $known = admin_parent_icon_tiles();
+    $order = [];
+    $seen = [];
+    $emptySlots = 0;
+
+    foreach ($requested as $href) {
+        if ($href === null) {
+            if ($emptySlots < ADMIN_PARENT_ICON_MAX_EMPTY_SLOTS) {
+                $order[] = null;
+                $emptySlots++;
+            }
+            continue;
+        }
+        if (is_string($href) && isset($known[$href]) && !isset($seen[$href])) {
+            $order[] = $href;
+            $seen[$href] = true;
+        }
+    }
+
+    foreach ($known as $href => $_label) {
+        if (!isset($seen[$href])) {
+            $order[] = $href;
+        }
+    }
+    while ($emptySlots < ADMIN_PARENT_ICON_EMPTY_SLOTS) {
+        $order[] = null;
+        $emptySlots++;
+    }
+
+    return $order;
+}
+
+function admin_parent_icon_order_is_valid(array $requested): bool
+{
+    $known = admin_parent_icon_tiles();
+    if (count($requested) < count($known) + ADMIN_PARENT_ICON_EMPTY_SLOTS
+        || count($requested) > count($known) + ADMIN_PARENT_ICON_MAX_EMPTY_SLOTS) {
+        return false;
+    }
+
+    $seen = [];
+    $emptySlots = 0;
+    foreach ($requested as $href) {
+        if ($href === null) {
+            $emptySlots++;
+            continue;
+        }
+        if (!is_string($href) || !isset($known[$href]) || isset($seen[$href])) {
+            return false;
+        }
+        $seen[$href] = true;
+    }
+
+    return count($seen) === count($known)
+        && $emptySlots >= ADMIN_PARENT_ICON_EMPTY_SLOTS
+        && $emptySlots <= ADMIN_PARENT_ICON_MAX_EMPTY_SLOTS;
 }
 
 /** ترتیب ذخیره‌شده را به فهرستی کامل و بدون لینک ناشناخته تبدیل می‌کند. */

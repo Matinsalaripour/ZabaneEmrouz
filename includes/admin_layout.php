@@ -96,7 +96,7 @@ function ze_admin_navigation(): array
             ['title' => 'گزارش‌ها', 'href' => 'reports.php', 'icon' => 'chart'],
             ['title' => 'گزارشات پیشرفته', 'href' => 'advanced_reports.php', 'icon' => 'chart'],
             ['title' => 'درباره ما', 'href' => 'about.php', 'icon' => 'info'],
-            ['title' => 'ویرایش آیکون‌ها', 'href' => 'icons.php', 'icon' => 'settings'],
+            ['title' => 'چیدمان پنل اولیا', 'href' => 'icons.php', 'icon' => 'settings'],
         ],
     ];
 

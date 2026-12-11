@@ -4,9 +4,15 @@ require_once __DIR__ . '/../includes/ClassSchedule.php';
 require_once __DIR__ . '/../includes/cancellations.php';
 require_once __DIR__ . '/../includes/exams.php';
 require_once __DIR__ . '/../includes/student_avatar.php';
+require_once __DIR__ . '/../includes/admin_icons.php';
 require_role(['parent']);
 
 $settings = get_settings();
+$parentIconConfig = admin_icons_load($pdo);
+$parentIconOrder = admin_parent_icon_resolve_order(is_array($parentIconConfig['_parent_order'] ?? null) ? $parentIconConfig['_parent_order'] : []);
+while ($parentIconOrder && end($parentIconOrder) === null) {
+    array_pop($parentIconOrder);
+}
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 $appLogo  = $settings['app_logo'] ?? null;
 $schoolLogo = !empty($appLogo) && is_file(__DIR__ . '/../' . ltrim($appLogo, '/'))
@@ -445,6 +451,13 @@ if ($selectedChild) {
             animation: parent-card-enter .62s cubic-bezier(.2, .8, .2, 1) both;
         }
 
+        #parentDashboard .parent-quick-empty-slot {
+            min-height: 7rem;
+            border: 1px dashed rgba(148, 163, 184, .38);
+            border-radius: 1.25rem;
+            background: rgba(148, 163, 184, .035);
+        }
+
         #parentDashboard .parent-quick-grid > a::before {
             content: "";
             position: absolute;
@@ -852,6 +865,11 @@ if ($selectedChild) {
             background: linear-gradient(145deg, #27272a, #18181b 82%);
         }
 
+        html.dark #parentDashboard .parent-quick-empty-slot {
+            border-color: rgba(148, 163, 184, .2);
+            background: rgba(148, 163, 184, .025);
+        }
+
         html.dark #parentDashboard .parent-quick-grid > a > span:last-child {
             color: color-mix(in srgb, var(--tile-accent) 52%, #f4f4f5);
         }
@@ -943,6 +961,10 @@ if ($selectedChild) {
             }
 
             #parentDashboard .parent-quick-grid > a {
+                min-height: 8rem;
+            }
+
+            #parentDashboard .parent-quick-empty-slot {
                 min-height: 8rem;
             }
         }
@@ -1200,26 +1222,26 @@ if ($selectedChild) {
                     <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">برای پیگیری و همراهی، انتخاب کنید</p>
                 </div>
             </div>
-            <div id="parentQuickLinks" class="parent-quick-grid">
-                <a href="attendance.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
+            <div id="parentQuickLinks" class="parent-quick-grid" data-parent-order="<?= e(json_encode($parentIconOrder, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)) ?>">
+                <a data-parent-tile="attendance.php" href="attendance.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">حضور و غیاب</span>
                 </a>
-                  <a href="homework.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-teal-500 transition-all active:scale-95">
+                  <a data-parent-tile="homework.php" href="homework.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-teal-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-teal-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">تکالیف</span>
                 </a>
-                <a href="scores.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-green-500 transition-all active:scale-95">
+                <a data-parent-tile="scores.php" href="scores.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-green-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">نمرات</span>
                 </a>
-                <a href="messages.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-purple-500 transition-all active:scale-95 relative">
+                <a data-parent-tile="messages.php" href="messages.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-purple-500 transition-all active:scale-95 relative">
                     <?php if ($unreadMessages > 0): ?>
                     <div class="absolute -top-1.5 -left-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
                         <span class="text-white text-xs font-bold"><?= $unreadMessages ?></span>
@@ -1230,13 +1252,13 @@ if ($selectedChild) {
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پیام‌ها</span>
                 </a>
-                <a href="report_card.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
+                <a data-parent-tile="report_card.php" href="report_card.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">کارنامه</span>
                 </a>
-                <a href="statement.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-lime-500 transition-all active:scale-95">
+                <a data-parent-tile="statement.php" href="statement.php?child_id=<?= $selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-lime-500 transition-all active:scale-95">
                     <div class="w-12 h-12 rounded-xl bg-lime-600 flex items-center justify-center">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a4 4 0 00-8 0v2M5 9h14l1 11H4L5 9z"/>
@@ -1244,7 +1266,7 @@ if ($selectedChild) {
                     </div>
                     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">شهریه</span>
                 </a>
-                <a href="about.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
+                <a data-parent-tile="about.php" href="about.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-sky-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -1252,13 +1274,13 @@ if ($selectedChild) {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">درباره ما</span>
 </a>
-<a href="podcast.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-fuchsia-500 transition-all active:scale-95">
+<a data-parent-tile="podcast.php" href="podcast.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-fuchsia-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-fuchsia-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9a9 9 0 0018 0c0-4.97-4.03-9-9-9zm0 3a1 1 0 011 1v5a1 1 0 01-.293.707l-3 3a1 1 0 01-1.414-1.414L11 11.586V7a1 1 0 011-1z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست</span>
 </a>
-<a href="podcast_plus.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
+<a data-parent-tile="podcast_plus.php" href="podcast_plus.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center text-white text-lg font-bold">+</div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">پادکست پلاس</span>
 </a>
@@ -1274,38 +1296,38 @@ try {
     $counselUnseen = (int)$st->fetchColumn();
 } catch (Throwable $e) { /* migration 10 هنوز اجرا نشده */ }
 ?>
-<a href="counseling.php?child_id=<?= (int)$selectedChild['id'] ?>" class="relative bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-pink-500 transition-all active:scale-95">
+<a data-parent-tile="counseling.php" href="counseling.php?child_id=<?= (int)$selectedChild['id'] ?>" class="relative bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-pink-500 transition-all active:scale-95">
     <?php if ($counselUnseen > 0): ?><span class="absolute top-2 left-2 min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"><?= $counselUnseen ?></span><?php endif; ?>
     <div class="w-12 h-12 rounded-xl bg-pink-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">مشاوره</span>
 </a>
-<a href="../fingerprint.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition-all active:scale-95">
+<a data-parent-tile="../fingerprint.php" href="../fingerprint.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ورود با اثر انگشت</span>
 </a>
-<a href="ranking.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
+<a data-parent-tile="ranking.php" href="ranking.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-amber-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">فعال‌ترین‌ها</span>
 </a>
-<a href="class_toppers.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
+<a data-parent-tile="class_toppers.php" href="class_toppers.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.2 5.2L20 9l-4.3 3.8 1.2 5.7L12 15.6l-4.9 2.9 1.2-5.7L4 9l5.8-.8L12 3z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">برترین‌های کلاس</span>
 </a>
-<a href="quiz.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
+<a data-parent-tile="quiz.php" href="quiz.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">آزمون تستی</span>
 </a>
-<a href="leitner.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-orange-500 transition-all active:scale-95">
+<a data-parent-tile="leitner.php" href="leitner.php?child_id=<?= (int)$selectedChild['id'] ?>" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-orange-500 transition-all active:scale-95">
     <div class="w-12 h-12 rounded-xl bg-orange-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
     </div>
@@ -1314,6 +1336,30 @@ try {
 
 
             </div>
+            <script>
+            (() => {
+                const grid = document.getElementById('parentQuickLinks');
+                if (!grid) return;
+                const links = new Map(Array.from(grid.querySelectorAll(':scope > a[data-parent-tile]'), link => [link.dataset.parentTile, link]));
+                const orderedSlots = JSON.parse(grid.dataset.parentOrder);
+                const fragment = document.createDocumentFragment();
+                orderedSlots.forEach(key => {
+                    if (key === null) {
+                        const emptySlot = document.createElement('div');
+                        emptySlot.className = 'parent-quick-empty-slot';
+                        emptySlot.setAttribute('aria-hidden', 'true');
+                        fragment.appendChild(emptySlot);
+                        return;
+                    }
+                    const link = links.get(key);
+                    if (!link) return;
+                    fragment.appendChild(link);
+                    links.delete(key);
+                });
+                links.forEach(link => fragment.appendChild(link));
+                grid.replaceChildren(fragment);
+            })();
+            </script>
         </div>
         <?php endif; ?>
     </div>
