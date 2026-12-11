@@ -127,12 +127,13 @@ if ($session) {
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
+    <link href="../assets/css/teacher-portal.css?v=1" rel="stylesheet">
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-10">
+<body class="teacher-portal-page bg-zinc-100 dark:bg-zinc-950">
+    <div class="teacher-portal-shell max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-10">
 
-        <header class="bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
+        <header class="teacher-page-header bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
             <a href="dashboard.php" class="text-zinc-400">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             </a>

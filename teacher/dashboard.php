@@ -69,42 +69,54 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
+    <link href="../assets/css/teacher-dashboard.css" rel="stylesheet">
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
+<body class="teacher-dashboard-page bg-zinc-100 dark:bg-zinc-950">
+    <div class="teacher-dashboard max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
 
-        <header class="bg-gradient-to-b from-zinc-900 to-zinc-800 dark:from-zinc-950 dark:to-zinc-900 px-5 pt-12 pb-8">
+        <header class="teacher-hero bg-gradient-to-b from-zinc-900 to-zinc-800 dark:from-zinc-950 dark:to-zinc-900 px-5 pt-12 pb-8">
             <div class="flex items-center justify-between mb-6">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
+                    <div class="teacher-avatar w-11 h-11 rounded-full bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
                         <?= e(mb_substr($user['full_name'],0,2)) ?>
                     </div>
                     <div>
-                        <h1 class="text-white text-sm font-medium"><?= e($user['full_name']) ?></h1>
-                        <p class="text-zinc-400 text-xs mt-0.5">مدرس</p>
+                        <h1 class="text-white text-base font-bold"><?= e($user['full_name']) ?></h1>
+                        <p class="text-zinc-300 text-xs mt-0.5">پنل اختصاصی مدرس</p>
                     </div>
                 </div>
-                <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400">
+                <button aria-label="تغییر پوسته" onclick="toggleTheme()" class="teacher-theme-toggle w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400">
                     <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                     <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                 </button>
             </div>
-            <p class="text-zinc-300 text-sm"><?= e($appName) ?></p>
+            <div class="teacher-hero-copy">
+                <span class="teacher-hero-label"><?= e($appName) ?></span>
+                <p>همه‌چیز برای یک روز آموزشی پربار، همین‌جاست.</p>
+            </div>
         </header>
 
         <!-- Stats -->
         <div class="px-5 -mt-6">
-            <div class="bg-white dark:bg-zinc-800 rounded-2xl shadow-lg dark:shadow-none p-5 grid grid-cols-2 gap-4 border border-zinc-200 dark:border-zinc-700">
-                <div class="text-center">
+            <div class="teacher-stats bg-white dark:bg-zinc-800 rounded-2xl shadow-lg dark:shadow-none p-5 grid grid-cols-2 gap-4 border border-zinc-200 dark:border-zinc-700">
+                <div class="teacher-stat text-center">
                     <div class="text-2xl font-bold text-zinc-900 dark:text-white mb-1"><?= count($myClasses) ?></div>
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">کلاس‌های من</div>
                 </div>
-                <div class="text-center border-r border-zinc-200 dark:border-zinc-700">
+                <div class="teacher-stat text-center border-r border-zinc-200 dark:border-zinc-700">
                     <div class="text-2xl font-bold text-zinc-900 dark:text-white mb-1"><?= $totalStudents ?></div>
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">دانش‌آموزان</div>
                 </div>
             </div>
+            <section class="teacher-shortcuts" aria-labelledby="teacher-shortcuts-title">
+                <div class="teacher-section-title">
+                    <div>
+                        <h2 id="teacher-shortcuts-title">دسترسی‌های سریع</h2>
+                        <p>ابزارهای پرکاربرد کلاس و آموزش</p>
+                    </div>
+                    <span><?= count($myClasses) ?> کلاس فعال</span>
+                </div>
             <a href="salary.php" class="mt-3 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
@@ -249,17 +261,24 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
                 </div>
                 <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </a>
+            </section>
         </div>
 
         <!-- کلاس‌های امروز -->
         <div class="px-5 py-6">
-            <h2 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-3">کلاس‌های امروز (<?= e($weekdays[$todayWeekday]) ?>)</h2>
+            <div class="teacher-section-title teacher-schedule-title">
+                <div>
+                    <h2>برنامه‌ی امروز</h2>
+                    <p>کلاس‌های <?= e($weekdays[$todayWeekday]) ?></p>
+                </div>
+                <span><?= count($todayClasses) ?> جلسه</span>
+            </div>
             <?php if (!$todayClasses): ?>
-                <p class="text-sm text-zinc-400 text-center py-6 bg-zinc-50 dark:bg-zinc-800 rounded-2xl">امروز کلاسی ندارید.</p>
+                <p class="teacher-empty-state text-sm text-zinc-400 text-center py-6 bg-zinc-50 dark:bg-zinc-800 rounded-2xl">امروز کلاسی ندارید؛ می‌توانید از این فرصت برای برنامه‌ریزی استفاده کنید.</p>
             <?php else: ?>
                 <div class="space-y-3">
                     <?php foreach ($todayClasses as $c): ?>
-                    <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
+                    <div class="teacher-today-card bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($c['name']) ?></h3>
                             <span class="text-[11px] text-zinc-400"><?= e(substr($c['today_start'],0,5)) ?> - <?= e(substr($c['today_end'],0,5)) ?></span>
@@ -280,10 +299,16 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
 
         <!-- همه‌ی کلاس‌های من -->
         <div class="px-5 pb-6">
-            <h2 class="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-3">همه‌ی کلاس‌های من</h2>
-            <div class="space-y-2">
+            <div class="teacher-section-title teacher-classes-title">
+                <div>
+                    <h2>کلاس‌های من</h2>
+                    <p>مدیریت سریع کلاس‌ها و برنامه‌ی هفتگی</p>
+                </div>
+                <span><?= count($myClasses) ?> کلاس</span>
+            </div>
+            <div class="teacher-classes space-y-2">
                 <?php foreach ($myClasses as $c): ?>
-                <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3">
+                <div class="teacher-class-card bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3">
                     <div class="flex items-center justify-between mb-2">
                         <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200"><?= e($c['name']) ?></p>
                     </div>
@@ -342,14 +367,14 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
                 </div>
                 <?php endforeach; ?>
                 <?php if (!$myClasses): ?>
-                    <p class="text-xs text-zinc-400 text-center py-6">کلاسی به شما تخصیص داده نشده است.</p>
+                    <p class="teacher-empty-state text-xs text-zinc-400 text-center py-6">کلاسی به شما تخصیص داده نشده است.</p>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 
     <!-- Bottom Nav -->
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-around py-3 px-2">
+    <nav class="teacher-bottom-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-around py-3 px-2" aria-label="ناوبری اصلی">
         <a href="dashboard.php" class="flex flex-col items-center gap-1 text-blue-500">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             <span class="text-[10px] font-medium">داشبورد</span>

@@ -8,6 +8,8 @@ function ui_page_start(string $title, string $backHref = 'dashboard.php', string
 {
     $settings = get_settings();
     $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
+    $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    $teacherPortal = strpos($scriptName, '/teacher/') !== false;
     ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" class="<?= html_theme_class() ?>">
@@ -20,11 +22,12 @@ function ui_page_start(string $title, string $backHref = 'dashboard.php', string
     <?php if ($adminCss): ?><link href="<?= $base ?>assets/css/admin-desktop-scale.css" rel="stylesheet"><?php endif; ?>
     <script src="<?= $base ?>assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
+    <?php if ($teacherPortal): ?><link href="<?= $base ?>assets/css/teacher-portal.css?v=1" rel="stylesheet"><?php endif; ?>
     <?= $headExtra ?>
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
-<div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-16">
-    <header class="bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
+<body class="<?= $teacherPortal ? 'teacher-portal-page' : '' ?> bg-zinc-100 dark:bg-zinc-950">
+<div class="<?= $teacherPortal ? 'teacher-portal-shell' : '' ?> max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-16">
+    <header class="<?= $teacherPortal ? 'teacher-page-header' : '' ?> bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
         <a href="<?= e($backHref) ?>" class="text-zinc-400">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         </a>

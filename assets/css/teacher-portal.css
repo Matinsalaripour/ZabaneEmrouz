@@ -1,0 +1,237 @@
+body.teacher-portal-page {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 10% 4%, rgba(196, 181, 253, .2), transparent 34%),
+        #f4f6fb !important;
+}
+
+.teacher-portal-shell {
+    width: min(100%, 1120px);
+    max-width: 1120px !important;
+    min-height: 100vh;
+    padding-bottom: 48px !important;
+    background: transparent !important;
+}
+
+.teacher-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    min-height: 116px;
+    margin-bottom: 4px;
+    padding: 38px clamp(20px, 5vw, 52px) 25px !important;
+    border-radius: 0 0 26px 26px;
+    background: linear-gradient(118deg, #172554 0%, #3730a3 56%, #7c3aed 100%) !important;
+    box-shadow: 0 14px 36px rgba(49, 46, 129, .18);
+}
+
+.teacher-page-header::after {
+    position: absolute;
+    right: -42px;
+    bottom: -96px;
+    width: 190px;
+    height: 190px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 50%;
+    box-shadow: 0 0 0 30px rgba(255, 255, 255, .03);
+    content: "";
+    pointer-events: none;
+}
+
+.teacher-page-header > a {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .1);
+    color: #fff !important;
+    transition: transform .2s ease, background .2s ease;
+}
+
+.teacher-page-header > a:hover {
+    transform: translateX(2px);
+    background: rgba(255, 255, 255, .2);
+}
+
+.teacher-page-header h1 {
+    position: relative;
+    z-index: 1;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+}
+
+.teacher-portal-shell .teacher-page-header [class*="text-zinc-400"] {
+    color: #dbeafe !important;
+}
+
+.teacher-portal-shell > form,
+.teacher-portal-shell > div,
+.teacher-portal-shell > section {
+    animation: teacher-portal-enter .4s both;
+}
+
+.teacher-portal-shell > form,
+.teacher-portal-shell > div:not(.teacher-page-header),
+.teacher-portal-shell > section {
+    scroll-margin-top: 20px;
+}
+
+.teacher-portal-shell input:not([type="radio"]):not([type="checkbox"]),
+.teacher-portal-shell select,
+.teacher-portal-shell textarea {
+    min-height: 44px;
+    border-radius: 13px !important;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.teacher-portal-shell input:focus,
+.teacher-portal-shell select:focus,
+.teacher-portal-shell textarea:focus {
+    border-color: #8b7cf6 !important;
+    box-shadow: 0 0 0 3px rgba(139, 124, 246, .14);
+}
+
+.teacher-portal-shell button.bg-zinc-900,
+.teacher-portal-shell a.bg-zinc-900 {
+    min-height: 44px;
+    border: 0;
+    border-radius: 13px !important;
+    background: linear-gradient(110deg, #4338ca, #7c3aed) !important;
+    box-shadow: 0 7px 16px rgba(79, 70, 229, .2);
+    color: white !important;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.teacher-portal-shell button.bg-zinc-900:hover,
+.teacher-portal-shell a.bg-zinc-900:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 11px 22px rgba(79, 70, 229, .25);
+}
+
+.teacher-portal-shell [class*="border-zinc-200"],
+.teacher-portal-shell [class*="border-zinc-300"] {
+    border-color: #e5e9f2;
+}
+
+.teacher-portal-shell [class*="rounded-xl"],
+.teacher-portal-shell [class*="rounded-2xl"] {
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.teacher-portal-shell [class*="rounded-xl"][class*="border-zinc-"],
+.teacher-portal-shell [class*="rounded-2xl"][class*="border-zinc-"] {
+    border-radius: 16px !important;
+}
+
+.teacher-portal-shell [class*="rounded-xl"][class*="border-zinc-"]:hover,
+.teacher-portal-shell [class*="rounded-2xl"][class*="border-zinc-"]:hover {
+    border-color: #c9c4fa !important;
+    box-shadow: 0 10px 24px rgba(49, 46, 129, .09);
+}
+
+.teacher-portal-shell [class*="rounded-xl"].bg-white,
+.teacher-portal-shell [class*="rounded-2xl"].bg-white,
+.teacher-portal-shell [class*="rounded-xl"].bg-zinc-50,
+.teacher-portal-shell [class*="rounded-2xl"].bg-zinc-50 {
+    box-shadow: 0 5px 16px rgba(30, 41, 59, .045);
+}
+
+.teacher-portal-shell form.px-5,
+.teacher-portal-shell > .px-5 {
+    padding-right: clamp(16px, 4vw, 42px) !important;
+    padding-left: clamp(16px, 4vw, 42px) !important;
+}
+
+.teacher-portal-shell h2 {
+    color: #27345b;
+    font-size: 17px !important;
+}
+
+.teacher-portal-shell [class*="text-zinc-400"] {
+    color: #8290a6;
+}
+
+.teacher-portal-shell .sticky.top-\\[68px\\] {
+    top: 112px;
+    border-radius: 14px;
+    margin: 14px clamp(16px, 4vw, 42px) 0;
+    overflow: hidden;
+    box-shadow: 0 5px 16px rgba(30, 41, 59, .06);
+}
+
+.teacher-portal-shell .sticky.top-\\[68px\\] a {
+    padding: 14px 10px;
+    transition: color .2s ease, background .2s ease;
+}
+
+.teacher-portal-shell .sticky.top-\\[68px\\] a:hover {
+    background: #f3f2ff;
+}
+
+html.dark body.teacher-portal-page {
+    background:
+        radial-gradient(ellipse at 10% 4%, rgba(91, 71, 190, .16), transparent 36%),
+        #101322 !important;
+}
+
+html.dark .teacher-portal-shell > div:not(.teacher-page-header),
+html.dark .teacher-portal-shell > form,
+html.dark .teacher-portal-shell > section {
+    color: #d7dced;
+}
+
+html.dark .teacher-portal-shell h2 {
+    color: #e2e8f0;
+}
+
+html.dark .teacher-portal-shell [class*="border-zinc-200"],
+html.dark .teacher-portal-shell [class*="border-zinc-300"] {
+    border-color: #34394d;
+}
+
+html.dark .teacher-portal-shell [class*="rounded-xl"].bg-white,
+html.dark .teacher-portal-shell [class*="rounded-2xl"].bg-white,
+html.dark .teacher-portal-shell [class*="rounded-xl"].bg-zinc-50,
+html.dark .teacher-portal-shell [class*="rounded-2xl"].bg-zinc-50 {
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .13);
+}
+
+html.dark .teacher-portal-shell .sticky.top-\\[68px\\] {
+    background: #1b2031;
+}
+
+@keyframes teacher-portal-enter {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (min-width: 760px) {
+    .teacher-page-header {
+        padding-top: 34px !important;
+    }
+
+    .teacher-portal-shell > form,
+    .teacher-portal-shell > .px-5 {
+        max-width: 1000px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+
+    .teacher-portal-shell form.space-y-3,
+    .teacher-portal-shell form.space-y-4 {
+        max-width: 760px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .teacher-portal-shell > form,
+    .teacher-portal-shell > div,
+    .teacher-portal-shell > section {
+        animation: none;
+    }
+}

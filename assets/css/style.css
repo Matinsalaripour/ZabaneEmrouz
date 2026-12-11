@@ -133,11 +133,19 @@ body {
     width: 4px;
 }
 ::-webkit-scrollbar-track {
-    background: #111827;
+    background: #eef0f6;
 }
 ::-webkit-scrollbar-thumb {
-    background: #374151;
+    background: #c2c8d6;
     border-radius: 2px;
+}
+html.dark::-webkit-scrollbar-track,
+html.dark *::-webkit-scrollbar-track {
+    background: #141827;
+}
+html.dark::-webkit-scrollbar-thumb,
+html.dark *::-webkit-scrollbar-thumb {
+    background: #3a4057;
 }
 
 /* Smooth transitions for radio cards */
@@ -150,4 +158,67 @@ input[type="radio"]:focus + .level-card,
 input[type="radio"]:focus + .score-opt {
     outline: 2px solid #6366f1;
     outline-offset: 2px;
+}
+
+/* Keep legacy panel pages readable when a component has no dark utility variant. */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark body:not(.ze-admin-page) [class~="bg-white"]:not([class*="dark:bg-"]),
+html.dark body:not(.ze-admin-page) [class~="bg-zinc-50"]:not([class*="dark:bg-"]),
+html.dark body:not(.ze-admin-page) [class~="bg-gray-50"]:not([class*="dark:bg-"]) {
+    background-color: #1b2031;
+}
+
+html.dark body:not(.ze-admin-page) [class~="bg-zinc-100"]:not([class*="dark:bg-"]),
+html.dark body:not(.ze-admin-page) [class~="bg-gray-100"]:not([class*="dark:bg-"]) {
+    background-color: #22283a;
+}
+
+html.dark body:not(.ze-admin-page) [class~="text-zinc-900"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-gray-900"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-slate-900"]:not([class*="dark:text-"]) {
+    color: #eef2ff;
+}
+
+html.dark body:not(.ze-admin-page) [class~="text-zinc-700"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-zinc-600"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-zinc-500"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-gray-700"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-gray-600"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-gray-500"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-slate-700"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-slate-600"]:not([class*="dark:text-"]),
+html.dark body:not(.ze-admin-page) [class~="text-slate-500"]:not([class*="dark:text-"]) {
+    color: #aeb8cc;
+}
+
+html.dark body:not(.ze-admin-page) [class~="border-zinc-200"]:not([class*="dark:border-"]),
+html.dark body:not(.ze-admin-page) [class~="border-zinc-300"]:not([class*="dark:border-"]),
+html.dark body:not(.ze-admin-page) [class~="border-gray-200"]:not([class*="dark:border-"]),
+html.dark body:not(.ze-admin-page) [class~="border-gray-300"]:not([class*="dark:border-"]) {
+    border-color: #34394d;
+}
+
+html.dark body:not(.ze-admin-page) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="dark:bg-"]),
+html.dark body:not(.ze-admin-page) select:not([class*="dark:bg-"]),
+html.dark body:not(.ze-admin-page) textarea:not([class*="dark:bg-"]) {
+    border-color: #3a4057;
+    background-color: #20243a;
+    color: #eef2ff;
+}
+
+html.dark body:not(.ze-admin-page) input::placeholder,
+html.dark body:not(.ze-admin-page) textarea::placeholder {
+    color: #8e98ae;
+    opacity: 1;
+}
+
+html.dark body:not(.ze-admin-page) input:focus,
+html.dark body:not(.ze-admin-page) select:focus,
+html.dark body:not(.ze-admin-page) textarea:focus {
+    border-color: #8b7cf6;
+    outline-color: #8b7cf6;
+    box-shadow: 0 0 0 3px rgb(139 124 246 / 18%);
 }
