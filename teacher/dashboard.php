@@ -122,7 +122,7 @@ $teacherShortcutGroups = [
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
-    <link href="../assets/css/teacher-dashboard.css" rel="stylesheet">
+    <link href="../assets/css/teacher-dashboard.css?v=2" rel="stylesheet">
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
 <body class="teacher-dashboard-page bg-zinc-100 dark:bg-zinc-950">
