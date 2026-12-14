@@ -5,17 +5,18 @@ const STUDENT_AVATAR_MAX_DIMENSION = 1200;
 
 function student_avatar_badge_html(?string $avatar, string $fullName, string $size = 'md'): string
 {
-    $sizeClasses = [
-        'sm' => 'h-7 w-7 text-[10px]',
-        'md' => 'h-9 w-9 text-xs',
-        'lg' => 'h-12 w-12 text-sm',
-    ][$size] ?? 'h-9 w-9 text-xs';
+    $sizes = [
+        'sm' => ['h-7 w-7 text-[10px]', 28, '10px'],
+        'md' => ['h-9 w-9 text-xs', 36, '12px'],
+        'lg' => ['h-12 w-12 text-sm', 48, '14px'],
+    ];
+    [$sizeClasses, $pixels, $fontSize] = $sizes[$size] ?? $sizes['md'];
 
     $content = $avatar
-        ? '<img src="' . e(rtrim(BASE_URL, '/') . '/assets/avatars/students/' . rawurlencode($avatar)) . '" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">'
+        ? '<img src="' . e(rtrim(BASE_URL, '/') . '/assets/avatars/students/' . rawurlencode($avatar)) . '" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" style="display:block;width:100%;height:100%;max-width:none;object-fit:cover">'
         : '<span class="flex h-full w-full items-center justify-center font-medium text-blue-700 dark:text-blue-200">' . e(mb_substr($fullName, 0, 1)) . '</span>';
 
-    return '<span aria-hidden="true" class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-blue-100 bg-blue-50 dark:border-zinc-600 dark:bg-zinc-700 ' . $sizeClasses . '">' . $content . '</span>';
+    return '<span aria-hidden="true" class="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-blue-100 bg-blue-50 dark:border-zinc-600 dark:bg-zinc-700 ' . $sizeClasses . '" style="display:inline-flex;flex:0 0 ' . $pixels . 'px;align-items:center;justify-content:center;overflow:hidden;width:' . $pixels . 'px;height:' . $pixels . 'px;border-radius:9999px;font-size:' . $fontSize . ';vertical-align:middle">' . $content . '</span>';
 }
 
 function student_identity_html(?string $avatar, string $fullName, string $size = 'sm'): string

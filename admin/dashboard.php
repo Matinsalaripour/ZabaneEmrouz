@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../includes/student_avatar.php';
 require_role(['admin']);
 require_once __DIR__ . '/../includes/ui.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
@@ -251,7 +250,7 @@ $highBalanceDebtorsCount = $highBalanceThreshold ? count($acc->getHighBalanceDeb
 // ---- آخرین غیبت‌ها (برای نمایش سریع) ----
 // همه‌ی غایبین امروز (موجه و غیرموجه)؛ اگر امروز غایبی نبود، آخرین غیبت‌ها نمایش داده می‌شود
 $absenceSql = "
-    SELECT s.full_name, s.avatar, cs.session_date, c.name AS class_name, a.status
+    SELECT s.full_name, cs.session_date, c.name AS class_name, a.status
     FROM attendance a
     JOIN students s ON s.id = a.student_id
     JOIN class_sessions cs ON cs.id = a.session_id
@@ -752,7 +751,6 @@ ze_admin_layout_start(
                 <div class="ze-dashboard-activity-list">
                 <?php foreach ($recentAbsences as $row): ?>
                 <div class="ze-dashboard-activity-item">
-                    <?= student_avatar_badge_html($row['avatar'] ?? null, (string)$row['full_name'], 'sm') ?>
                     <span class="ze-dashboard-activity-copy">
                         <strong><?= e($row['full_name']) ?></strong>
                         <span><?= e($row['class_name']) ?><?php if (!$absencesAreToday): ?> <i>·</i> <?= e(gregorianToJalali($row['session_date'])) ?><?php endif; ?></span>

@@ -59,6 +59,59 @@ foreach ($myClasses as $c) { $totalStudents += (int)$c['student_count']; }
 $stmt = $pdo->prepare("SELECT COUNT(*) FROM messages WHERE recipient_role='teacher' AND recipient_teacher_id=? AND is_read=0");
 $stmt->execute([$teacherId]);
 $unreadMessageCount = (int)$stmt->fetchColumn();
+$canManageQuiz = teacher_has_leitner_access($pdo, (int)$user['id']);
+$teacherShortcutGroups = [
+    [
+        'class' => 'activity',
+        'title' => 'فعالیت آموزشی',
+        'description' => 'ابزارهای تمرین و یادگیری',
+        'count' => '۴ بخش',
+        'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H20v17H5.5A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 17.5A2.5 2.5 0 0 1 5.5 15H20M8 7h8m-8 4h5"/></svg>',
+        'links' => [
+            ['href' => 'leitner_box.php', 'label' => 'جعبه لایتنر'],
+            ['href' => 'podcast.php', 'label' => 'پادکست'],
+            ['href' => 'podcast_plus.php', 'label' => 'پادکست پلاس'],
+            ['href' => 'quiz.php', 'label' => 'مرور سؤال'],
+        ],
+    ],
+    [
+        'class' => 'content',
+        'title' => 'محتوای آموزشی',
+        'description' => 'پیگیری پیشرفت دانش‌آموزان',
+        'count' => '۳ بخش',
+        'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15M8 7h8m-8 4h5"/><path d="m18 3 .7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
+        'links' => [
+            ['href' => 'class_ranking.php', 'label' => 'فعال‌ترین دانش‌آموزان'],
+            ['href' => 'class_toppers.php', 'label' => 'برترین‌های کلاس'],
+            ['href' => 'student_activity.php', 'label' => 'فعالیت دانش‌آموزان'],
+        ],
+    ],
+    [
+        'class' => 'personal',
+        'title' => 'پنل شخصی',
+        'description' => 'اطلاعات و تنظیمات معلم',
+        'count' => '۴ بخش',
+        'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0m2-7h3m-3 4h3"/></svg>',
+        'links' => [
+            ['href' => 'salary.php', 'label' => 'حقوق من'],
+            ['href' => 'my_attendance.php', 'label' => 'حضور و غیاب من'],
+            ['href' => '../fingerprint.php', 'label' => 'ورود با اثر انگشت'],
+            ['href' => 'survey_results.php', 'label' => 'نتایج نظرسنجی کلاس‌های من'],
+        ],
+    ],
+    [
+        'class' => 'notices',
+        'title' => 'اعلانات',
+        'description' => 'خبرها و ارتباط با آموزشگاه',
+        'count' => '۳ بخش',
+        'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>',
+        'links' => [
+            ['href' => 'exams.php', 'label' => 'اعلام امتحان'],
+            ['href' => 'cancellations.php', 'label' => 'اعلام کنسلی کلاس'],
+            ['href' => 'counseling.php', 'label' => 'مشاوره اختصاصی'],
+        ],
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" class="<?= html_theme_class() ?>">
@@ -113,154 +166,41 @@ $unreadMessageCount = (int)$stmt->fetchColumn();
                 <div class="teacher-section-title">
                     <div>
                         <h2 id="teacher-shortcuts-title">دسترسی‌های سریع</h2>
-                        <p>ابزارهای پرکاربرد کلاس و آموزش</p>
+                        <p>امکانات پنل در چهار دسته‌ی اصلی</p>
                     </div>
                     <span><?= count($myClasses) ?> کلاس فعال</span>
                 </div>
-            <a href="salary.php" class="mt-3 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <?php foreach ($teacherShortcutGroups as $group): ?>
+                <details class="teacher-menu-group teacher-menu-group--<?= e($group['class']) ?>">
+                    <summary>
+                        <span class="teacher-group-icon"><?= $group['icon'] ?></span>
+                        <span class="teacher-group-copy">
+                            <strong><?= e($group['title']) ?></strong>
+                            <small><?= e($group['description']) ?></small>
+                        </span>
+                        <span class="teacher-group-count"><?= e($group['count']) ?></span>
+                        <svg class="teacher-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </summary>
+                    <div class="teacher-shortcut-links">
+                        <?php foreach ($group['links'] as $link): ?>
+                        <a href="<?= e($link['href']) ?>">
+                            <span><?= e($link['label']) ?></span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </a>
+                        <?php endforeach; ?>
+                        <?php if ($group['class'] === 'activity' && $canManageQuiz): ?>
+                        <a class="teacher-shortcut-management" href="quiz.php?manage=1">
+                            <span>مدیریت سؤال‌های آزمون</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                        </a>
+                        <a class="teacher-shortcut-management" href="leitner.php">
+                            <span>مدیریت محتوای لایتنر</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                        </a>
+                        <?php endif; ?>
                     </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">حقوق من</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="survey_results.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600 dark:text-violet-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">نتایج نظرسنجی کلاس‌های من</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="my_attendance.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-cyan-50 dark:bg-cyan-900/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">حضور و غیاب من</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="exams.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">اعلام امتحان</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="class_ranking.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">رتبه‌بندی فعال‌ترین دانش‌آموزان</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="class_toppers.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600 dark:text-violet-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.2 5.2L20 9l-4.3 3.8 1.2 5.7L12 15.6l-4.9 2.9 1.2-5.7L4 9l5.8-.8L12 3z"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">برترین‌های کلاس</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="student_activity.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-fuchsia-50 dark:bg-fuchsia-900/20 flex items-center justify-center text-fuchsia-600 dark:text-fuchsia-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">فعالیت دانش‌آموزان (پادکست، لایتنر و آزمون)</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="cancellations.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-600 dark:text-red-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">اعلام کنسلی کلاس</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="counseling.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-pink-50 dark:bg-pink-900/20 flex items-center justify-center text-pink-600 dark:text-pink-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مشاوره اختصاصی</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="leitner_box.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">جعبه لایتنر</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="podcast.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-fuchsia-50 dark:bg-fuchsia-900/20 flex items-center justify-center text-fuchsia-600 dark:text-fuchsia-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">پادکست</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="podcast_plus.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600 dark:text-violet-400 font-bold">+</div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">پادکست پلاس</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="quiz.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مرور سؤال‌های آزمون تستی</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <?php if (teacher_has_leitner_access($pdo, (int)$user['id'])): ?>
-            <a href="quiz.php?manage=1" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مدیریت سؤال‌های آزمون</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <a href="leitner.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">مدیریت جعبه لایتنر</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
-            <?php endif; ?>
-            <a href="../fingerprint.php" class="mt-2 flex items-center justify-between bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 px-5 py-3.5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </div>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">ورود با اثر انگشت</span>
-                </div>
-                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-            </a>
+                </details>
+                <?php endforeach; ?>
             </section>
         </div>
 

@@ -867,6 +867,18 @@ $printMode = isset($_GET['print']);
                 <button type="submit" class="w-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl py-2.5 text-sm font-medium">اعمال فیلتر</button>
             </form>
 
+            <section class="no-print mb-5 rounded-2xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 p-4">
+                <h2 class="font-bold text-sm text-violet-900 dark:text-violet-100 mb-1">خروجی محتوای آموزشی</h2>
+                <p class="text-[11px] leading-5 text-violet-700 dark:text-violet-300 mb-3">
+                    فایل‌های اکسلِ واژه‌های لایتنر و سؤال‌های آزمون، و فایل ZIP پادکست‌ها شامل صوت‌ها، کاورها و فهرست محتوا.
+                </p>
+                <div class="grid gap-2 sm:grid-cols-3">
+                    <a href="content_export.php?type=leitner" class="text-center rounded-xl bg-white dark:bg-zinc-800 border border-violet-200 dark:border-violet-800 px-3 py-2.5 text-xs font-medium text-violet-800 dark:text-violet-200">دریافت اکسل جعبه لایتنر</a>
+                    <a href="content_export.php?type=podcast" class="text-center rounded-xl bg-white dark:bg-zinc-800 border border-violet-200 dark:border-violet-800 px-3 py-2.5 text-xs font-medium text-violet-800 dark:text-violet-200">دریافت فایل‌های پادکست</a>
+                    <a href="content_export.php?type=quiz" class="text-center rounded-xl bg-white dark:bg-zinc-800 border border-violet-200 dark:border-violet-800 px-3 py-2.5 text-xs font-medium text-violet-800 dark:text-violet-200">دریافت اکسل آزمون تستی</a>
+                </div>
+            </section>
+
             <?php
             $exportParams = http_build_query(array_filter([
                 'report' => $reportType, 'from' => $fromDate, 'to' => $toDate,

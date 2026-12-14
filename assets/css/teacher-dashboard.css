@@ -205,29 +205,44 @@ body.teacher-dashboard-page {
     margin-bottom: 1px;
 }
 
-.teacher-shortcuts > a {
+.teacher-menu-group {
     --tile-accent: #6366f1;
-    position: relative;
-    display: flex !important;
     min-width: 0;
-    min-height: 142px;
-    flex-direction: column;
-    align-items: flex-start !important;
-    justify-content: space-between !important;
-    gap: 13px;
-    margin: 0 !important;
     overflow: hidden;
-    padding: 16px !important;
-    border: 1px solid #e8eaf2 !important;
-    border-radius: 18px !important;
-    background: linear-gradient(145deg, #fff 0%, #fbfbff 100%) !important;
+    border: 1px solid #e8eaf2;
+    border-radius: 19px;
+    background: linear-gradient(145deg, #fff 0%, #fbfbff 100%);
     box-shadow: 0 5px 16px rgba(30, 41, 59, .045);
-    color: #1e293b !important;
-    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
     animation: teacher-card-in .45s both;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
 }
 
-.teacher-shortcuts > a::after {
+.teacher-menu-group--activity { --tile-accent: #ea580c; }
+.teacher-menu-group--content { --tile-accent: #7c3aed; }
+.teacher-menu-group--personal { --tile-accent: #0891b2; }
+.teacher-menu-group--notices { --tile-accent: #db2777; }
+
+.teacher-menu-group:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--tile-accent) 32%, white);
+    box-shadow: 0 14px 28px rgba(49, 46, 129, .11);
+}
+
+.teacher-menu-group > summary {
+    position: relative;
+    display: grid;
+    min-height: 92px;
+    grid-template-columns: 52px minmax(0, 1fr) auto 16px;
+    align-items: center;
+    gap: 13px;
+    padding: 15px 16px;
+    color: #1e293b;
+    cursor: pointer;
+    list-style: none;
+}
+
+.teacher-menu-group > summary::-webkit-details-marker { display: none; }
+.teacher-menu-group > summary::after {
     position: absolute;
     top: 0;
     right: 0;
@@ -238,61 +253,80 @@ body.teacher-dashboard-page {
     opacity: .8;
 }
 
-.teacher-shortcuts > a:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--tile-accent) 32%, white) !important;
-    box-shadow: 0 14px 28px rgba(49, 46, 129, .12);
+.teacher-group-icon {
+    display: grid;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--tile-accent) 14%, white);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--tile-accent) 11%, white);
+    color: var(--tile-accent);
+    box-shadow: 0 7px 16px color-mix(in srgb, var(--tile-accent) 12%, transparent);
+    transition: transform .25s ease, box-shadow .25s ease;
 }
 
-.teacher-shortcuts > a > div:first-child {
-    display: flex !important;
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 12px !important;
+.teacher-group-icon svg { width: 25px; height: 25px; }
+.teacher-menu-group:hover .teacher-group-icon { transform: translateY(-2px) rotate(-4deg); }
+.teacher-menu-group[open] .teacher-group-icon { animation: teacher-icon-pulse 1.8s ease-in-out infinite; }
+
+.teacher-group-copy { display: grid; min-width: 0; gap: 3px; }
+.teacher-group-copy strong { color: #27324a; font-size: 14px; font-weight: 800; }
+.teacher-group-copy small { overflow: hidden; color: #8490a6; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-group-count {
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--tile-accent) 14%, white);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tile-accent) 7%, white);
+    color: var(--tile-accent);
+    font-size: 9px;
+    white-space: nowrap;
 }
 
-.teacher-shortcuts > a > div:first-child > div {
-    width: 42px !important;
-    height: 42px !important;
-    flex-shrink: 0;
-    border-radius: 13px !important;
-    background: color-mix(in srgb, var(--tile-accent) 11%, white) !important;
-    color: var(--tile-accent) !important;
+.teacher-group-chevron {
+    width: 16px;
+    height: 16px;
+    color: #94a3b8;
+    transition: transform .2s ease, color .2s ease;
 }
 
-.teacher-shortcuts > a > div:first-child > div svg {
-    width: 19px !important;
-    height: 19px !important;
+.teacher-menu-group[open] .teacher-group-chevron { transform: rotate(90deg); color: var(--tile-accent); }
+.teacher-shortcut-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 14px 14px;
+    animation: teacher-card-in .24s both;
 }
 
-.teacher-shortcuts > a > div:first-child > span {
-    display: -webkit-box;
-    overflow: hidden;
-    color: #27324a !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    line-height: 1.65;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+.teacher-shortcut-links a {
+    display: flex;
+    min-width: 0;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid #edf0f6;
+    border-radius: 12px;
+    background: #fff;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    transition: border-color .18s ease, color .18s ease, background .18s ease, transform .18s ease;
 }
 
-.teacher-shortcuts > a > svg {
-    position: absolute;
-    left: 13px;
-    bottom: 14px;
-    width: 14px !important;
-    height: 14px !important;
-    color: var(--tile-accent) !important;
-    opacity: .7;
+.teacher-shortcut-links a:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--tile-accent) 28%, white);
+    background: color-mix(in srgb, var(--tile-accent) 5%, white);
+    color: var(--tile-accent);
 }
 
-.teacher-shortcuts > a:nth-of-type(6n + 1) { --tile-accent: #059669; }
-.teacher-shortcuts > a:nth-of-type(6n + 2) { --tile-accent: #7c3aed; }
-.teacher-shortcuts > a:nth-of-type(6n + 3) { --tile-accent: #0891b2; }
-.teacher-shortcuts > a:nth-of-type(6n + 4) { --tile-accent: #2563eb; }
-.teacher-shortcuts > a:nth-of-type(6n + 5) { --tile-accent: #d97706; }
-.teacher-shortcuts > a:nth-of-type(6n) { --tile-accent: #db2777; }
+.teacher-shortcut-links a span { min-width: 0; }
+.teacher-shortcut-links a svg { width: 13px; height: 13px; flex: 0 0 13px; color: var(--tile-accent); opacity: .75; }
+.teacher-shortcut-links .teacher-shortcut-management { border-style: dashed; color: var(--tile-accent); }
 
 .teacher-dashboard > .px-5.py-6,
 .teacher-dashboard > .px-5.pb-6 {
@@ -401,7 +435,7 @@ html.dark body.teacher-dashboard-page {
 }
 
 html.dark .teacher-stats,
-html.dark .teacher-shortcuts > a,
+html.dark .teacher-menu-group,
 html.dark .teacher-today-card,
 html.dark .teacher-class-card,
 html.dark .teacher-bottom-nav {
@@ -418,7 +452,7 @@ html.dark .teacher-stat > div:first-child {
 }
 
 html.dark .teacher-section-title h2,
-html.dark .teacher-shortcuts > a > div:first-child > span {
+html.dark .teacher-group-copy strong {
     color: #f1f5f9 !important;
 }
 
@@ -428,8 +462,30 @@ html.dark .teacher-section-title > span {
     color: #b7c0d3;
 }
 
-html.dark .teacher-shortcuts > a > div:first-child > div {
-    background: color-mix(in srgb, var(--tile-accent) 20%, #1b2031) !important;
+html.dark .teacher-menu-group > summary {
+    color: #f1f5f9;
+}
+
+html.dark .teacher-group-icon {
+    border-color: color-mix(in srgb, var(--tile-accent) 30%, #1b2031);
+    background: color-mix(in srgb, var(--tile-accent) 20%, #1b2031);
+}
+
+html.dark .teacher-group-count {
+    border-color: color-mix(in srgb, var(--tile-accent) 30%, #1b2031);
+    background: color-mix(in srgb, var(--tile-accent) 16%, #1b2031);
+}
+
+html.dark .teacher-shortcut-links a {
+    border-color: #30354a;
+    background: #20263a;
+    color: #cbd5e1;
+}
+
+html.dark .teacher-shortcut-links a:hover {
+    border-color: color-mix(in srgb, var(--tile-accent) 44%, #30354a);
+    background: color-mix(in srgb, var(--tile-accent) 13%, #20263a);
+    color: #fff;
 }
 
 html.dark .teacher-today-card > div:first-child > span {
@@ -454,17 +510,18 @@ html.dark .teacher-bottom-nav a[href="dashboard.php"] {
 
 @media (min-width: 760px) {
     .teacher-shortcuts {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
-    }
-
-    .teacher-shortcuts > a {
-        min-height: 154px;
-        padding: 19px !important;
     }
 
     .teacher-hero {
         padding-top: 42px !important;
+    }
+}
+
+@media (max-width: 560px) {
+    .teacher-shortcuts {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -473,9 +530,19 @@ html.dark .teacher-bottom-nav a[href="dashboard.php"] {
         gap: 10px;
     }
 
-    .teacher-shortcuts > a {
-        min-height: 132px;
-        padding: 13px !important;
+    .teacher-shortcut-links {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-menu-group > summary {
+        grid-template-columns: 46px minmax(0, 1fr) auto 14px;
+        gap: 10px;
+        padding: 13px;
+    }
+
+    .teacher-group-icon {
+        width: 44px;
+        height: 44px;
     }
 
     .teacher-section-title h2 {
@@ -484,8 +551,18 @@ html.dark .teacher-bottom-nav a[href="dashboard.php"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .teacher-shortcuts > a {
+    .teacher-menu-group,
+    .teacher-group-icon,
+    .teacher-group-chevron,
+    .teacher-shortcut-links a {
         animation: none;
         transition: none;
     }
+
+    .teacher-menu-group[open] .teacher-group-icon { animation: none; }
+}
+
+@keyframes teacher-icon-pulse {
+    0%, 100% { box-shadow: 0 7px 16px color-mix(in srgb, var(--tile-accent) 12%, transparent); }
+    50% { box-shadow: 0 9px 22px color-mix(in srgb, var(--tile-accent) 26%, transparent); }
 }
