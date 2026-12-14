@@ -86,6 +86,8 @@ function admin_parent_icon_tiles(): array
         'class_toppers.php' => 'برترین‌های کلاس',
         'quiz.php' => 'آزمون تستی',
         'leitner.php' => 'جعبه لایتنر',
+        'virtual_class.php' => 'کلاس مجازی',
+        'educational_videos.php' => 'ویدیوهای آموزشی',
     ];
 }
 

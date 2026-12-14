@@ -142,6 +142,18 @@ $cancellationNoticesHtml = cancel_staff_notices_html($pdo);
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ورود با اثر انگشت</span>
 </a>
+<a href="../parent/virtual_class.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-green-500 transition-all active:scale-95">
+    <div class="w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.5 2.25L15 14.5v-4.5zm-11 8V6m0 12h7m-7-6h7m0-6h7a2 2 0 012 2v8a2 2 0 01-2 2h-7V6z"/></svg>
+    </div>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">کلاس مجازی</span>
+</a>
+<a href="../parent/educational_videos.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-fuchsia-500 transition-all active:scale-95">
+    <div class="w-12 h-12 rounded-xl bg-fuchsia-500 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9l5 3-5 3V9z"/></svg>
+    </div>
+    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ویدیوهای آموزشی</span>
+</a>
 <a href="../admin/password.php" class="col-span-2 bg-white dark:bg-zinc-800 rounded-2xl p-4 flex items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
                 <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center shrink-0">
                     <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>

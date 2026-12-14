@@ -65,13 +65,15 @@ $teacherShortcutGroups = [
         'class' => 'activity',
         'title' => 'فعالیت آموزشی',
         'description' => 'ابزارهای تمرین و یادگیری',
-        'count' => '۴ بخش',
+        'count' => '۶ بخش',
         'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H20v17H5.5A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 17.5A2.5 2.5 0 0 1 5.5 15H20M8 7h8m-8 4h5"/></svg>',
         'links' => [
             ['href' => 'leitner_box.php', 'label' => 'جعبه لایتنر'],
             ['href' => 'podcast.php', 'label' => 'پادکست'],
             ['href' => 'podcast_plus.php', 'label' => 'پادکست پلاس'],
             ['href' => 'quiz.php', 'label' => 'مرور سؤال'],
+            ['href' => '../parent/virtual_class.php', 'label' => 'کلاس مجازی'],
+            ['href' => '../parent/educational_videos.php', 'label' => 'ویدیوهای آموزشی'],
         ],
     ],
     [

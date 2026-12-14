@@ -43,6 +43,8 @@ function ze_admin_navigation(): array
         ],
         'آموزشگاه' => [
             ['title' => 'کلاس‌ها', 'href' => 'classes.php', 'icon' => 'school', 'roles' => ['admin', 'secretary']],
+            ['title' => 'کلاس مجازی', 'href' => 'virtual_classes.php', 'icon' => 'check'],
+            ['title' => 'ویدیوهای آموزشی', 'href' => 'educational_videos.php', 'icon' => 'message'],
             ['title' => 'دانش‌آموزان', 'href' => 'students.php', 'icon' => 'people', 'roles' => ['admin', 'secretary']],
             ['title' => 'معلمان', 'href' => 'teachers.php', 'icon' => 'people'],
             ['title' => 'سال و ترم', 'href' => 'academic_years.php', 'icon' => 'calendar'],
