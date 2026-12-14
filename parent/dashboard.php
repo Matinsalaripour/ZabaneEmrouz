@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/cancellations.php';
 require_once __DIR__ . '/../includes/exams.php';
 require_once __DIR__ . '/../includes/student_avatar.php';
 require_once __DIR__ . '/../includes/admin_icons.php';
+require_once __DIR__ . '/../includes/educational_features.php';
 require_role(['parent']);
 
 $settings = get_settings();
@@ -73,6 +74,9 @@ if (!$children) {
     }
     if (!$selectedChild) { $selectedChild = $children[0]; }
 }
+$virtualClassUnlocked = !$sharedGuestMode && $selectedChild
+    ? virtual_class_user_has_unlocked($pdo, 'parent', (int)$user['id'], (int)$selectedChild['id'])
+    : false;
 
 $avatarFlash = $_SESSION['student_avatar_flash'] ?? '';
 unset($_SESSION['student_avatar_flash']);
@@ -493,6 +497,18 @@ if ($selectedChild) {
         #parentDashboard .parent-quick-grid > a:nth-child(12) { --tile-accent: #8b5cf6; --tile-tint: #f5f3ff; }
         #parentDashboard .parent-quick-grid > a:nth-child(13) { --tile-accent: #0ea5e9; --tile-tint: #f0f9ff; }
         #parentDashboard .parent-quick-grid > a:nth-child(14) { --tile-accent: #fb923c; --tile-tint: #fff7ed; }
+        #parentDashboard .parent-quick-grid > a[data-parent-tile="virtual_class.php"] {
+            --tile-accent: #059669;
+            --tile-tint: #d1fae5;
+            border-color: #a7f3d0;
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5 58%, #ccfbf1);
+        }
+        #parentDashboard .parent-quick-grid > a[data-parent-tile="educational_videos.php"] {
+            --tile-accent: #c026d3;
+            --tile-tint: #fae8ff;
+            border-color: #f0abfc;
+            background: linear-gradient(135deg, #fae8ff, #fdf2f8 58%, #ede9fe);
+        }
 
         #parentDashboard .parent-quick-grid > a:nth-child(1) { animation-delay: 0s; }
         #parentDashboard .parent-quick-grid > a:nth-child(2) { animation-delay: .035s; }
@@ -863,6 +879,14 @@ if ($selectedChild) {
 
         html.dark #parentDashboard .parent-quick-grid > a {
             background: linear-gradient(145deg, #27272a, #18181b 82%);
+        }
+        html.dark #parentDashboard .parent-quick-grid > a[data-parent-tile="virtual_class.php"] {
+            border-color: #047857;
+            background: linear-gradient(135deg, #064e3b, #12312e 58%, #134e4a);
+        }
+        html.dark #parentDashboard .parent-quick-grid > a[data-parent-tile="educational_videos.php"] {
+            border-color: #a21caf;
+            background: linear-gradient(135deg, #581c87, #3b2344 58%, #701a75);
         }
 
         html.dark #parentDashboard .parent-quick-empty-slot {
@@ -1333,13 +1357,14 @@ try {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">جعبه لایتنر</span>
 </a>
-<a data-parent-tile="virtual_class.php" href="virtual_class.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-green-500 transition-all active:scale-95">
-    <div class="w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center">
+<a data-parent-tile="virtual_class.php" data-virtual-class-entry data-virtual-locked="<?= $virtualClassUnlocked ? '0' : '1' ?>" href="virtual_class.php" class="bg-gradient-to-br from-emerald-100 via-green-50 to-teal-100 dark:from-emerald-900/60 dark:via-zinc-900 dark:to-teal-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-emerald-200 dark:border-emerald-800 hover:border-green-500 transition-all active:scale-95 shadow-sm shadow-emerald-500/10">
+    <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.5 2.25L15 14.5v-4.5zm-11 8V6m0 12h7m-7-6h7m0-6h7a2 2 0 012 2v8a2 2 0 01-2 2h-7V6z"/></svg>
+        <?= virtual_class_lock_badge(!$virtualClassUnlocked) ?>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">کلاس مجازی</span>
 </a>
-<a data-parent-tile="educational_videos.php" href="educational_videos.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-fuchsia-500 transition-all active:scale-95">
+<a data-parent-tile="educational_videos.php" href="educational_videos.php" class="bg-gradient-to-br from-fuchsia-100 via-pink-50 to-violet-100 dark:from-fuchsia-900/50 dark:via-zinc-900 dark:to-violet-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-fuchsia-200 dark:border-fuchsia-800 hover:border-fuchsia-500 transition-all active:scale-95 shadow-sm shadow-fuchsia-500/10">
     <div class="w-12 h-12 rounded-xl bg-fuchsia-500 flex items-center justify-center">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9l5 3-5 3V9z"/></svg>
     </div>
@@ -1501,7 +1526,7 @@ try {
             }
 
             const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>';
-            const allowedPages = new Set(['about.php', 'podcast.php', 'podcast_plus.php', 'quiz.php', 'leitner.php', 'educational_videos.php']);
+            const allowedPages = new Set(['about.php', 'podcast.php', 'podcast_plus.php', 'quiz.php', 'leitner.php', 'educational_videos.php', 'virtual_class.php']);
 
             function lockLink(link, anchor, isNav) {
                 link.addEventListener('click', event => {
@@ -1536,9 +1561,11 @@ try {
                 if (event.key === 'Escape' && notice.classList.contains('is-visible')) hideNotice();
             });
             <?php if ($showLockedNotice): ?>showNotice(null);<?php endif; ?>
+
         })();
     </script>
     <?php endif; ?>
 
+    <?= virtual_class_ui_assets() ?>
 </body>
 </html>

@@ -34,12 +34,13 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $categoryId = (int)($_POST['category_id'] ?? 0);
         $title = mb_substr(trim((string)($_POST['title'] ?? '')), 0, 200);
         $url = trim((string)($_POST['aparat_url'] ?? ''));
+        $embedUrl = aparat_embed_url($url);
         $chapter = trim((string)($_POST['chapter_number'] ?? ''));
         $chapterNumber = $chapter === '' ? null : filter_var($chapter, FILTER_VALIDATE_INT);
         $sort = max(0, (int)($_POST['sort_order'] ?? 0));
         $published = !empty($_POST['is_published']) ? 1 : 0;
         if ($title === '') $errors[] = 'عنوان ویدیو الزامی است.';
-        if (aparat_embed_url($url) === null) $errors[] = 'لینک آپارات معتبر نیست؛ لینک اشتراک یا لینک embed را وارد کنید.';
+        if ($embedUrl === null) $errors[] = 'لینک آپارات معتبر نیست؛ لینک ویدیو یا کد embed آپارات را وارد کنید.';
         if ($chapterNumber !== null && ($chapterNumber === false || $chapterNumber < 1)) $errors[] = 'شماره فصل معتبر نیست.';
         if ($categoryId > 0) {
             $st = $pdo->prepare("SELECT COUNT(*) FROM educational_video_categories WHERE id=?");
@@ -51,12 +52,12 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $chap = $chapterNumber === false ? null : $chapterNumber;
             if ($id) {
                 $pdo->prepare("UPDATE educational_videos SET category_id=?, title=?, aparat_url=?, chapter_number=?, sort_order=?, is_published=? WHERE id=?")
-                    ->execute([$cat, $title, $url, $chap, $sort, $published, $id]);
+                    ->execute([$cat, $title, $embedUrl, $chap, $sort, $published, $id]);
                 $flash = 'ویدیو ذخیره شد.';
             } else {
                 $pdo->prepare("INSERT INTO educational_videos (category_id,title,aparat_url,chapter_number,sort_order,is_published,created_by)
                                VALUES (?,?,?,?,?,?,?)")
-                    ->execute([$cat, $title, $url, $chap, $sort, $published, (int)current_user()['id']]);
+                    ->execute([$cat, $title, $embedUrl, $chap, $sort, $published, (int)current_user()['id']]);
                 $flash = 'ویدیو آموزشی اضافه شد.';
             }
         }
@@ -125,7 +126,7 @@ if (!$ready) {
         <form method="POST" class="space-y-2">
             <input type="hidden" name="action" value="save_video">
             <input type="text" name="title" required maxlength="200" placeholder="عنوان ویدیو" class="<?= UI_INPUT ?>">
-            <input type="url" name="aparat_url" required dir="ltr" placeholder="لینک اشتراک آپارات یا لینک embed" class="<?= UI_INPUT ?>">
+            <textarea name="aparat_url" required dir="ltr" rows="3" placeholder="لینک ویدیو یا کد embed آپارات را اینجا جایگذاری کنید" class="<?= UI_INPUT ?>"></textarea>
             <select name="category_id" class="<?= UI_INPUT ?>">
                 <option value="0">بدون بخش</option>
                 <?php foreach ($categories as $category): ?>

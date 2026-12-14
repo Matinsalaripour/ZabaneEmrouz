@@ -324,6 +324,25 @@ body.teacher-dashboard-page {
     color: var(--tile-accent);
 }
 
+.teacher-shortcut-links a.teacher-feature-tile--virtual {
+    --tile-accent: #059669;
+    border-color: #a7f3d0;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5 68%, #ccfbf1);
+    color: #065f46;
+}
+
+.teacher-shortcut-links a.teacher-feature-tile--videos {
+    --tile-accent: #c026d3;
+    border-color: #f5d0fe;
+    background: linear-gradient(135deg, #fdf4ff, #fce7f3 68%, #ede9fe);
+    color: #86198f;
+}
+
+.teacher-shortcut-links a.teacher-feature-tile--virtual:hover,
+.teacher-shortcut-links a.teacher-feature-tile--videos:hover {
+    filter: saturate(1.12);
+}
+
 .teacher-shortcut-links a span { min-width: 0; }
 .teacher-shortcut-links a svg { width: 13px; height: 13px; flex: 0 0 13px; color: var(--tile-accent); opacity: .75; }
 .teacher-shortcut-links .teacher-shortcut-management { border-style: dashed; color: var(--tile-accent); }
@@ -486,6 +505,18 @@ html.dark .teacher-shortcut-links a:hover {
     border-color: color-mix(in srgb, var(--tile-accent) 44%, #30354a);
     background: color-mix(in srgb, var(--tile-accent) 13%, #20263a);
     color: #fff;
+}
+
+html.dark .teacher-shortcut-links a.teacher-feature-tile--virtual {
+    border-color: #065f46;
+    background: linear-gradient(135deg, #064e3b, #172b35 68%, #134e4a);
+    color: #d1fae5;
+}
+
+html.dark .teacher-shortcut-links a.teacher-feature-tile--videos {
+    border-color: #86198f;
+    background: linear-gradient(135deg, #581c87, #31213c 68%, #701a75);
+    color: #fae8ff;
 }
 
 html.dark .teacher-today-card > div:first-child > span {

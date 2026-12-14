@@ -63,33 +63,34 @@ ui_page_start('کلاس مجازی', $back, '../', false);
     <p class="text-xs text-zinc-500 text-center py-10">هنوز لینکی برای کلاس‌های شما ثبت نشده است.</p>
 <?php else: ?>
     <?php foreach ($links as $link): ?>
-        <?php $unlocked = $role === 'secretary' || (int)$link['is_unlocked'] === 1; ?>
+        <?php $unlocked = (int)$link['is_unlocked'] === 1; ?>
         <?php if ($unlocked): ?>
-        <a href="<?= e($link['room_url']) ?>" target="_blank" rel="noopener" class="block rounded-2xl border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/30 p-4">
+        <a href="<?= e($link['room_url']) ?>" target="_blank" rel="noopener" class="block rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 via-white to-teal-100 dark:from-emerald-950/70 dark:via-zinc-900 dark:to-teal-950/60 p-4 shadow-sm shadow-emerald-500/10">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-zinc-900 dark:text-white"><?= e($link['title'] ?: $link['class_name']) ?></h2>
                     <p class="text-[11px] text-zinc-500 mt-1"><?= e($link['class_name']) ?> · ورود به اسکای‌روم</p>
                 </div>
-                <span class="w-11 h-11 rounded-xl bg-green-500 text-white flex items-center justify-center">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.5 2.25L15 14.5v-4.5zm-11 8V6m0 12h7m-7-6h7m0-6h7a2 2 0 012 2v8a2 2 0 01-2 2h-7V6z"/></svg>
                 </span>
             </div>
         </a>
         <?php else: ?>
-        <div class="block rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 p-4 opacity-80">
+        <button type="button" data-virtual-class-entry data-virtual-locked="1" class="relative block w-full rounded-2xl border border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-100 dark:from-amber-950/50 dark:via-zinc-900 dark:to-rose-950/40 p-4 text-right shadow-sm shadow-orange-500/10">
             <div class="flex items-center justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-zinc-900 dark:text-white"><?= e($link['title'] ?: $link['class_name']) ?></h2>
-                    <p class="text-[11px] text-zinc-500 mt-1"><?= e($link['class_name']) ?> · هنوز قفل است</p>
+                    <p class="text-[11px] text-amber-700 dark:text-amber-300 mt-1"><?= e($link['class_name']) ?> · برای فعال‌سازی منتظر مدیر باشید</p>
                 </div>
-                <span class="w-11 h-11 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300 flex items-center justify-center" title="قفل">
+                <span class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20" title="قفل">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/></svg>
                 </span>
             </div>
-        </div>
+        </button>
         <?php endif; ?>
     <?php endforeach; ?>
 <?php endif; ?>
 </section>
+<?= virtual_class_ui_assets() ?>
 <?php ui_page_end(); ?>

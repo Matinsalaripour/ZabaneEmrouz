@@ -514,6 +514,10 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
   transition: transform .17s ease, border-color .17s ease, background .17s ease, box-shadow .17s ease;
 }
 .ze-admin .ze-dashboard-shortcut-grid > a:hover { border-color: color-mix(in srgb, var(--ze-primary) 38%, var(--ze-border)) !important; color: var(--ze-primary) !important; background: var(--ze-surface-muted) !important; box-shadow: var(--ze-shadow-sm); transform: translateY(-2px); }
+.ze-admin .ze-dashboard-shortcut-grid > a[href="virtual_classes.php"] { border-color: #a7f3d0 !important; color: #047857 !important; background: linear-gradient(135deg, #d1fae5, #ecfdf5 58%, #ccfbf1) !important; }
+.ze-admin .ze-dashboard-shortcut-grid > a[href="educational_videos.php"] { border-color: #f0abfc !important; color: #a21caf !important; background: linear-gradient(135deg, #fae8ff, #fdf2f8 58%, #ede9fe) !important; }
+.ze-admin .ze-dashboard-shortcut-grid > a[href="virtual_classes.php"]:hover { border-color: #34d399 !important; background: linear-gradient(135deg, #a7f3d0, #d1fae5 58%, #99f6e4) !important; }
+.ze-admin .ze-dashboard-shortcut-grid > a[href="educational_videos.php"]:hover { border-color: #e879f9 !important; background: linear-gradient(135deg, #f5d0fe, #fbcfe8 58%, #ddd6fe) !important; }
 .ze-admin .ze-dashboard-shortcut-grid > a:active { transform: scale(.98); }
 .ze-admin .ze-dashboard-shortcut-grid > a[draggable="true"] { cursor: grab; }
 .ze-admin .ze-dashboard-shortcut-grid > a.is-dragging { opacity: .4; cursor: grabbing; }
@@ -544,6 +548,8 @@ html.dark .ze-admin .ze-dashboard-stat--indigo { --ze-stat-soft: #292e4a; }
 .ze-admin .ze-dashboard-shortcut-grid > a > div[class~="bg-lime-600"] { background: linear-gradient(145deg, #9ab83b, #799a24) !important; }
 .ze-admin .ze-dashboard-shortcut-grid > a > div[class~="bg-emerald-600"] { background: linear-gradient(145deg, #46b89d, #25957c) !important; }
 .ze-admin .ze-dashboard-shortcut-grid > a > div[class~="bg-white"] { background: var(--ze-surface) !important; }
+html.dark .ze-admin .ze-dashboard-shortcut-grid > a[href="virtual_classes.php"] { border-color: #047857 !important; color: #d1fae5 !important; background: linear-gradient(135deg, #064e3b, #12312e 58%, #134e4a) !important; }
+html.dark .ze-admin .ze-dashboard-shortcut-grid > a[href="educational_videos.php"] { border-color: #a21caf !important; color: #fae8ff !important; background: linear-gradient(135deg, #581c87, #3b2344 58%, #701a75) !important; }
 
 .ze-admin .ze-dashboard-activity { position: sticky; top: 94px; }
 .ze-admin .ze-dashboard-activity-list { max-height: min(68vh, 650px); overflow: auto; overscroll-behavior: contain; scrollbar-color: var(--ze-border) transparent; scrollbar-width: thin; }

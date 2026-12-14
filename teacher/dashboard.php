@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/ClassSchedule.php';
 require_once __DIR__ . '/../includes/leitner.php';
+require_once __DIR__ . '/../includes/educational_features.php';
 require_role(['teacher']);
 
 $settings = get_settings();
@@ -60,10 +61,11 @@ $stmt = $pdo->prepare("SELECT COUNT(*) FROM messages WHERE recipient_role='teach
 $stmt->execute([$teacherId]);
 $unreadMessageCount = (int)$stmt->fetchColumn();
 $canManageQuiz = teacher_has_leitner_access($pdo, (int)$user['id']);
+$virtualClassUnlocked = virtual_class_user_has_unlocked($pdo, 'teacher', (int)$user['id']);
 $teacherShortcutGroups = [
     [
         'class' => 'activity',
-        'title' => 'فعالیت آموزشی',
+        'title' => 'محتوای آموزشی',
         'description' => 'ابزارهای تمرین و یادگیری',
         'count' => '۶ بخش',
         'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H20v17H5.5A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 17.5A2.5 2.5 0 0 1 5.5 15H20M8 7h8m-8 4h5"/></svg>',
@@ -78,7 +80,7 @@ $teacherShortcutGroups = [
     ],
     [
         'class' => 'content',
-        'title' => 'محتوای آموزشی',
+        'title' => 'فعالیت آموزشی',
         'description' => 'پیگیری پیشرفت دانش‌آموزان',
         'count' => '۳ بخش',
         'icon' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15M8 7h8m-8 4h5"/><path d="m18 3 .7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8-1.8-.7 1.8-.7z"/></svg>',
@@ -124,7 +126,7 @@ $teacherShortcutGroups = [
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
-    <link href="../assets/css/teacher-dashboard.css?v=2" rel="stylesheet">
+    <link href="../assets/css/teacher-dashboard.css?v=3" rel="stylesheet">
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
 <body class="teacher-dashboard-page bg-zinc-100 dark:bg-zinc-950">
@@ -185,8 +187,9 @@ $teacherShortcutGroups = [
                     </summary>
                     <div class="teacher-shortcut-links">
                         <?php foreach ($group['links'] as $link): ?>
-                        <a href="<?= e($link['href']) ?>">
+                        <a href="<?= e($link['href']) ?>" class="<?= $link['label'] === 'کلاس مجازی' ? 'teacher-feature-tile teacher-feature-tile--virtual' : ($link['label'] === 'ویدیوهای آموزشی' ? 'teacher-feature-tile teacher-feature-tile--videos' : '') ?>"<?= $link['label'] === 'کلاس مجازی' ? ' data-virtual-class-entry data-virtual-locked="' . ($virtualClassUnlocked ? '0' : '1') . '"' : '' ?>>
                             <span><?= e($link['label']) ?></span>
+                            <?php if ($link['label'] === 'کلاس مجازی'): ?><?= virtual_class_lock_badge(!$virtualClassUnlocked) ?><?php endif; ?>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                         </a>
                         <?php endforeach; ?>
@@ -341,6 +344,7 @@ $teacherShortcutGroups = [
     </nav>
 
     <?= theme_toggle_script() ?>
+    <?= virtual_class_ui_assets() ?>
     <script src="../assets/js/date-picker.js?v=1.4"></script>
 
 </body>
