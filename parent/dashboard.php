@@ -1361,10 +1361,10 @@ try {
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">جعبه لایتنر</span>
 </a>
-<a data-parent-tile="virtual_class.php" data-virtual-class-entry data-virtual-locked="<?= $virtualClassUnlocked ? '0' : '1' ?>" href="virtual_class.php" class="bg-gradient-to-br from-emerald-100 via-green-50 to-teal-100 dark:from-emerald-900/60 dark:via-zinc-900 dark:to-teal-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-emerald-200 dark:border-emerald-800 hover:border-green-500 transition-all active:scale-95 shadow-sm shadow-emerald-500/10">
+<a data-parent-tile="virtual_class.php" <?php if (!$sharedGuestMode): ?>data-virtual-class-entry data-virtual-locked="<?= $virtualClassUnlocked ? '0' : '1' ?>"<?php endif; ?> href="virtual_class.php" class="bg-gradient-to-br from-emerald-100 via-green-50 to-teal-100 dark:from-emerald-900/60 dark:via-zinc-900 dark:to-teal-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-emerald-200 dark:border-emerald-800 hover:border-green-500 transition-all active:scale-95 shadow-sm shadow-emerald-500/10">
     <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.5 2.25L15 14.5v-4.5zm-11 8V6m0 12h7m-7-6h7m0-6h7a2 2 0 012 2v8a2 2 0 01-2 2h-7V6z"/></svg>
-        <?= virtual_class_lock_badge(!$virtualClassUnlocked) ?>
+        <?= $sharedGuestMode ? '' : virtual_class_lock_badge(!$virtualClassUnlocked) ?>
     </div>
     <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">کلاس مجازی</span>
 </a>
@@ -1530,7 +1530,7 @@ try {
             }
 
             const lockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>';
-            const allowedPages = new Set(['about.php', 'podcast.php', 'podcast_plus.php', 'quiz.php', 'leitner.php', 'educational_videos.php', 'virtual_class.php']);
+            const allowedPages = new Set(['about.php', 'podcast.php', 'podcast_plus.php', 'quiz.php', 'leitner.php']);
 
             function lockLink(link, anchor, isNav) {
                 link.addEventListener('click', event => {
