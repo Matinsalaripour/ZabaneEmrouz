@@ -79,108 +79,94 @@ $filterUrl = static function (int $category, string $chapter = ''): string {
     return 'educational_videos.php' . ($query ? '?' . http_build_query($query) : '');
 };
 
-$videoGroups = [];
-foreach ($videos as $video) {
-    $key = $video['chapter_number'] === null ? 'none' : (string)(int)$video['chapter_number'];
-    $videoGroups[$key][] = $video;
-}
-
 ui_page_start('ویدیوهای آموزشی', $back, '../', false);
 ?>
 <style>
-.ev-page{min-height:calc(100vh - 76px);padding:14px 14px 34px;background:radial-gradient(ellipse at 50% 0,rgba(168,85,247,.11),transparent 42%),#fafafa}
-html.dark .ev-page{background:radial-gradient(ellipse at 50% 0,rgba(168,85,247,.15),transparent 42%),#09090b}
-.ev-hero{position:relative;isolation:isolate;overflow:hidden;padding:22px 20px 20px;border:1px solid rgba(255,255,255,.16);border-radius:28px;color:#fff;background:linear-gradient(125deg,#312e81 0%,#6d28d9 48%,#c026d3 100%);box-shadow:0 18px 42px rgba(109,40,217,.2)}
-.ev-hero:before,.ev-hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
-.ev-hero:before{width:205px;height:205px;top:-115px;left:-42px;background:#67e8f9;filter:blur(75px);opacity:.37}
-.ev-hero:after{width:180px;height:180px;right:-65px;bottom:-130px;background:#f0abfc;filter:blur(62px);opacity:.5}
-.ev-hero-art{position:absolute;left:18px;top:24px;width:92px;height:92px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.04));box-shadow:inset 0 1px rgba(255,255,255,.25),0 12px 30px rgba(30,27,75,.22);transform:rotate(-7deg)}
-.ev-hero-art:before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.16);border-radius:22px}
-.ev-hero-art svg{width:38px;height:38px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
-.ev-kicker{display:flex;align-items:center;gap:7px;color:#f5d0fe;font-size:10px;font-weight:800;letter-spacing:.04em}
-.ev-kicker i{width:7px;height:7px;border-radius:50%;background:#a7f3d0;box-shadow:0 0 0 4px rgba(167,243,208,.16),0 0 14px #6ee7b7}
-.ev-hero h2{max-width:70%;margin:12px 0 5px;font-size:22px;line-height:1.55;font-weight:900}
-.ev-hero h2 span{color:#cffafe;text-shadow:0 0 20px rgba(103,232,249,.4)}
-.ev-hero p{max-width:72%;margin:0;color:rgba(255,255,255,.77);font-size:11px;line-height:1.9}
-.ev-hero-bottom{display:flex;align-items:center;gap:8px;margin-top:18px}
-.ev-stat{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(255,255,255,.17);border-radius:15px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px)}
-.ev-stat strong{font-size:14px}.ev-stat span{font-size:9px;color:rgba(255,255,255,.76)}
-.ev-section-head{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:22px 3px 11px}
-.ev-section-head h2{margin:0;color:#18181b;font-size:14px;font-weight:900}
-.ev-section-head p{margin:3px 0 0;color:#71717a;font-size:10px}
-html.dark .ev-section-head h2{color:#fafafa}html.dark .ev-section-head p{color:#a1a1aa}
-.ev-count{white-space:nowrap;padding:6px 10px;border:1px solid #e9d5ff;border-radius:999px;color:#7e22ce;background:#faf5ff;font-size:9px;font-weight:800}
-html.dark .ev-count{border-color:#581c87;color:#e9d5ff;background:rgba(88,28,135,.28)}
-.ev-category-row,.ev-chapter-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
-.ev-category-row::-webkit-scrollbar,.ev-chapter-row::-webkit-scrollbar{display:none}
-.ev-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid #e4e4e7;border-radius:15px;color:#52525b;background:rgba(255,255,255,.88);font-size:10px;font-weight:700;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
-.ev-chip:hover{transform:translateY(-2px);border-color:#c084fc;box-shadow:0 7px 18px rgba(126,34,206,.1)}
-.ev-chip.is-active{border-color:transparent;color:#fff;background:linear-gradient(115deg,#7c3aed,#c026d3);box-shadow:0 7px 18px rgba(126,34,206,.23)}
-.ev-chip small{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:8px;color:#71717a;background:#f4f4f5;font-size:9px}
-.ev-chip.is-active small{color:#fff;background:rgba(255,255,255,.2)}
-html.dark .ev-chip{border-color:#3f3f46;color:#d4d4d8;background:#18181b}
-html.dark .ev-chip.is-active{border-color:transparent;color:#fff;background:linear-gradient(115deg,#7c3aed,#c026d3)}
-html.dark .ev-chip small{color:#d4d4d8;background:#27272a}
-html.dark .ev-chip.is-active small{color:#fff;background:rgba(255,255,255,.2)}
-.ev-chapter-card{padding:11px;border:1px solid #e4e4e7;border-radius:21px;background:rgba(255,255,255,.72)}
-html.dark .ev-chapter-card{border-color:#27272a;background:rgba(24,24,27,.7)}
-.ev-chapter-head{display:flex;align-items:center;gap:9px;margin:2px 2px 10px}
-.ev-chapter-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;color:#7c3aed;background:linear-gradient(145deg,#ede9fe,#fae8ff)}
-html.dark .ev-chapter-icon{color:#e9d5ff;background:linear-gradient(145deg,#4c1d95,#701a75)}
-.ev-chapter-icon svg{width:17px;height:17px}
-.ev-chapter-head h3{margin:0;color:#18181b;font-size:12px;font-weight:900}
-.ev-chapter-head p{margin:2px 0 0;color:#71717a;font-size:9px}
-html.dark .ev-chapter-head h3{color:#fafafa}html.dark .ev-chapter-head p{color:#a1a1aa}
-.ev-video-grid{display:grid;grid-template-columns:1fr;gap:11px}
-.ev-video-card{overflow:hidden;border:1px solid #e4e4e7;border-radius:19px;background:#fff;box-shadow:0 7px 20px rgba(24,24,27,.045);transition:transform .24s,border-color .24s,box-shadow .24s}
-.ev-video-card:hover{transform:translateY(-3px);border-color:#d8b4fe;box-shadow:0 15px 28px rgba(126,34,206,.11)}
-html.dark .ev-video-card{border-color:#3f3f46;background:#18181b;box-shadow:0 8px 20px rgba(0,0,0,.18)}
-.ev-frame{position:relative;aspect-ratio:16/9;background:radial-gradient(circle at 50% 45%,#27213d,#09090b 70%);overflow:hidden}
-.ev-frame:after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.08);pointer-events:none}
-.ev-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ev-video-meta{padding:12px 13px 13px}
-.ev-video-title{display:flex;align-items:flex-start;gap:8px}
-.ev-play-icon{flex:0 0 27px;display:grid;place-items:center;width:27px;height:27px;border-radius:9px;color:#7c3aed;background:#f3e8ff}
-.ev-play-icon svg{width:13px;height:13px}
-html.dark .ev-play-icon{color:#e9d5ff;background:#3b0764}
-.ev-video-title h4{margin:2px 0 0;color:#18181b;font-size:12px;line-height:1.8;font-weight:800}
-html.dark .ev-video-title h4{color:#fafafa}
-.ev-video-sub{margin:8px 0 0;padding-right:35px;color:#71717a;font-size:9px}
-html.dark .ev-video-sub{color:#a1a1aa}
-.ev-empty{padding:30px 18px;border:1px dashed #d4d4d8;border-radius:23px;text-align:center;background:rgba(255,255,255,.65)}
-.ev-empty svg{width:35px;height:35px;margin:0 auto 10px;color:#a78bfa}
-.ev-empty h2{margin:0;color:#27272a;font-size:13px;font-weight:900}
-.ev-empty p{margin:5px 0 0;color:#71717a;font-size:10px;line-height:1.8}
-html.dark .ev-empty{border-color:#3f3f46;background:rgba(24,24,27,.6)}
-html.dark .ev-empty h2{color:#f4f4f5}html.dark .ev-empty p{color:#a1a1aa}
-.ev-chip:focus-visible{outline:2px solid #a855f7;outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.ev-chip,.ev-video-card{transition:none}}
+.ev-page{min-height:calc(100vh - 76px);padding:14px 14px 34px;color:#fff;background:radial-gradient(ellipse at 50% -12%,rgba(147,51,234,.2),transparent 38%),#09090b}
+.ev-hero{position:relative;isolation:isolate;overflow:hidden;margin:8px 4px 22px;padding:22px 20px 19px;min-height:220px;border:1px solid rgba(232,121,249,.22);border-radius:28px;background:linear-gradient(135deg,rgba(76,29,149,.7),rgba(24,24,45,.96) 58%,rgba(49,18,68,.9));box-shadow:0 20px 50px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)}
+.ev-hero:before,.ev-hero:after{content:"";position:absolute;z-index:-1;border-radius:999px;pointer-events:none}
+.ev-hero:before{width:220px;height:220px;top:-105px;left:-66px;background:#d946ef;filter:blur(72px);opacity:.32}
+.ev-hero:after{width:160px;height:160px;right:14%;bottom:-120px;background:#6366f1;filter:blur(65px);opacity:.4}
+.ev-hero-art{position:absolute;left:19px;top:38px;width:100px;height:100px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04));transform:rotate(-7deg)}
+.ev-hero-art svg{width:36px;height:36px;color:#fff}
+.ev-hero-kicker{display:flex;align-items:center;gap:7px;color:#f5d0fe;font-size:10px;font-weight:700}
+.ev-hero-kicker i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.13),0 0 13px rgba(74,222,128,.8)}
+.ev-hero h2{position:relative;z-index:1;max-width:74%;margin:15px 0 6px;color:#fff;font-size:22px;line-height:1.5;font-weight:900}
+.ev-hero h2 span{color:#f0abfc}
+.ev-hero p{position:relative;z-index:1;max-width:74%;margin:0;color:rgba(244,244,245,.72);font-size:11px;line-height:1.9}
+.ev-hero-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
+.ev-hero-count{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.76);font-size:10px}
+.ev-hero-count strong{color:#fff;font-size:18px;line-height:1}
+.ev-section-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:0 7px 12px}
+.ev-section-heading h2{margin:0;color:#fff;font-size:15px;font-weight:800}
+.ev-section-heading p{margin:3px 0 0;color:#a1a1aa;font-size:10px}
+.ev-count{white-space:nowrap;padding:6px 10px;border:1px solid rgba(232,121,249,.18);border-radius:999px;color:#f0abfc;background:rgba(217,70,239,.09);font-size:9px;font-weight:700}
+.ev-category-row{display:flex;gap:8px;overflow-x:auto;padding:2px 6px 8px;scrollbar-width:none}
+.ev-category-row::-webkit-scrollbar{display:none}
+.ev-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 13px;border:1px solid rgba(255,255,255,.08);border-radius:999px;color:#d4d4d8;background:linear-gradient(140deg,rgba(39,39,42,.95),rgba(24,24,27,.92));font-size:10px;font-weight:600;text-decoration:none}
+.ev-chip.is-active{border-color:transparent;color:#fff;background:linear-gradient(115deg,#d946ef,#8b5cf6);box-shadow:0 5px 18px rgba(192,132,252,.25)}
+.ev-chip small{color:#a1a1aa;font-size:9px}
+.ev-chip.is-active small{color:#fff}
+.ev-chapter-filter{margin:5px 7px 16px}
+.ev-chapter-filter label{display:block;margin-bottom:6px;color:#a1a1aa;font-size:10px}
+.ev-chapter-filter select{width:100%;padding:10px 12px;border:1px solid #3f3f46;border-radius:13px;color:#e4e4e7;background:#18181b;font-size:11px}
+.ev-list{padding:0 6px}
+.ev-row{position:relative;display:flex;width:100%;min-height:78px;align-items:center;gap:12px;margin-bottom:9px;padding:10px;border:1px solid rgba(255,255,255,.075);border-radius:18px;color:#fff;text-align:right;background:linear-gradient(110deg,rgba(39,39,42,.96),rgba(24,24,27,.96));box-shadow:0 7px 18px rgba(0,0,0,.12);transition:transform .2s,border-color .2s,background .2s}
+.ev-row:hover{transform:translateY(-2px);border-color:rgba(232,121,249,.32)}
+.ev-row:focus-visible,.ev-chip:focus-visible{outline:2px solid #e879f9;outline-offset:3px}
+.ev-row-icon{display:grid;flex:0 0 54px;width:54px;height:54px;place-items:center;border:1px solid rgba(255,255,255,.13);border-radius:14px;color:#fff;background:linear-gradient(145deg,#c026d3,#7c3aed);box-shadow:0 4px 14px rgba(0,0,0,.24)}
+.ev-row-icon svg{width:22px;height:22px}
+.ev-row-copy{flex:1;min-width:0}
+.ev-row-copy strong{display:block;overflow:hidden;color:#fafafa;font-size:12px;line-height:1.8;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.ev-row-copy small{display:block;margin-top:3px;overflow:hidden;color:#a1a1aa;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.ev-row-play{display:grid;flex:0 0 32px;width:32px;height:32px;place-items:center;border-radius:50%;color:#fff;background:rgba(232,121,249,.14)}
+.ev-row-play svg{width:15px;height:15px}
+.ev-empty{margin:18px 6px 0;padding:30px 18px;border:1px solid rgba(232,121,249,.2);border-radius:22px;text-align:center;background:radial-gradient(circle at 50% 0,rgba(168,85,247,.16),transparent 58%),linear-gradient(145deg,#18131f,#18181b)}
+.ev-empty svg{width:38px;height:38px;margin:0 auto 10px;color:#e879f9}
+.ev-empty h2{margin:0;color:#f4f4f5;font-size:13px;font-weight:900}
+.ev-empty p{margin:5px 0 0;color:#a1a1aa;font-size:10px;line-height:1.8}
+.ev-player[hidden]{display:none}
+.ev-player{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+.ev-player-card{width:min(100%,520px);overflow:hidden;border:1px solid rgba(232,121,249,.24);border-radius:22px;background:#18181b;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.ev-player-head{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.ev-player-head h2{flex:1;overflow:hidden;margin:0;color:#fafafa;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.ev-player-close{display:grid;width:34px;height:34px;place-items:center;border:1px solid #3f3f46;border-radius:11px;color:#e4e4e7;background:#27272a}
+.ev-player-close svg{width:17px;height:17px}
+.ev-player-frame{position:relative;aspect-ratio:16/9;background:#09090b}
+.ev-player-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(max-width:360px){.ev-hero{padding-inline:15px}.ev-hero-art{left:8px;transform:scale(.82) rotate(-7deg)}.ev-hero h2,.ev-hero p{max-width:78%}}
+@media(prefers-reduced-motion:reduce){.ev-row{transition:none}}
 </style>
 
 <main class="ev-page">
     <?php if (!$ready): ?>
     <div class="ev-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+        <h2>ویدیوهای آموزشی</h2>
         <p>برای فعال‌شدن ویدیوهای آموزشی، ابتدا migration شمارهٔ ۱۴ را اجرا کنید.</p>
+    </div>
+    <?php elseif (!$videos && !$categories): ?>
+    <div class="ev-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+        <h2>هنوز ویدیویی منتشر نشده است</h2>
+        <p>ویدیوهای تازه به‌زودی در اینجا قرار می‌گیرند.</p>
     </div>
     <?php else: ?>
     <section class="ev-hero" aria-label="کتابخانه ویدیوهای آموزشی">
         <div class="ev-hero-art" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/><path d="M7 2v3m10-3v3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
         </div>
-        <div class="ev-kicker"><i></i> کتابخانهٔ تصویری زبان امروز</div>
-        <h2>یادگیری را <span>تماشا کن</span></h2>
-        <p>درس‌ها را بخش‌بندی‌شده ببین، فصل دلخواهت را انتخاب کن و قدم‌به‌قدم پیش برو.</p>
+        <div class="ev-hero-kicker"><i></i> استودیو تصویری زبان امروز</div>
+        <h2>یادگیری، با یک <span>پلی</span> تازه</h2>
+        <p>یک درس را انتخاب کن و همراه ویدیو قدم‌به‌قدم پیش برو.</p>
         <div class="ev-hero-bottom">
-            <div class="ev-stat"><strong><?= ui_fa_digits((string)$stats['videos']) ?></strong><span>ویدیوی منتشرشده</span></div>
-            <div class="ev-stat"><strong><?= ui_fa_digits((string)$stats['categories']) ?></strong><span>بخش آموزشی</span></div>
+            <div class="ev-count"><?= ui_fa_digits((string)$stats['categories']) ?> بخش آموزشی</div>
+            <div class="ev-hero-count"><strong><?= ui_fa_digits((string)$stats['videos']) ?></strong><span>ویدیو<br>برای تماشا</span></div>
         </div>
     </section>
 
-    <section aria-labelledby="evCategoriesTitle">
-        <div class="ev-section-head">
-            <div><h2 id="evCategoriesTitle">مسیر یادگیری</h2><p>یک بخش را برای دیدن ویدیوهایش انتخاب کن</p></div>
-            <span class="ev-count"><?= $selectedCategory > 0 ? 'بخش انتخاب‌شده' : 'همهٔ بخش‌ها' ?></span>
-        </div>
+    <?php if ($categories): ?>
+    <section aria-label="دسته‌بندی ویدیوها">
         <div class="ev-category-row">
             <a href="<?= e($filterUrl(0)) ?>" class="ev-chip <?= $selectedCategory === 0 ? 'is-active' : '' ?>">
                 <span>همهٔ ویدیوها</span><small><?= ui_fa_digits((string)$stats['videos']) ?></small>
@@ -192,69 +178,98 @@ html.dark .ev-empty h2{color:#f4f4f5}html.dark .ev-empty p{color:#a1a1aa}
             <?php endforeach; ?>
         </div>
     </section>
+    <?php endif; ?>
 
     <?php if ($chapters): ?>
-    <section aria-labelledby="evChaptersTitle">
-        <div class="ev-section-head">
-            <div><h2 id="evChaptersTitle">فصل‌بندی</h2><p>نمایش همهٔ فصل‌ها یا رفتن مستقیم به یک فصل</p></div>
-        </div>
-        <div class="ev-chapter-row">
-            <a href="<?= e($filterUrl($selectedCategory)) ?>" class="ev-chip <?= $selectedChapter === '' ? 'is-active' : '' ?>">همهٔ فصل‌ها</a>
+    <form method="GET" class="ev-chapter-filter">
+        <?php if ($selectedCategory > 0): ?><input type="hidden" name="category_id" value="<?= $selectedCategory ?>"><?php endif; ?>
+        <label for="evChapterFilter">فیلتر بر اساس فصل</label>
+        <select id="evChapterFilter" name="chapter" onchange="this.form.submit()">
+            <option value="">همهٔ فصل‌ها</option>
             <?php foreach ($chapters as $chapter): ?>
                 <?php $chapterKey = $chapter === null ? 'none' : (string)(int)$chapter; ?>
-                <a href="<?= e($filterUrl($selectedCategory, $chapterKey)) ?>" class="ev-chip <?= $selectedChapter === $chapterKey ? 'is-active' : '' ?>">
-                    <?= e($chapterLabel($chapterKey)) ?>
-                </a>
+                <option value="<?= e($chapterKey) ?>" <?= $selectedChapter === $chapterKey ? 'selected' : '' ?>><?= e($chapterLabel($chapterKey)) ?></option>
             <?php endforeach; ?>
-        </div>
-    </section>
+        </select>
+    </form>
     <?php endif; ?>
 
     <section aria-labelledby="evLibraryTitle">
-        <div class="ev-section-head">
-            <div><h2 id="evLibraryTitle">ویدیوها</h2><p><?= $selectedCategory > 0 ? 'فهرست بخش انتخاب‌شده' : 'درس‌های تازه برای تماشا' ?></p></div>
+        <div class="ev-section-heading">
+            <div><h2 id="evLibraryTitle">کتابخانه‌ی ویدیوها</h2><p>یک درس انتخاب کن و تماشا را شروع کن</p></div>
             <span class="ev-count"><?= ui_fa_digits((string)count($videos)) ?> ویدیو</span>
         </div>
-
         <?php if (!$videos): ?>
         <div class="ev-empty">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
-            <h2>هنوز ویدیویی در این مسیر نیست</h2>
-            <p>بخش یا فصل دیگری را انتخاب کن؛ ویدیوهای تازه به‌زودی اینجا قرار می‌گیرند.</p>
+            <h2>ویدیویی در این فهرست نیست</h2>
+            <p>بخش یا فصل دیگری را انتخاب کن.</p>
         </div>
         <?php else: ?>
-        <div class="space-y-3">
-            <?php foreach ($videoGroups as $chapterKey => $groupVideos): ?>
-            <section class="ev-chapter-card" aria-label="<?= e($chapterLabel((string)$chapterKey)) ?>">
-                <div class="ev-chapter-head">
-                    <span class="ev-chapter-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h5"/></svg>
-                    </span>
-                    <div><h3><?= e($chapterLabel((string)$chapterKey)) ?></h3><p><?= ui_fa_digits((string)count($groupVideos)) ?> ویدیو در این فصل</p></div>
-                </div>
-                <div class="ev-video-grid">
-                    <?php foreach ($groupVideos as $video): ?>
-                        <?php $embed = aparat_embed_url((string)$video['aparat_url']); ?>
-                        <?php if ($embed === null) continue; ?>
-                    <article class="ev-video-card">
-                        <div class="ev-frame">
-                            <iframe src="<?= e($embed) ?>" loading="lazy" allow="autoplay; fullscreen" allowfullscreen title="<?= e($video['title']) ?>"></iframe>
-                        </div>
-                        <div class="ev-video-meta">
-                            <div class="ev-video-title">
-                                <span class="ev-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
-                                <h4><?= e($video['title']) ?></h4>
-                            </div>
-                            <p class="ev-video-sub"><?= e($video['category_name'] ?: 'بدون بخش') ?><?= $video['chapter_number'] !== null ? ' · ' . e($chapterLabel((string)(int)$video['chapter_number'])) : '' ?></p>
-                        </div>
-                    </article>
-                    <?php endforeach; ?>
-                </div>
-            </section>
+        <div class="ev-list">
+            <?php foreach ($videos as $video): ?>
+                <?php $embed = aparat_embed_url((string)$video['aparat_url']); ?>
+                <?php if ($embed === null) continue; ?>
+            <button type="button" class="ev-row" data-video-url="<?= e($embed) ?>" data-video-title="<?= e($video['title']) ?>">
+                <span class="ev-row-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+                <span class="ev-row-copy">
+                    <strong><?= e($video['title']) ?></strong>
+                    <small><?= e($video['category_name'] ?: 'بدون بخش') ?><?= $video['chapter_number'] !== null ? ' · ' . e($chapterLabel((string)(int)$video['chapter_number'])) : '' ?></small>
+                </span>
+                <span class="ev-row-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+            </button>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
     </section>
     <?php endif; ?>
 </main>
+<div id="evVideoPlayer" class="ev-player" hidden aria-hidden="true">
+    <section class="ev-player-card" role="dialog" aria-modal="true" aria-labelledby="evVideoTitle">
+        <div class="ev-player-head">
+            <h2 id="evVideoTitle"></h2>
+            <button type="button" class="ev-player-close" data-video-close aria-label="بستن پخش‌کننده">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="ev-player-frame">
+            <iframe id="evVideoFrame" src="about:blank" allow="autoplay; fullscreen" allowfullscreen title="پخش ویدیوی آموزشی"></iframe>
+        </div>
+    </section>
+</div>
+<script>
+(() => {
+    const player = document.getElementById('evVideoPlayer');
+    const frame = document.getElementById('evVideoFrame');
+    const title = document.getElementById('evVideoTitle');
+    if (!player || !frame || !title) return;
+
+    let activeButton = null;
+    const closePlayer = () => {
+        frame.src = 'about:blank';
+        player.hidden = true;
+        player.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('overflow-hidden');
+        if (activeButton) activeButton.focus();
+        activeButton = null;
+    };
+
+    document.querySelectorAll('.ev-row[data-video-url]').forEach(button => {
+        button.addEventListener('click', () => {
+            activeButton = button;
+            title.textContent = button.dataset.videoTitle || '';
+            frame.src = button.dataset.videoUrl;
+            player.hidden = false;
+            player.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('overflow-hidden');
+            player.querySelector('[data-video-close]').focus();
+        });
+    });
+    player.addEventListener('click', event => {
+        if (event.target === player || event.target.closest('[data-video-close]')) closePlayer();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !player.hidden) closePlayer();
+    });
+})();
+</script>
 <?php ui_page_end(); ?>

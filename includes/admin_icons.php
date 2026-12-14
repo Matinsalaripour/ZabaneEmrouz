@@ -6,6 +6,7 @@
 // =====================================================================
 
 const ADMIN_ICON_COLORS = ['blue','green','purple','orange','amber','cyan','pink','violet','rose','indigo','teal','emerald','fuchsia','red','sky','lime','yellow','slate'];
+const ADMIN_ICON_EMOJIS = ['🏫','🎓','👨‍🏫','👩‍🎓','📚','📖','📝','✏️','📅','🗓️','⏰','📊','📈','🏆','🥇','⭐','💬','📣','📞','✉️','💰','💳','🧾','📋','📁','🔔','🔒','🔑','⚙️','🛠️','🎧','🎵','🎤','📷','🖼️','🌐','📍','🧠','💡','🎯','🧩','🧮','🚀','🎁','❤️','🔥','✅','⚠️','👪','🏠'];
 
 function admin_icons_load(PDO $pdo): array
 {
@@ -92,7 +93,7 @@ function admin_parent_icon_tiles(): array
 }
 
 /** آیکون SVG هر میانبر را از خود داشبورد اولیا می‌خواند تا پیش‌نمایش همسان بماند. */
-function admin_parent_icon_preview_tiles(): array
+function admin_parent_icon_preview_tiles(array $cfg = []): array
 {
     $source = file_get_contents(__DIR__ . '/../parent/dashboard.php');
     if ($source === false) {
@@ -103,14 +104,94 @@ function admin_parent_icon_preview_tiles(): array
     foreach (admin_parent_icon_tiles() as $href => $label) {
         $tilePattern = '#<a\s+data-parent-tile="' . preg_quote($href, '#') . '"[^>]*>(.*?)</a>#s';
         if (!preg_match($tilePattern, $source, $tileMatch)
-            || !preg_match('#<div class="w-12 h-12 rounded-xl bg-[a-z]+-[0-9]+ flex items-center justify-center[^"]*">.*?</div>#s', $tileMatch[1], $iconMatch)) {
+            || !preg_match('#<div class="(?:relative )?w-12 h-12 rounded-xl [^"]*">.*?</div>#s', $tileMatch[1], $iconMatch)) {
             throw new RuntimeException('پیش‌نمایش آیکون «' . $label . '» در داشبورد اولیا پیدا نشد.');
         }
         $iconMarkup = str_replace('<div class="', '<div class="parent-icon-preview-drag-handle ', $iconMatch[0]);
-        $previewTiles[$href] = ['label' => $label, 'icon' => $iconMarkup];
+        $iconMarkup = (string)preg_replace('#<\?.*?\?>#s', '', $iconMarkup);
+        $iconMarkup = admin_parent_icon_render_markup($iconMarkup, $href, $cfg);
+        $defaultColor = 'blue';
+        if (preg_match('#\b(?:bg|from)-([a-z]+)-[0-9]+\b#', $iconMatch[0], $colorMatch)) {
+            $defaultColor = $colorMatch[1];
+        }
+        $parentCfg = is_array($cfg['_parent_tiles'] ?? null) ? $cfg['_parent_tiles'] : [];
+        $savedColor = $parentCfg[$href]['color'] ?? '';
+        $color = in_array($savedColor, ADMIN_ICON_COLORS, true) ? $savedColor : $defaultColor;
+        $previewTiles[$href] = ['label' => $label, 'icon' => $iconMarkup, 'color' => $color, 'default_color' => $defaultColor];
     }
 
     return $previewTiles;
+}
+
+/** اعمال رنگ یا تصویر/ایموجی سفارشی روی آیکون یک میانبر پنل اولیا. */
+function admin_parent_icon_render_markup(string $iconMarkup, string $href, array $cfg): string
+{
+    $parentCfg = is_array($cfg['_parent_tiles'] ?? null) ? $cfg['_parent_tiles'] : [];
+    $custom = $parentCfg[$href] ?? null;
+    if (!is_array($custom)) return $iconMarkup;
+
+    $color = in_array($custom['color'] ?? '', ADMIN_ICON_COLORS, true) ? $custom['color'] : null;
+    $image = $custom['img'] ?? '';
+    if (!is_string($image) || !preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $image)) {
+        $image = '';
+    }
+    $emoji = is_string($custom['emoji'] ?? null) ? trim($custom['emoji']) : '';
+    if ($emoji !== '' && (preg_match_all('/./us', $emoji, $emojiCharacters) === false || count($emojiCharacters[0]) > 8)) {
+        $emoji = '';
+    }
+    if (!$color && !$image && $emoji === '') return $iconMarkup;
+
+    return (string)preg_replace_callback(
+        '#<div class="([^"]*\bw-12 h-12 rounded-xl[^"]*)"([^>]*)>(.*?)</div>#s',
+        static function ($match) use ($color, $image, $emoji): string {
+            $classes = $match[1];
+            $resolvedColor = $color;
+            if (!$resolvedColor && preg_match('#\b(?:bg|from)-([a-z]+)-[0-9]+\b#', $classes, $colorMatch)) {
+                $resolvedColor = $colorMatch[1];
+            }
+            $resolvedColor = $resolvedColor ?: 'blue';
+            $classes = preg_replace('#\bbg-gradient-to-br\b|\b(?:from|via|to)-[a-z]+-[0-9]+\b|\bbg-[a-z]+-[0-9]+\b#', '', $classes);
+            $classes = trim(preg_replace('/\s+/', ' ', $classes));
+            $classes .= ' bg-' . $resolvedColor . '-500';
+            $contents = $match[3];
+
+            if ($image !== '' || $emoji !== '') {
+                preg_match('#<span class="virtual-class-lock-badge".*?</span>#s', $contents, $badgeMatch);
+                $badge = $badgeMatch[0] ?? '';
+                $contents = $image !== ''
+                    ? '<img src="../' . htmlspecialchars($image, ENT_QUOTES, 'UTF-8') . '" alt="" class="w-full h-full rounded-xl object-cover">'
+                    : '<span class="text-2xl leading-none text-white">' . htmlspecialchars($emoji, ENT_QUOTES, 'UTF-8') . '</span>';
+                $contents .= $badge;
+            }
+
+            return '<div class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8') . '"' . $match[2] . '>' . $contents . '</div>';
+        },
+        $iconMarkup,
+        1
+    );
+}
+
+/** اعمال تنظیمات آیکون‌ها روی لینک‌های داشبورد اولیا. */
+function admin_parent_icons_filter(string $html, array $cfg): string
+{
+    foreach (admin_parent_icon_tiles() as $href => $_label) {
+        $pattern = '#(<a\s+data-parent-tile="' . preg_quote($href, '#') . '"[^>]*>)(.*?)(</a>)#s';
+        $html = (string)preg_replace_callback($pattern, static function ($match) use ($href, $cfg): string {
+            $content = admin_parent_icon_render_markup($match[2], $href, $cfg);
+            $parentCfg = is_array($cfg['_parent_tiles'] ?? null) ? $cfg['_parent_tiles'] : [];
+            $custom = $parentCfg[$href] ?? [];
+            $color = is_array($custom) && in_array($custom['color'] ?? '', ADMIN_ICON_COLORS, true)
+                ? $custom['color']
+                : null;
+            if ($color) {
+                $openingTag = preg_replace('#\bhover:border-[a-z]+-[0-9]+\b#', 'hover:border-' . $color . '-500', $match[1]);
+            } else {
+                $openingTag = $match[1];
+            }
+            return $openingTag . $content . $match[3];
+        }, $html, 1);
+    }
+    return $html;
 }
 
 /** ترتیب پنل اولیا را با حفظ خانه‌های خالی و افزودن میانبرهای جدید کامل می‌کند. */

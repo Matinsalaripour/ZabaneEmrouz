@@ -9,7 +9,8 @@ $flash = ''; $errors = [];
 $ready = true;
 try { $pdo->query("SELECT admin_tile_icons FROM app_settings LIMIT 1"); } catch (Throwable $e) { $ready = false; }
 $cfg = $ready ? admin_icons_load($pdo) : [];
-$parentIconPreviewTiles = admin_parent_icon_preview_tiles();
+$parentTiles = admin_parent_icon_tiles();
+$parentIconPreviewTiles = admin_parent_icon_preview_tiles($cfg);
 $parentIconOrder = admin_parent_icon_resolve_order(is_array($cfg['_parent_order'] ?? null) ? $cfg['_parent_order'] : []);
 
 if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_parent_order') {
@@ -24,13 +25,121 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') 
     }
 }
 
-ui_page_start('چیدمان آیکون‌های پنل اولیا', 'dashboard.php', '../', true);
+if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_parent_icons') {
+    $updatedCfg = $cfg;
+    $parentCfg = is_array($cfg['_parent_tiles'] ?? null) ? $cfg['_parent_tiles'] : [];
+    $updatedParentCfg = $parentCfg;
+    $pendingUploads = [];
+    $oldImagesToDelete = [];
+
+    foreach (array_keys($parentTiles) as $index => $href) {
+        $old = is_array($parentCfg[$href] ?? null) ? $parentCfg[$href] : [];
+        if (!empty($_POST['parent_reset'][$index])) {
+            if (!empty($old['img'])) $oldImagesToDelete[] = $old['img'];
+            unset($updatedParentCfg[$href]);
+            continue;
+        }
+
+        $emoji = trim((string)($_POST['parent_emoji'][$index] ?? ''));
+        $color = (string)($_POST['parent_color'][$index] ?? '');
+        if ($emoji !== '' && mb_strlen($emoji) > 8) {
+            $errors[] = 'ایموجی «' . $parentTiles[$href] . '» بیش از حد طولانی است.';
+            continue;
+        }
+        if (!in_array($color, ADMIN_ICON_COLORS, true)) {
+            $errors[] = 'رنگ آیکون «' . $parentTiles[$href] . '» معتبر نیست.';
+            continue;
+        }
+
+        $entry = [];
+        if ($color !== $parentIconPreviewTiles[$href]['default_color']) $entry['color'] = $color;
+        if ($emoji !== '') $entry['emoji'] = $emoji;
+        $existingImage = $old['img'] ?? '';
+        if (is_string($existingImage) && preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $existingImage)) {
+            $entry['img'] = $existingImage;
+        }
+
+        $uploadError = $_FILES['parent_img']['error'][$index] ?? UPLOAD_ERR_NO_FILE;
+        if ($uploadError !== UPLOAD_ERR_NO_FILE) {
+            if ($uploadError !== UPLOAD_ERR_OK) {
+                $errors[] = 'بارگذاری تصویر «' . $parentTiles[$href] . '» انجام نشد.';
+                continue;
+            }
+            $tmp = $_FILES['parent_img']['tmp_name'][$index] ?? '';
+            $size = (int)($_FILES['parent_img']['size'][$index] ?? 0);
+            $info = $tmp !== '' ? @getimagesize($tmp) : false;
+            $ext = $info ? ([IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp'][$info[2]] ?? null) : null;
+            if (!$ext || $size > 300 * 1024) {
+                $errors[] = 'تصویر «' . $parentTiles[$href] . '»: فقط PNG/JPG/WEBP تا ۳۰۰ کیلوبایت مجاز است.';
+                continue;
+            }
+            $pendingUploads[$href] = ['tmp' => $tmp, 'ext' => $ext, 'index' => $index];
+        }
+
+        if (!empty($old['img']) && (!isset($entry['img']) || $entry['img'] !== $old['img'])) {
+            $oldImagesToDelete[] = $old['img'];
+        }
+        if ($entry) $updatedParentCfg[$href] = $entry;
+        else unset($updatedParentCfg[$href]);
+    }
+
+    $newImages = [];
+    if (!$errors) {
+        foreach ($pendingUploads as $href => $upload) {
+            $dir = __DIR__ . '/../assets/uploads/tile_icons';
+            if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+                $errors[] = 'پوشه‌ی ذخیره‌ی آیکون‌ها ایجاد نشد.';
+                break;
+            }
+            $name = 'parent_' . substr(md5($href), 0, 8) . '_' . bin2hex(random_bytes(6)) . '.' . $upload['ext'];
+            $path = $dir . '/' . $name;
+            if (!move_uploaded_file($upload['tmp'], $path)) {
+                $errors[] = 'ذخیره‌ی تصویر «' . $parentTiles[$href] . '» انجام نشد.';
+                break;
+            }
+            $relativePath = 'assets/uploads/tile_icons/' . $name;
+            $oldImage = $updatedParentCfg[$href]['img'] ?? '';
+            if ($oldImage !== '') $oldImagesToDelete[] = $oldImage;
+            $updatedParentCfg[$href]['img'] = $relativePath;
+            $newImages[] = $path;
+        }
+    }
+
+    if (!$errors) {
+        if ($updatedParentCfg) $updatedCfg['_parent_tiles'] = $updatedParentCfg;
+        else unset($updatedCfg['_parent_tiles']);
+        try {
+            admin_icons_save($pdo, $updatedCfg);
+            foreach (array_unique($oldImagesToDelete) as $oldImage) {
+                if (is_string($oldImage) && preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $oldImage)) {
+                    $oldPath = __DIR__ . '/../' . $oldImage;
+                    if (is_file($oldPath)) unlink($oldPath);
+                }
+            }
+            $cfg = $updatedCfg;
+            $parentIconPreviewTiles = admin_parent_icon_preview_tiles($cfg);
+            $flash = 'آیکون‌های پنل اولیا ذخیره شدند.';
+        } catch (Throwable $e) {
+            error_log('Could not save parent dashboard icons: ' . $e->getMessage());
+            foreach ($newImages as $newImage) {
+                if (is_file($newImage)) unlink($newImage);
+            }
+            $errors[] = 'ذخیره‌ی آیکون‌های پنل اولیا انجام نشد؛ دوباره تلاش کنید.';
+        }
+    } else {
+        foreach ($newImages as $newImage) {
+            if (is_file($newImage)) unlink($newImage);
+        }
+    }
+}
+
+ui_page_start('ویرایش پنل اولیا', 'dashboard.php', '../', true);
 ui_flash($flash, $errors);
 if (!$ready): ui_flash('', ['ابتدا فایل sql_migrations/11_sms_shad_quiz_leitner_extras.sql را روی دیتابیس اجرا کنید.']); ui_page_end(); exit; endif;
 ?>
 <section id="parentIconSettings" class="px-5 pb-8">
     <div class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 p-4">
-        <h2 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">پیش‌نمایش چیدمان پنل اولیا</h2>
+        <h2 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">چیدمان پنل اولیا</h2>
         <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-6 mb-4">کارت‌ها را مثل صفحه‌ی اولیا بکشید و روی کارت دیگر رها کنید تا جایشان عوض شود؛ روی خانه‌ی خالی رها کنید تا کارت به آنجا منتقل شود. تغییرات پس از ذخیره برای همه‌ی اولیا اعمال می‌شود.</p>
         <form id="parentIconOrderForm" method="POST" class="space-y-3">
             <input type="hidden" name="action" value="save_parent_order">
@@ -58,6 +167,45 @@ if (!$ready): ui_flash('', ['ابتدا فایل sql_migrations/11_sms_shad_quiz
                 <button id="addParentEmptySlot" type="button" class="rounded-xl border border-zinc-200 dark:border-zinc-600 px-3 py-2 text-xs text-zinc-700 dark:text-zinc-300">افزودن خانه‌ی خالی</button>
                 <button type="submit" class="<?= UI_BTN ?> sm:w-auto sm:px-6">ذخیره‌ی چیدمان اولیا</button>
             </div>
+        </form>
+    </div>
+</section>
+<section class="px-5 pb-8">
+    <div class="rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/60 p-4">
+        <h2 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">ویرایش آیکون‌های پنل اولیا</h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-6 mb-4">برای هر بخش، ایموجی یا تصویر دلخواه و رنگ آیکون را انتخاب کنید. تغییرات برای همه‌ی اولیا اعمال می‌شود.</p>
+        <form method="POST" enctype="multipart/form-data" class="space-y-3">
+            <input type="hidden" name="action" value="save_parent_icons">
+            <?php foreach (array_keys($parentTiles) as $index => $href): ?>
+                <?php
+                    $parentCfg = is_array($cfg['_parent_tiles'] ?? null) ? $cfg['_parent_tiles'] : [];
+                    $custom = is_array($parentCfg[$href] ?? null) ? $parentCfg[$href] : [];
+                    $color = in_array($custom['color'] ?? '', ADMIN_ICON_COLORS, true)
+                        ? $custom['color'] : $parentIconPreviewTiles[$href]['color'];
+                    $image = is_string($custom['img'] ?? null)
+                        && preg_match('#^assets/uploads/tile_icons/[A-Za-z0-9._-]+$#', $custom['img'])
+                        ? $custom['img'] : '';
+                ?>
+            <article class="rounded-2xl border border-zinc-200 dark:border-zinc-700 p-3">
+                <div class="flex items-center gap-3 mb-3">
+                    <?= $parentIconPreviewTiles[$href]['icon'] ?>
+                    <strong class="flex-1 text-xs text-zinc-800 dark:text-zinc-100"><?= e($parentIconPreviewTiles[$href]['label']) ?></strong>
+                    <label class="flex items-center gap-1 text-[10px] text-rose-500">
+                        <input type="checkbox" name="parent_reset[<?= $index ?>]" value="1"> پیش‌فرض
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" name="parent_emoji[<?= $index ?>]" value="<?= e(is_string($custom['emoji'] ?? null) ? $custom['emoji'] : '') ?>" maxlength="8" list="parentEmojiList" placeholder="ایموجی (مثلاً 📚)" class="<?= UI_INPUT ?>">
+                    <select name="parent_color[<?= $index ?>]" class="<?= UI_INPUT ?>" aria-label="رنگ آیکون <?= e($parentIconPreviewTiles[$href]['label']) ?>">
+                        <?php foreach (ADMIN_ICON_COLORS as $option): ?><option value="<?= e($option) ?>" <?= $color === $option ? 'selected' : '' ?>><?= e($option) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <?php if ($image !== ''): ?><p class="mt-2 text-[10px] text-zinc-500">تصویر سفارشی فعلی فعال است؛ با انتخاب تصویر جدید جایگزین می‌شود.</p><?php endif; ?>
+                <input type="file" name="parent_img[<?= $index ?>]" accept="image/png,image/jpeg,image/webp" class="mt-2 block w-full text-[11px] text-zinc-500" aria-label="تصویر آیکون <?= e($parentIconPreviewTiles[$href]['label']) ?>">
+            </article>
+            <?php endforeach; ?>
+            <datalist id="parentEmojiList"><?php foreach (ADMIN_ICON_EMOJIS as $emoji): ?><option value="<?= e($emoji) ?>"><?php endforeach; ?></datalist>
+            <button type="submit" class="<?= UI_BTN ?>">ذخیره‌ی آیکون‌های پنل اولیا</button>
         </form>
     </div>
 </section>

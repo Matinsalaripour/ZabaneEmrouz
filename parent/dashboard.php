@@ -85,6 +85,10 @@ if (empty($_SESSION['student_avatar_csrf'])) {
     $_SESSION['student_avatar_csrf'] = bin2hex(random_bytes(32));
 }
 
+ob_start(static function (string $html) use ($parentIconConfig): string {
+    return admin_parent_icons_filter($html, $parentIconConfig);
+});
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'upload_student_avatar') {
     $targetStudentId = (int)($_POST['student_id'] ?? 0);
     try {
@@ -1569,3 +1573,4 @@ try {
     <?= virtual_class_ui_assets() ?>
 </body>
 </html>
+<?php ob_end_flush(); ?>
