@@ -1,5 +1,5 @@
 <?php
-// usage_ping.php — ضربان زمانی صفحه‌های پادکست/لایتنر (فقط برای نقش اولیا ثبت می‌شود)
+// usage_ping.php — ثبت زمان استفاده‌ی آموزشی (فقط برای نقش اولیا)
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/usage.php';
 
@@ -13,14 +13,14 @@ if (!is_logged_in() || ($_SESSION['user']['role'] ?? '') !== 'parent') { echo '{
 
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $feature = (string)($in['feature'] ?? '');
-if (!in_array($feature, ['podcast', 'leitner'], true)) { http_response_code(400); echo '{"ok":false}'; exit; }
+if (!in_array($feature, ['podcast', 'video', 'leitner'], true)) { http_response_code(400); echo '{"ok":false}'; exit; }
 
 // فرزندی که فعالیت به نام او ثبت می‌شود؛ باید واقعاً فرزند همین والد باشد (لایتنر و پادکست هر دو)
 $childId = 0;
 $st = $pdo->prepare("SELECT COUNT(*) FROM student_parent WHERE parent_user_id=? AND student_id=?");
 $st->execute([$_SESSION['user']['id'], (int)($in['child_id'] ?? 0)]);
 if ($st->fetchColumn()) $childId = (int)$in['child_id'];
-if ($feature === 'podcast' && $childId === 0) { echo '{"ok":true}'; exit; }   // پادکست بدون فرزند معتبر ثبت نمی‌شود
+if (in_array($feature, ['podcast', 'video'], true) && $childId === 0) { echo '{"ok":true}'; exit; }
 
 // جلوگیری از باد کردن زمان: حداکثر یک ضربان هر ۱۰ ثانیه برای هر فرزند و ویژگی
 $now = time();

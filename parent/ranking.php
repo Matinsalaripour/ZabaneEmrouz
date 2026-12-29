@@ -33,7 +33,7 @@ ui_page_start('فعال‌ترین‌های کلاس', 'dashboard.php', '../');
         <select name="days" onchange="this.form.submit()" class="<?= UI_INPUT ?> !w-32"><option value="30" <?= $days === 30 ? 'selected' : '' ?>>۳۰ روز اخیر</option><option value="60" <?= $days === 60 ? 'selected' : '' ?>>۶۰ روز اخیر</option></select>
     </form>
     <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200"><?= student_identity_html($child['avatar'] ?? null, $child['full_name'], 'sm') ?></p>
-    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">دانش‌آموزان کلاس بر اساس گوش دادن به پادکست، تمرین جعبه لایتنر و شرکت در آزمون‌ها رتبه‌بندی می‌شوند. 🥇 🥈 🥉 برای سه نفر اول.</p>
+    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">دانش‌آموزان کلاس بر اساس گوش دادن به پادکست، تماشای ویدیو، تمرین جعبه لایتنر و شرکت در آزمون‌ها رتبه‌بندی می‌شوند. 🥇 🥈 🥉 برای سه نفر اول.</p>
     <?php ranking_render($list, $childIds, false); ?>
 </div>
 <?php ui_page_end(); ?>

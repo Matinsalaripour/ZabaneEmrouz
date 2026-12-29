@@ -10,6 +10,13 @@ function ui_page_start(string $title, string $backHref = 'dashboard.php', string
     $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
     $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
     $teacherPortal = strpos($scriptName, '/teacher/') !== false;
+    $secretaryPortal = strpos($scriptName, '/secretary/') !== false;
+    $secretaryPage = $secretaryPortal ? basename($scriptName, '.php') : '';
+    $secretaryPageCopy = [
+        'cancellations' => 'تغییر برنامه را شفاف و به‌موقع با خانواده‌ها به اشتراک بگذارید.',
+        'exams' => 'برنامه و محدودهٔ امتحان‌ها را مرتب و یک‌جا ثبت کنید.',
+        'counseling' => 'نکته‌های آموزشی را ثبت کنید تا هیچ پیگیری مهمی از قلم نیفتد.',
+    ];
     ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" class="<?= html_theme_class() ?>">
@@ -23,16 +30,35 @@ function ui_page_start(string $title, string $backHref = 'dashboard.php', string
     <script src="<?= $base ?>assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <?php if ($teacherPortal): ?><link href="<?= $base ?>assets/css/teacher-portal.css?v=1" rel="stylesheet"><?php endif; ?>
+    <?php if ($secretaryPortal): ?><link href="<?= $base ?>assets/css/secretary-portal.css?v=5" rel="stylesheet"><?php endif; ?>
     <?= $headExtra ?>
 </head>
-<body class="<?= $teacherPortal ? 'teacher-portal-page' : '' ?> bg-zinc-100 dark:bg-zinc-950">
-<div class="<?= $teacherPortal ? 'teacher-portal-shell' : '' ?> max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-16">
-    <header class="<?= $teacherPortal ? 'teacher-page-header' : '' ?> bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
+<body class="<?= $teacherPortal ? 'teacher-portal-page' : '' ?><?= $secretaryPortal ? ' secretary-portal-page secretary-page--' . e($secretaryPage) : '' ?> bg-zinc-100 dark:bg-zinc-950">
+<div class="<?= $teacherPortal ? 'teacher-portal-shell' : '' ?><?= $secretaryPortal ? ' secretary-portal-shell' : '' ?> max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-16">
+    <header class="<?= $teacherPortal ? 'teacher-page-header' : '' ?><?= $secretaryPortal ? ' secretary-page-header' : '' ?> bg-zinc-900 dark:bg-zinc-950 px-5 pt-12 pb-5 flex items-center gap-3 sticky top-0 z-10">
         <a href="<?= e($backHref) ?>" class="text-zinc-400">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         </a>
+        <?php if ($secretaryPortal): ?>
+        <div class="sec-page-brand"><strong>میز کار منشی</strong><small>همراه شما برای یک روز منظم</small></div>
+        <span class="sec-header-gem" aria-hidden="true">✦</span>
+        <?php else: ?>
         <h1 class="text-white text-base font-medium flex-1"><?= e($title) ?></h1>
+        <?php endif; ?>
     </header>
+    <?php if ($secretaryPortal): ?>
+    <section class="sec-inner-banner" aria-labelledby="secPageTitle">
+        <div class="sec-inner-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2m0 14v2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42M3 12h2m14 0h2M5.64 18.36l1.42-1.42m9.88-9.88 1.42-1.42"/><circle cx="12" cy="12" r="5"/></svg>
+        </div>
+        <div class="sec-inner-banner-copy">
+            <span>فضای اختصاصی منشی</span>
+            <h2 id="secPageTitle"><?= e($title) ?></h2>
+            <p><?= e($secretaryPageCopy[$secretaryPage] ?? 'ابزارهای مورد نیازتان با دسترسی سریع و ساده در اختیار شماست.') ?></p>
+        </div>
+        <span class="sec-inner-banner-orbit" aria-hidden="true"></span>
+    </section>
+    <?php endif; ?>
 <?php
 }
 

@@ -1,34 +1,7 @@
 /*
- * Admin Panel — Desktop Scale-Up
- * ------------------------------------------------------------
- * Goal: make the admin panel feel more comfortable on large monitors
- * WITHOUT redesigning it, changing layout/structure, colors, or
- * typography style, and WITHOUT using zoom or transform: scale().
- *
- * Why root font-size:
- * The admin panel is built entirely with Tailwind's default rem-based
- * utility classes (padding, margin, gap, w-*, h-*, text-*, rounded-*,
- * shadows, icon sizes, etc). rem units are relative to the root <html>
- * font-size, so increasing that root size inside a desktop-only media
- * query scales virtually every UI element proportionally at once —
- * text, buttons, inputs, cards, icons, nav, headers, modals, spacing —
- * with zero markup or component changes, and no risk of blur/pixelation
- * the way transform: scale() can cause.
- *
- * Why the container also widens:
- * Every admin page wraps its content in Tailwind's `max-w-md` (28rem),
- * a mobile-first cap that was previously applied unchanged at every
- * screen size. On desktop we widen that cap in step with the root
- * font-size increase, so the larger UI has proportionally more room
- * instead of just becoming a bigger version of a narrow phone column.
- * All internal flex/grid layout, alignment, and spacing rules inside
- * that container are untouched -- only the container's own ceiling
- * width changes, so nothing shifts position relative to its siblings.
- *
- * Scope:
- * Everything below is gated behind min-width desktop breakpoints.
- * Mobile and tablet (< 1024px) receive no rule from this file at all
- * and render exactly as before.
+ * Shared visual treatment and desktop sizing for legacy admin pages.
+ * This stylesheet is linked only by admin routes; keep these rules
+ * scoped to the common page shell and repeated controls.
  */
 
 /* ============================================================
@@ -42,6 +15,274 @@
   html body .max-w-md {
     max-width: 40rem;
   }
+}
+
+/* Shared interior styling for classic admin and secretary screens. */
+html body {
+  color: #322c43;
+  background:
+    radial-gradient(ellipse at 92% 2%, rgb(127 105 223 / 10%), transparent 25rem),
+    radial-gradient(ellipse at 4% 48%, rgb(72 183 182 / 8%), transparent 28rem),
+    #f6f7fc;
+}
+
+html.dark body {
+  color: #f1eef9;
+  background:
+    radial-gradient(ellipse at 92% 2%, rgb(127 105 223 / 10%), transparent 25rem),
+    radial-gradient(ellipse at 4% 48%, rgb(72 183 182 / 7%), transparent 28rem),
+    #141522;
+}
+
+html body > .max-w-md {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100vh;
+  color: #322c43;
+  background: transparent;
+}
+html.dark body > .max-w-md { color: #f1eef9; }
+
+html body > .max-w-md > header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  min-height: 72px;
+  padding: max(12px, env(safe-area-inset-top)) clamp(16px, 3vw, 42px) 13px;
+  border-bottom: 1px solid rgb(255 255 255 / 24%);
+  color: #fff;
+  background:
+    radial-gradient(circle at 8% 100%, rgb(255 198 174 / 20%), transparent 10rem),
+    linear-gradient(112deg, #7148a1 0%, #645cc4 48%, #328eb0 100%);
+  box-shadow: 0 8px 26px rgb(63 53 131 / 18%);
+  backdrop-filter: blur(14px);
+}
+html body > .max-w-md > header h1 {
+  min-width: 0;
+  color: #fff;
+  font-size: clamp(16px, 1.8vw, 21px);
+  font-weight: 800;
+}
+html body > .max-w-md > header > a,
+html body > .max-w-md > header > button {
+  flex: 0 0 auto;
+  transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+html body > .max-w-md > header > a:hover,
+html body > .max-w-md > header > button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgb(24 24 54 / 16%);
+}
+html body > .max-w-md > header > a[class*="text-zinc-400"],
+html body > .max-w-md > header > a[class*="bg-zinc-800"],
+html body > .max-w-md > header > button[class*="bg-zinc-800"] {
+  color: #fff;
+  background: rgb(255 255 255 / 13%);
+}
+
+html body > .max-w-md > div[class*="px-5"][class*="py-5"] {
+  padding-inline: clamp(14px, 2.4vw, 34px);
+}
+html body > .max-w-md h2 { color: #554173; font-weight: 800; }
+html.dark body > .max-w-md h2 { color: #d9c9ff; }
+html body > .max-w-md label { color: #625779; font-weight: 650; }
+html.dark body > .max-w-md label { color: #c9c1d9; }
+
+html body > .max-w-md div.bg-white[class*="rounded"][class*="border"],
+html body > .max-w-md form.bg-white[class*="rounded"][class*="border"] {
+  position: relative;
+  border-color: #e8e4f0;
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 100% 0, rgb(116 92 197 / 5%), transparent 9rem),
+    linear-gradient(140deg, #fff 0%, #fff 68%, #faf8ff 100%);
+  box-shadow: 0 7px 21px rgb(55 45 87 / 6%);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+html body > .max-w-md div.bg-white[class*="rounded"][class*="border"]::before {
+  position: absolute;
+  inset: 14px auto 14px 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #a76ad3, #5f9ed1, #4cb5a2);
+  content: "";
+  pointer-events: none;
+}
+html body > .max-w-md div.bg-white[class*="rounded"][class*="border"]:hover,
+html body > .max-w-md form.bg-white[class*="rounded"][class*="border"]:focus-within {
+  border-color: #c9b9e8;
+  box-shadow: 0 12px 27px rgb(90 70 133 / 11%);
+}
+html.dark body > .max-w-md div.bg-white[class*="rounded"][class*="border"],
+html.dark body > .max-w-md form.bg-white[class*="rounded"][class*="border"] {
+  border-color: #39344b;
+  background:
+    radial-gradient(circle at 100% 0, rgb(144 111 210 / 11%), transparent 9rem),
+    linear-gradient(140deg, #211f30 0%, #211f30 68%, #262237 100%);
+  box-shadow: 0 7px 21px rgb(0 0 0 / 16%);
+}
+
+html body > .max-w-md div.bg-zinc-50[class*="rounded"],
+html body > .max-w-md div.bg-zinc-100[class*="rounded"] {
+  border: 1px solid #e8e2f1;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #f8f6ff, #f0fbfa);
+}
+html.dark body > .max-w-md div.bg-zinc-50[class*="rounded"],
+html.dark body > .max-w-md div.bg-zinc-100[class*="rounded"] {
+  border-color: #38354a;
+  background: linear-gradient(130deg, #242238, #1d2b31);
+}
+
+html body > .max-w-md form.bg-white[class*="rounded"] {
+  border: 1px solid #e7e2ef;
+  border-radius: 21px;
+  box-shadow: 0 10px 28px rgb(55 45 87 / 7%);
+}
+html body > .max-w-md input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html body > .max-w-md select,
+html body > .max-w-md textarea {
+  min-height: 43px;
+  border-color: #e1ddeb;
+  border-radius: 13px;
+  color: #332b43;
+  background-color: #faf9fd;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+html body > .max-w-md textarea { min-height: 96px; }
+html body > .max-w-md input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html body > .max-w-md select:focus,
+html body > .max-w-md textarea:focus {
+  border-color: #8d72c6;
+  outline: 0;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgb(141 114 198 / 14%);
+}
+html.dark body > .max-w-md input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark body > .max-w-md select,
+html.dark body > .max-w-md textarea {
+  border-color: #464158;
+  color: #f1eef9;
+  background-color: #1b1a29;
+}
+html.dark body > .max-w-md input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html.dark body > .max-w-md select:focus,
+html.dark body > .max-w-md textarea:focus {
+  border-color: #ae91e7;
+  background-color: #201e30;
+  box-shadow: 0 0 0 4px rgb(174 145 231 / 15%);
+}
+
+html body > .max-w-md button[class*="bg-"],
+html body > .max-w-md a[class*="bg-"] {
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+html body > .max-w-md button[class*="bg-"]:hover,
+html body > .max-w-md a[class*="bg-"]:hover { filter: brightness(1.035); }
+html body > .max-w-md button[class*="bg-"]:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 16px rgb(65 54 110 / 16%);
+}
+html body > .max-w-md button[class*="bg-zinc-900"] {
+  color: #fff;
+  background: linear-gradient(120deg, #7551a9, #526cc3 56%, #338eac);
+  box-shadow: 0 7px 17px rgb(91 75 158 / 19%);
+}
+html body > .max-w-md button[class*="bg-zinc-900"]:hover {
+  box-shadow: 0 11px 22px rgb(91 75 158 / 25%);
+  transform: translateY(-1px);
+}
+html body > .max-w-md button[class*="bg-zinc-900"]:active { transform: translateY(0); }
+
+html body > .max-w-md table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: auto;
+  border: 1px solid #e7e2ef;
+  border-radius: 16px;
+  background: #fff;
+}
+html body > .max-w-md table th {
+  padding: 12px 14px;
+  color: #625279;
+  background: linear-gradient(115deg, #f3edff, #edf8fb);
+  font-weight: 800;
+}
+html body > .max-w-md table td { padding: 11px 14px; border-top: 1px solid #eeeaf3; }
+html body > .max-w-md table tbody tr { transition: background-color .14s ease; }
+html body > .max-w-md table tbody tr:hover { background-color: #f8f6ff; }
+html.dark body > .max-w-md table { border-color: #39354b; background: #211f30; }
+html.dark body > .max-w-md table th { color: #e4d7ff; background: linear-gradient(115deg, #302a46, #20323a); }
+html.dark body > .max-w-md table td { border-color: #373347; }
+html.dark body > .max-w-md table tbody tr:hover { background-color: #2a263c; }
+
+html body > .max-w-md .fixed.inset-0[class*="bg-black"] {
+  background-color: rgb(28 24 43 / 58%);
+  backdrop-filter: blur(5px);
+}
+html body > .max-w-md .fixed.inset-0 > div.bg-white[class*="rounded"] {
+  border: 1px solid rgb(255 255 255 / 80%);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0, rgb(116 92 197 / 7%), transparent 10rem),
+    #fff;
+  box-shadow: 0 22px 65px rgb(24 21 43 / 25%);
+}
+html.dark body > .max-w-md .fixed.inset-0 > div.bg-white[class*="rounded"] {
+  border-color: #474058;
+  background: radial-gradient(circle at 100% 0, rgb(144 111 210 / 12%), transparent 10rem), #211f30;
+}
+html body > .max-w-md details > summary {
+  color: #68518f;
+  cursor: pointer;
+  transition: color .16s ease;
+}
+html body > .max-w-md details > summary:hover { color: #317f95; }
+html body > .max-w-md input[type="file"]::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 9px;
+  color: #5e4d7e;
+  background: #eee9fa;
+  cursor: pointer;
+}
+html.dark body > .max-w-md input[type="file"]::file-selector-button {
+  color: #e5dcfa;
+  background: #373149;
+}
+
+@media (min-width: 900px) {
+  html body > .max-w-md > div.px-5.py-5.space-y-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-content: start;
+    gap: 14px;
+  }
+  html body > .max-w-md > div.px-5.py-5.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  html body > .max-w-md > header { min-height: 62px; padding-inline: 14px; }
+  html body > .max-w-md > div[class*="px-5"][class*="py-5"] { padding-inline: 14px; }
+  html body > .max-w-md div.bg-white[class*="rounded"][class*="border"],
+  html body > .max-w-md form.bg-white[class*="rounded"][class*="border"] { border-radius: 17px; }
+  html body > .max-w-md .fixed.inset-0 > div.bg-white[class*="rounded"] {
+    border-radius: 23px 23px 0 0;
+  }
+  html body > .max-w-md table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body > .max-w-md * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
 /* ============================================================
@@ -103,3 +344,6 @@
     width: 100%;
   }
 }
+
+/* Preserve the wider content canvas after the legacy scale breakpoints. */
+html body > .max-w-md { max-width: 1440px; }

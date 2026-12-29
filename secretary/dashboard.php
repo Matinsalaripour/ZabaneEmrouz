@@ -7,6 +7,9 @@ require_role(['secretary']);
 $settings = get_settings();
 $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
 $appLogo  = $settings['app_logo'] ?? null;
+$appLogoPath = is_string($appLogo) && $appLogo !== '' && is_file(__DIR__ . '/../' . $appLogo)
+    ? $appLogo
+    : 'assets/images/icon-192.png';
 $user     = current_user();
 $virtualClassUnlocked = virtual_class_user_has_unlocked($pdo, 'secretary', (int)$user['id']);
 
@@ -29,141 +32,124 @@ $cancellationNoticesHtml = cancel_staff_notices_html($pdo);
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
+    <link href="../assets/css/secretary-portal.css?v=5" rel="stylesheet">
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
-    <div class="max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
+<body class="secretary-portal-page secretary-home-page bg-zinc-100 dark:bg-zinc-950">
+    <div class="secretary-home-shell max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">
 
-        <!-- Header -->
-        <header class="bg-gradient-to-b from-zinc-900 to-zinc-800 dark:from-zinc-950 dark:to-zinc-900 px-5 pt-12 pb-8">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center gap-3">
-                    <?php if ($appLogo): ?>
-                        <img src="<?= '../'.e($appLogo) ?>" class="w-11 h-11 rounded-full object-cover" alt="logo">
-                    <?php else: ?>
-                        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-sm font-medium">
-                            <?= e(mb_substr($appName, 0, 2)) ?>
-                        </div>
-                    <?php endif; ?>
-                    <div>
-                        <p class="text-white text-sm font-medium"><?= e($user['full_name']) ?></p>
-                        <p class="text-zinc-400 text-[11px]">منشی</p>
+        <header class="secretary-home-hero">
+            <div class="sec-hero-top">
+                <div class="sec-profile">
+                    <img src="<?= '../'.e($appLogoPath) ?>" class="sec-profile-logo" alt="لوگوی <?= e($appName) ?>">
+                    <div class="sec-profile-copy">
+                        <span class="secretary-home-eyebrow"><?= e($appName) ?></span>
+                        <h1>سلام، <?= e($user['full_name']) ?></h1>
+                        <p>خوش آمدید به میز کار امروزتان</p>
                     </div>
                 </div>
-                <a href="../logout.php" class="text-zinc-400">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <a href="../logout.php" class="secretary-logout" aria-label="خروج از حساب">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h5a2 2 0 012 2v14a2 2 0 01-2 2h-5"/></svg>
                 </a>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div class="bg-white/10 rounded-2xl p-3 text-center">
-                    <p class="text-white text-lg font-bold"><?= $totalStudents ?></p>
-                    <p class="text-zinc-400 text-[10px] mt-0.5">دانش‌آموز فعال</p>
+            <div class="sec-hero-message">
+                <span class="sec-hero-spark" aria-hidden="true">✦</span>
+                <p>همه‌چیز برای یک روز منظم و پربار آماده است.</p>
+            </div>
+
+            <div class="secretary-home-stats">
+                <div class="secretary-home-stat secretary-stat--students">
+                    <span class="sec-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                    </span>
+                    <span class="sec-stat-copy"><strong><?= ui_fa_digits((string)$totalStudents) ?></strong><small>دانش‌آموز فعال</small></span>
+                    <span class="sec-stat-decoration" aria-hidden="true">+</span>
                 </div>
-                <div class="bg-white/10 rounded-2xl p-3 text-center">
-                    <p class="text-white text-lg font-bold"><?= $totalClasses ?></p>
-                    <p class="text-zinc-400 text-[10px] mt-0.5">کلاس فعال</p>
+                <div class="secretary-home-stat secretary-stat--classes">
+                    <span class="sec-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M8 7h8m-8 4h5"/></svg>
+                    </span>
+                    <span class="sec-stat-copy"><strong><?= ui_fa_digits((string)$totalClasses) ?></strong><small>کلاس فعال</small></span>
+                    <span class="sec-stat-decoration" aria-hidden="true">✦</span>
                 </div>
             </div>
         </header>
 
         <?= $cancellationNoticesHtml ?>
 
-        <!-- منوی دسترسی‌ها -->
-        <div class="px-5 pt-6 grid grid-cols-2 gap-3">
-
-            <a href="../admin/students.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <main class="sec-dashboard-main">
+            <div class="sec-dashboard-heading">
+                <div>
+                    <span class="sec-section-kicker">همه‌چیز دم دست شماست</span>
+                    <h2>از کجا شروع کنیم؟</h2>
+                    <p>یک میان‌بر انتخاب کنید و سریع به کارتان برسید.</p>
                 </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">دانش‌آموزان</span>
-            </a>
+                <span class="sec-dashboard-count"><b>۱۳</b><small>میان‌بر</small></span>
+            </div>
 
-            <a href="../admin/classes.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-violet-500 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2M5 21H3m16 0h-5m-4 0H5m6-14h2m-2 4h2m-6-4h.01M9 11h.01"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">اعضای کلاس‌ها</span>
-            </a>
+            <section class="secretary-shortcuts" aria-label="دسترسی‌های منشی">
+                <a href="../admin/students.php" class="sec-tile sec-tile--students sec-tile--featured">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></span>
+                    <span class="sec-tile-copy"><strong>دانش‌آموزان</strong><small>پرونده‌ها و وضعیت آموزشی را ببینید</small></span>
+                    <span class="sec-tile-arrow" aria-hidden="true">←</span>
+                    <span class="sec-tile-number"><?= ui_fa_digits((string)$totalStudents) ?> نفر</span>
+                </a>
+                <a href="../admin/classes.php" class="sec-tile sec-tile--classes">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><path d="M8 7h8m-8 4h5"/></svg></span>
+                    <span class="sec-tile-copy"><strong>اعضای کلاس‌ها</strong><small>فهرست و ترکیب کلاس‌ها</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/attendance_overview.php" class="sec-tile sec-tile--attendance">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>
+                    <span class="sec-tile-copy"><strong>حضور و غیاب</strong><small>پیگیری وضعیت کلاس‌ها</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/teacher_attendance.php" class="sec-tile sec-tile--teacher-attendance">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0114 0m-2-17 2 2 3-3"/></svg></span>
+                    <span class="sec-tile-copy"><strong>حضور معلمان</strong><small>بررسی ورود و خروج همکاران</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="exams.php" class="sec-tile sec-tile--exams">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg></span>
+                    <span class="sec-tile-copy"><strong>اعلام امتحان</strong><small>ثبت برنامه و محدودهٔ امتحان</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="cancellations.php" class="sec-tile sec-tile--cancellations">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg></span>
+                    <span class="sec-tile-copy"><strong>کنسلی کلاس</strong><small>اطلاع‌رسانی تغییر برنامه</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="counseling.php" class="sec-tile sec-tile--counseling">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5z"/></svg></span>
+                    <span class="sec-tile-copy"><strong>مشاوره اختصاصی</strong><small>یادداشت و پیگیری آموزشی</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/contacts.php" class="sec-tile sec-tile--contacts">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.4 19.4 0 01-6-6 19.8 19.8 0 01-3.1-8.7A2 2 0 014.1 2h3a2 2 0 012 1.7l.5 3a2 2 0 01-.6 1.8L7.7 9.8a16 16 0 006 6l1.3-1.3a2 2 0 011.8-.6l3 .5a2 2 0 012.2 2.5z"/></svg></span>
+                    <span class="sec-tile-copy"><strong>دفترچه تماس</strong><small>راه ارتباط با خانواده‌ها</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/teacher_contacts.php" class="sec-tile sec-tile--teacher-contacts">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3.3 3 8.7 3 12 0v-5"/></svg></span>
+                    <span class="sec-tile-copy"><strong>دفتر معلمان</strong><small>شماره‌ها و اطلاعات همکاران</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/tuitions.php" class="sec-tile sec-tile--tuition">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg></span>
+                    <span class="sec-tile-copy"><strong>شهریه و حسابداری</strong><small>دسترسی به امور مالی</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a data-virtual-class-entry data-virtual-locked="<?= $virtualClassUnlocked ? '0' : '1' ?>" href="../parent/virtual_class.php" class="sec-tile sec-tile--virtual">
+                    <span class="sec-tile-icon sec-tile-icon--virtual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><?= virtual_class_lock_badge(!$virtualClassUnlocked) ?></span>
+                    <span class="sec-tile-copy"><strong>کلاس مجازی</strong><small>ورود به فضای کلاس آنلاین</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../fingerprint.php" class="sec-tile sec-tile--fingerprint">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11a2 2 0 00-2 2c0 2.2-.3 4.4-1 6.5M14 13c0 3-.3 5.2-1 7M6 13a6 6 0 0112 0c0 3.5-.4 6.1-1.3 8M4 13a8 8 0 0116 0M12 3a10 10 0 00-10 10"/></svg></span>
+                    <span class="sec-tile-copy"><strong>ورود با اثر انگشت</strong><small>تنظیم ورود سریع و امن</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+                <a href="../admin/password.php" class="sec-tile sec-tile--password">
+                    <span class="sec-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4m-5 5v2"/></svg></span>
+                    <span class="sec-tile-copy"><strong>تغییر رمز عبور</strong><small>مدیریت امنیت حساب</small></span><span class="sec-tile-arrow" aria-hidden="true">←</span>
+                </a>
+            </section>
 
-            <a href="../admin/attendance_overview.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-orange-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-orange-500 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">حضور و غیاب</span>
-            </a>
-
-            <a href="../admin/teacher_attendance.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-cyan-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-cyan-500 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">حضور و غیاب معلمان</span>
-            </a>
-
-            <a href="../admin/contacts.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">دفترچه تماس</span>
-            </a>
-
-            <a href="../admin/teacher_contacts.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-emerald-600 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422A12.083 12.083 0 0121 15.5v.5a12.083 12.083 0 01-2.84 4.922L12 14z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">دفترچه تلفن معلمان</span>
-            </a>
-
-            <a href="../admin/tuitions.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-lime-500 transition-all active:scale-95">
-                <div class="w-12 h-12 rounded-xl bg-lime-600 flex items-center justify-center">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a4 4 0 00-8 0v2M5 9h14l1 11H4L5 9z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">حسابداری و شهریه</span>
-            </a>
-
-            <a href="exams.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition-all active:scale-95">
-    <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">اعلام امتحان</span>
-</a>
-<a href="cancellations.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-red-500 transition-all active:scale-95">
-    <div class="w-12 h-12 rounded-xl bg-red-500 flex items-center justify-center">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">اعلام کنسلی کلاس</span>
-</a>
-<a href="counseling.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-pink-500 transition-all active:scale-95">
-    <div class="w-12 h-12 rounded-xl bg-pink-500 flex items-center justify-center">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">مشاوره اختصاصی</span>
-</a>
-<a href="../fingerprint.php" class="bg-white dark:bg-zinc-800 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition-all active:scale-95">
-    <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ورود با اثر انگشت</span>
-</a>
-<a data-virtual-class-entry data-virtual-locked="<?= $virtualClassUnlocked ? '0' : '1' ?>" href="../parent/virtual_class.php" class="bg-gradient-to-br from-emerald-100 via-green-50 to-teal-100 dark:from-emerald-900/60 dark:via-zinc-900 dark:to-teal-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-emerald-200 dark:border-emerald-800 hover:border-green-500 transition-all active:scale-95 shadow-sm shadow-emerald-500/10">
-    <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.5 2.25L15 14.5v-4.5zm-11 8V6m0 12h7m-7-6h7m0-6h7a2 2 0 012 2v8a2 2 0 01-2 2h-7V6z"/></svg>
-        <?= virtual_class_lock_badge(!$virtualClassUnlocked) ?>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">کلاس مجازی</span>
-</a>
-<a href="../parent/educational_videos.php" class="bg-gradient-to-br from-fuchsia-100 via-pink-50 to-violet-100 dark:from-fuchsia-900/50 dark:via-zinc-900 dark:to-violet-900/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 border border-fuchsia-200 dark:border-fuchsia-800 hover:border-fuchsia-500 transition-all active:scale-95 shadow-sm shadow-fuchsia-500/10">
-    <div class="w-12 h-12 rounded-xl bg-fuchsia-500 flex items-center justify-center">
-        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9l5 3-5 3V9z"/></svg>
-    </div>
-    <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">ویدیوهای آموزشی</span>
-</a>
-<a href="../admin/password.php" class="col-span-2 bg-white dark:bg-zinc-800 rounded-2xl p-4 flex items-center justify-center gap-3 border border-zinc-200 dark:border-zinc-700 hover:border-sky-500 transition-all active:scale-95">
-                <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center shrink-0">
-                    <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                </div>
-                <span class="text-xs text-zinc-700 dark:text-zinc-300 font-medium">تغییر رمز عبور</span>
-            </a>
-        </div>
+            <aside class="sec-dashboard-note">
+                <span class="sec-note-icon" aria-hidden="true">✦</span>
+                <div><strong>با خیال راحت پیش بروید</strong><p>ابزارهای پرکاربردتان همیشه همین‌جا در دسترس هستند.</p></div>
+                <span class="sec-note-orbit" aria-hidden="true"></span>
+            </aside>
+        </main>
     </div>
     <?= theme_toggle_script() ?>
     <?= virtual_class_ui_assets() ?>

@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
 // includes/ranking.php — رتبه‌بندی فعال‌ترین دانش‌آموزان هر کلاس
-//   امتیاز روزانه بر اساس پادکست، لایتنر و آزمون محاسبه می‌شود و زمان تمرین به ۱۵ دقیقه محدود است.
+//   امتیاز روزانه بر اساس پادکست، ویدیو، لایتنر و آزمون محاسبه می‌شود و زمان تمرین به ۱۵ دقیقه محدود است.
 //   (بازه‌ی ۳۰ یا ۶۰ روز اخیر). رتبه‌های ۱ تا ۳ مدال طلا/نقره/برنز می‌گیرند؛ بقیه بدون مدال.
 //   برابر بودن امتیاز = رتبه‌ی یکسان. دانش‌آموزِ بدون هیچ فعالیتی رتبه ندارد.
 // =====================================================================
@@ -16,26 +16,29 @@ const RANK_DAILY_SECONDS_CAP = 900;
 const RANK_DAILY_POINTS_CAP = 30;
 const RANK_MEDALS = [1 => ['🥇', 'طلا'], 2 => ['🥈', 'نقره'], 3 => ['🥉', 'برنز']];
 
-/** @return array{podcast_seconds:float, leitner_seconds:float, points:float} */
-function ranking_daily_score(int $podcastSeconds, int $leitnerSeconds, int $quizzes): array
+/** @return array{podcast_seconds:float, video_seconds:float, leitner_seconds:float, points:float} */
+function ranking_daily_score(int $podcastSeconds, int $videoSeconds, int $leitnerSeconds, int $quizzes): array
 {
-    $totalSeconds = max(0, $podcastSeconds) + max(0, $leitnerSeconds);
+    $totalSeconds = max(0, $podcastSeconds) + max(0, $videoSeconds) + max(0, $leitnerSeconds);
     $factor = $totalSeconds > RANK_DAILY_SECONDS_CAP ? RANK_DAILY_SECONDS_CAP / $totalSeconds : 1;
     $podcastSeconds = max(0, $podcastSeconds) * $factor;
+    $videoSeconds = max(0, $videoSeconds) * $factor;
     $leitnerSeconds = max(0, $leitnerSeconds) * $factor;
     $points = ($podcastSeconds / 60 * RANK_PODCAST_POINTS_PER_MINUTE)
+        + ($videoSeconds / 60 * RANK_PODCAST_POINTS_PER_MINUTE)
         + ($leitnerSeconds / 60 * RANK_LEITNER_POINTS_PER_MINUTE)
         + (max(0, $quizzes) * RANK_QUIZ_POINTS);
 
     return [
         'podcast_seconds' => $podcastSeconds,
+        'video_seconds' => $videoSeconds,
         'leitner_seconds' => $leitnerSeconds,
         'points' => min(RANK_DAILY_POINTS_CAP, $points),
     ];
 }
 
 /**
- * @return array<int, array{id:int, name:string, podcast_min:float, leitner_min:float, quizzes:int, points:float, rank:?int, medal:?string}>
+ * @return array<int, array{id:int, name:string, podcast_min:float, video_min:float, leitner_min:float, quizzes:int, points:float, rank:?int, medal:?string}>
  */
 function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
 {
@@ -45,7 +48,7 @@ function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
                          WHERE cs.class_id = ? AND cs.is_active = 1 AND s.is_active = 1 ORDER BY s.full_name");
     $st->execute([$classId]);
     $rows = [];
-    foreach ($st->fetchAll() as $s) $rows[(int)$s['id']] = ['id' => (int)$s['id'], 'name' => $s['full_name'], 'avatar' => $s['avatar'], 'podcast_min' => 0.0, 'leitner_min' => 0.0, 'quizzes' => 0, 'points' => 0.0, 'rank' => null, 'medal' => null];
+    foreach ($st->fetchAll() as $s) $rows[(int)$s['id']] = ['id' => (int)$s['id'], 'name' => $s['full_name'], 'avatar' => $s['avatar'], 'podcast_min' => 0.0, 'video_min' => 0.0, 'leitner_min' => 0.0, 'quizzes' => 0, 'points' => 0.0, 'rank' => null, 'medal' => null];
     if (!$rows) return [];
     $in = implode(',', array_keys($rows));
 
@@ -58,6 +61,14 @@ function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
         foreach ($st->fetchAll() as $r) {
             $sid = (int)$r['sid'];
             $daily[$sid][$r['usage_date']]['podcast_seconds'] = (int)$r['secs'];
+        }
+        $st = $pdo->prepare("SELECT t.sid, t.usage_date, SUM(t.seconds) secs
+            FROM (" . usage_video_union_sql($in) . ") t
+            WHERE t.usage_date >= ? GROUP BY t.sid, t.usage_date");
+        $st->execute([$from]);
+        foreach ($st->fetchAll() as $r) {
+            $sid = (int)$r['sid'];
+            $daily[$sid][$r['usage_date']]['video_seconds'] = (int)$r['secs'];
         }
         $st = $pdo->prepare("SELECT student_id sid, usage_date, SUM(seconds) secs
             FROM user_feature_usage
@@ -85,10 +96,12 @@ function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
         foreach ($days as $activity) {
             $score = ranking_daily_score(
                 (int)($activity['podcast_seconds'] ?? 0),
+                (int)($activity['video_seconds'] ?? 0),
                 (int)($activity['leitner_seconds'] ?? 0),
                 (int)($activity['quizzes'] ?? 0)
             );
             $rows[$sid]['podcast_min'] += $score['podcast_seconds'] / 60;
+            $rows[$sid]['video_min'] += $score['video_seconds'] / 60;
             $rows[$sid]['leitner_min'] += $score['leitner_seconds'] / 60;
             $rows[$sid]['quizzes'] += (int)($activity['quizzes'] ?? 0);
             $rows[$sid]['points'] += $score['points'];
@@ -96,6 +109,7 @@ function ranking_for_class(PDO $pdo, int $classId, int $days = 30): array
     }
     foreach ($rows as &$r) {
         $r['podcast_min'] = round($r['podcast_min'], 1);
+        $r['video_min'] = round($r['video_min'], 1);
         $r['leitner_min'] = round($r['leitner_min'], 1);
         $r['points'] = round($r['points'], 1);
     }
@@ -127,7 +141,7 @@ function ranking_render(array $list, array $highlight = [], bool $showBreakdown 
         echo '<div class="w-10 text-center text-2xl leading-none">' . ($r['medal'] ?? ($r['rank'] ? '<span class="text-sm text-zinc-400">' . ui_fa_digits((string)$r['rank']) . '</span>' : '<span class="text-sm text-zinc-300">—</span>')) . '</div>';
         echo '<div class="flex-1 min-w-0"><p class="flex items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white truncate" dir="auto">' . student_avatar_badge_html($r['avatar'] ?? null, (string)$r['name'], 'sm') . '<span class="truncate">' . e($r['name']) . ($mine ? ' <span class="text-[10px] text-blue-600">(فرزند شما)</span>' : '') . '</span></p>';
         if ($showBreakdown) {
-            echo '<p class="text-[10px] text-zinc-400">پادکست ' . ui_fa_digits((string)round($r['podcast_min'])) . ' دقیقه · لایتنر ' . ui_fa_digits((string)round($r['leitner_min'])) . ' دقیقه · آزمون ' . ui_fa_digits((string)$r['quizzes']) . ' بار</p>';
+            echo '<p class="text-[10px] text-zinc-400">پادکست ' . ui_fa_digits((string)round($r['podcast_min'])) . ' دقیقه · ویدیو ' . ui_fa_digits((string)round($r['video_min'])) . ' دقیقه · لایتنر ' . ui_fa_digits((string)round($r['leitner_min'])) . ' دقیقه · آزمون ' . ui_fa_digits((string)$r['quizzes']) . ' بار</p>';
         }
         echo '</div><div class="text-left shrink-0"><p class="text-sm font-bold text-zinc-900 dark:text-white">' . ui_fa_digits((string)(float)$r['points'] == (int)$r['points'] ? (string)(int)$r['points'] : (string)$r['points']) . '</p><p class="text-[9px] text-zinc-400">امتیاز</p></div>';
         echo '</div>';
@@ -157,7 +171,7 @@ function ranking_staff_page(string $role): void
         <select name="class_id" onchange="this.form.submit()" class="<?= UI_INPUT ?>"><?php foreach ($classes as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $classId === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select>
         <select name="days" onchange="this.form.submit()" class="<?= UI_INPUT ?> !w-32"><option value="30" <?= $days === 30 ? 'selected' : '' ?>>۳۰ روز اخیر</option><option value="60" <?= $days === 60 ? 'selected' : '' ?>>۶۰ روز اخیر</option></select>
     </form>
-    <p class="px-5 mt-3 text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">در هر روز، حداکثر ۱۵ دقیقه‌ی تمرین محاسبه می‌شود: هر دقیقه پادکست <?= ui_fa_digits((string)RANK_PODCAST_POINTS_PER_MINUTE) ?> امتیاز، هر دقیقه لایتنر <?= ui_fa_digits((string)RANK_LEITNER_POINTS_PER_MINUTE) ?> امتیاز و هر آزمون کامل <?= ui_fa_digits((string)RANK_QUIZ_POINTS) ?> امتیاز دارد. سقف امتیاز روزانه <?= ui_fa_digits((string)RANK_DAILY_POINTS_CAP) ?> است.</p>
+    <p class="px-5 mt-3 text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">در هر روز، حداکثر ۱۵ دقیقه‌ی تمرین محاسبه می‌شود: هر دقیقه پادکست یا ویدیو <?= ui_fa_digits((string)RANK_PODCAST_POINTS_PER_MINUTE) ?> امتیاز، هر دقیقه لایتنر <?= ui_fa_digits((string)RANK_LEITNER_POINTS_PER_MINUTE) ?> امتیاز و هر آزمون کامل <?= ui_fa_digits((string)RANK_QUIZ_POINTS) ?> امتیاز دارد. سقف امتیاز روزانه <?= ui_fa_digits((string)RANK_DAILY_POINTS_CAP) ?> است.</p>
     <div class="px-5 py-4"><?php ranking_render($list, [], true); ?></div>
     <?php
     ui_page_end();

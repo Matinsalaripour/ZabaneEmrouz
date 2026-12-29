@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
 // includes/usage_report.php — «فعالیت دانش‌آموزان»
-//   لیست: برای هر دانش‌آموز مجموع دقیقه‌ی پادکست و لایتنر، آزمون‌های تکمیل‌شده و آخرین فعالیت
+//   لیست: برای هر دانش‌آموز مجموع دقیقه‌ی پادکست، ویدیو و لایتنر، آزمون‌های تکمیل‌شده و آخرین فعالیت
 //         مرتب‌سازی بر اساس تاریخ (جدیدترین اول = پیش‌فرض ، یا قدیمی‌ترین/بدون فعالیت اول)
 //   جزئیات: با کلیک روی نام دانش‌آموز؛ هر تاریخ و مدت تمرین در همان روز
 //   فقط عملکرد ۶۰ روز اخیر نگه داشته می‌شود؛ قدیمی‌ترها پاک می‌شوند.
@@ -66,7 +66,7 @@ function usage_report_page(string $role): void
     }
     $sids = array_map(fn($s) => (int)$s['id'], $students);
 
-    $podcast = $leitner = $evalLast = $quizActivity = [];
+    $podcast = $video = $leitner = $evalLast = $quizActivity = [];
     $quizReady = true;
     try { $pdo->query("SELECT 1 FROM quiz_attempts LIMIT 1"); } catch (Throwable $e) { $quizReady = false; }
     if ($ready && $sids) {
@@ -76,6 +76,11 @@ function usage_report_page(string $role): void
             WHERE t.usage_date >= ? GROUP BY t.sid");
         $st->execute([$from]);
         foreach ($st->fetchAll() as $r) $podcast[(int)$r['sid']] = $r;
+        $st = $pdo->prepare("SELECT t.sid, COUNT(DISTINCT t.usage_date) days, SUM(t.seconds) secs, MAX(t.last_at) last_at
+            FROM (" . usage_video_union_sql($in) . ") t
+            WHERE t.usage_date >= ? GROUP BY t.sid");
+        $st->execute([$from]);
+        foreach ($st->fetchAll() as $r) $video[(int)$r['sid']] = $r;
         $st = $pdo->prepare("SELECT u.student_id sid, COUNT(DISTINCT u.usage_date) days, SUM(u.seconds) secs, MAX(u.last_at) last_at
             FROM user_feature_usage u WHERE u.feature='leitner' AND u.student_id IN ($in) AND u.usage_date >= ? GROUP BY u.student_id");
         $st->execute([$from]);
@@ -98,7 +103,7 @@ function usage_report_page(string $role): void
     // آخرین فعالیت برای مرتب‌سازی
     foreach ($students as &$s) {
         $sid = (int)$s['id'];
-        $times = array_filter([$podcast[$sid]['last_at'] ?? null, $leitner[$sid]['last_at'] ?? null, $quizActivity[$sid]['last_at'] ?? null]);
+        $times = array_filter([$podcast[$sid]['last_at'] ?? null, $video[$sid]['last_at'] ?? null, $leitner[$sid]['last_at'] ?? null, $quizActivity[$sid]['last_at'] ?? null]);
         $s['last_activity'] = $times ? max($times) : null;
     }
     unset($s);
@@ -141,7 +146,7 @@ function usage_report_page(string $role): void
 
     <p class="px-5 mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-5">
         <?= ui_fa_digits((string)count($students)) ?> دانش‌آموز — <?= ui_fa_digits((string)$active) ?> نفر در ۲ ماه اخیر تمرین داشته‌اند.
-        مدت = زمان حضور در صفحه و پخش پادکست. روی نام هر دانش‌آموز بزنید تا جزئیات روزانه و آزمون‌های تکمیل‌شده را ببینید.
+        مدت پادکست و ویدیو فقط هنگام پخش ثبت می‌شود. روی نام هر دانش‌آموز بزنید تا جزئیات روزانه و آزمون‌های تکمیل‌شده را ببینید.
     </p>
 
     <div class="px-5 py-3 space-y-3">
@@ -151,6 +156,7 @@ function usage_report_page(string $role): void
         $sid = (int)$s['id'];
         $feat = [
             ['پادکست', 'fuchsia', $podcast[$sid] ?? null, 'time'],
+            ['ویدیوهای آموزشی', 'violet', $video[$sid] ?? null, 'time'],
             ['جعبه لایتنر', 'orange', $leitner[$sid] ?? null, 'time'],
             ['آزمون تستی', 'blue', $quizActivity[$sid] ?? null, 'quiz'],
         ]; ?>
@@ -206,7 +212,7 @@ function usage_detail_page(string $role): void
     }
     if (!$student) redirect($role . '/student_activity.php');
 
-    $ready = true; $podcast = $leitner = $quizzes = []; $evalLast = null;
+    $ready = true; $podcast = $video = $leitner = $quizzes = []; $evalLast = null;
     $from = date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'));
     try {
         usage_purge_old($pdo);
@@ -214,6 +220,10 @@ function usage_detail_page(string $role): void
             FROM (" . usage_podcast_union_sql((string)$sid) . ") t
             WHERE t.usage_date >= ? GROUP BY t.usage_date ORDER BY t.usage_date DESC");
         $st->execute([$from]); $podcast = $st->fetchAll();
+        $st = $pdo->prepare("SELECT t.usage_date d, SUM(t.opens) opens, SUM(t.seconds) secs, MAX(t.last_at) last_at
+            FROM (" . usage_video_union_sql((string)$sid) . ") t
+            WHERE t.usage_date >= ? GROUP BY t.usage_date ORDER BY t.usage_date DESC");
+        $st->execute([$from]); $video = $st->fetchAll();
         $st = $pdo->prepare("SELECT u.usage_date d, SUM(u.opens) opens, SUM(u.seconds) secs, MAX(u.last_at) last_at
             FROM user_feature_usage u WHERE u.feature='leitner' AND u.student_id=? AND u.usage_date >= ? GROUP BY u.usage_date ORDER BY u.usage_date DESC");
         $st->execute([$sid, $from]); $leitner = $st->fetchAll();
@@ -246,7 +256,7 @@ function usage_detail_page(string $role): void
         <?php if (!$ready): ?><p class="bg-red-50 text-red-600 text-xs rounded-xl px-4 py-3">داده‌های فعالیت در دسترس نیستند. اتصال برنامه به دیتابیس را بررسی کنید؛ اگر جدول user_feature_usage وجود ندارد، فایل sql_migrations/11_student_feature_usage.sql را روی همان دیتابیس اجرا کنید.</p><?php endif; ?>
         <?php if (!$quizReady): ?><p class="bg-amber-50 text-amber-700 text-xs rounded-xl px-4 py-3">جزئیات آزمون در دسترس نیست؛ migrationهای آزمون را بررسی کنید.</p><?php endif; ?>
 
-        <?php foreach ([['پادکست', 'fuchsia', $podcast], ['جعبه لایتنر', 'orange', $leitner]] as [$label, $color, $rows]):
+        <?php foreach ([['پادکست', 'fuchsia', $podcast], ['ویدیوهای آموزشی', 'violet', $video], ['جعبه لایتنر', 'orange', $leitner]] as [$label, $color, $rows]):
             $tot = array_sum(array_column($rows, 'secs')); ?>
         <section class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4">
             <div class="flex items-center justify-between mb-3">

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/educational_features.php';
 require_role(['admin']);
 
 $ready = educational_features_ready($pdo);
+$catalogReady = $ready && educational_video_catalog_ready($pdo);
 $flash = '';
 $errors = [];
 
@@ -14,20 +15,38 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         $name = mb_substr(trim((string)($_POST['name'] ?? '')), 0, 150);
         $sort = max(0, (int)($_POST['sort_order'] ?? 0));
-        if ($name === '') $errors[] = 'نام بخش الزامی است.';
-        elseif ($id) {
+        $groupName = $catalogReady ? mb_substr(trim((string)($_POST['group_name'] ?? '')), 0, 120) : '';
+        $chapterCount = $catalogReady ? filter_var(trim((string)($_POST['chapter_count'] ?? '0')), FILTER_VALIDATE_INT) : 0;
+        if ($name === '') $errors[] = 'نام کتاب الزامی است.';
+        if ($catalogReady && ($chapterCount === false || $chapterCount < 0)) $errors[] = 'آخرین شمارهٔ درس باید عددی بزرگ‌تر یا مساوی صفر باشد.';
+        if ($catalogReady && $id > 0 && $chapterCount !== false) {
+            $assigned = $pdo->prepare("SELECT COUNT(*) FROM educational_videos WHERE category_id=? AND chapter_number>?");
+            $assigned->execute([$id, $chapterCount]);
+            if ((int)$assigned->fetchColumn() > 0) $errors[] = 'ابتدا شمارهٔ درس ویدیوهای این کتاب را به محدودهٔ جدید منتقل کنید.';
+        }
+        if (!$errors && $catalogReady) {
+            if ($id) {
+                $pdo->prepare("UPDATE educational_video_categories SET name=?, group_name=?, chapter_count=?, sort_order=? WHERE id=?")
+                    ->execute([$name, $groupName !== '' ? $groupName : null, $chapterCount, $sort, $id]);
+                $flash = 'کتاب ویدیوها ذخیره شد.';
+            } else {
+                $pdo->prepare("INSERT INTO educational_video_categories (name, group_name, chapter_count, sort_order) VALUES (?,?,?,?)")
+                    ->execute([$name, $groupName !== '' ? $groupName : null, $chapterCount, $sort]);
+                $flash = 'کتاب جدید اضافه شد.';
+            }
+        } elseif (!$errors && $id) {
             $pdo->prepare("UPDATE educational_video_categories SET name=?, sort_order=? WHERE id=?")->execute([$name, $sort, $id]);
-            $flash = 'بخش ویدیوها ذخیره شد.';
-        } else {
+            $flash = 'کتاب ویدیوها ذخیره شد.';
+        } elseif (!$errors) {
             $pdo->prepare("INSERT INTO educational_video_categories (name, sort_order) VALUES (?,?)")->execute([$name, $sort]);
-            $flash = 'بخش جدید اضافه شد.';
+            $flash = 'کتاب جدید اضافه شد.';
         }
     }
     if ($action === 'delete_category') {
         $id = (int)($_POST['id'] ?? 0);
         $pdo->prepare("UPDATE educational_videos SET category_id=NULL WHERE category_id=?")->execute([$id]);
         $pdo->prepare("DELETE FROM educational_video_categories WHERE id=?")->execute([$id]);
-        $flash = 'بخش حذف شد؛ ویدیوها به بخش عمومی منتقل شدند.';
+        $flash = 'کتاب حذف شد؛ ویدیوها بدون کتاب باقی ماندند.';
     }
     if ($action === 'save_video') {
         $id = (int)($_POST['id'] ?? 0);
@@ -41,12 +60,16 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $published = !empty($_POST['is_published']) ? 1 : 0;
         if ($title === '') $errors[] = 'عنوان ویدیو الزامی است.';
         if ($embedUrl === null) $errors[] = 'لینک آپارات معتبر نیست؛ لینک ویدیو یا کد embed آپارات را وارد کنید.';
-        if ($chapterNumber !== null && ($chapterNumber === false || $chapterNumber < 1)) $errors[] = 'شماره فصل معتبر نیست.';
+        if ($chapterNumber !== null && ($chapterNumber === false || $chapterNumber < 0)) $errors[] = 'شمارهٔ درس معتبر نیست.';
         if ($categoryId > 0) {
-            $st = $pdo->prepare("SELECT COUNT(*) FROM educational_video_categories WHERE id=?");
+            $st = $pdo->prepare("SELECT " . ($catalogReady ? 'chapter_count' : 'id') . " FROM educational_video_categories WHERE id=?");
             $st->execute([$categoryId]);
-            if (!(int)$st->fetchColumn()) $errors[] = 'بخش ویدیو معتبر نیست.';
+            $categoryLimit = $st->fetchColumn();
+            if ($categoryLimit === false) $errors[] = 'کتاب ویدیو معتبر نیست.';
+            elseif ($catalogReady && $chapterNumber !== null && $chapterNumber > (int)$categoryLimit) $errors[] = 'شمارهٔ درس خارج از محدودهٔ درس‌های این کتاب است.';
+            elseif (!$catalogReady && !(int)$categoryLimit) $errors[] = 'کتاب ویدیو معتبر نیست.';
         } else $categoryId = 0;
+        if ($catalogReady && $chapterNumber !== null && $categoryId === 0) $errors[] = 'برای تعیین درس، ابتدا یک کتاب انتخاب کنید.';
         if (!$errors) {
             $cat = $categoryId ?: null;
             $chap = $chapterNumber === false ? null : $chapterNumber;
@@ -76,6 +99,8 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $categories = [];
 $videos = [];
+$editVideo = null;
+$editChapterLimit = 0;
 $stats = ['videos' => 0, 'published' => 0, 'categories' => 0];
 $selectedCategory = isset($_GET['category']) ? (string)$_GET['category'] : 'all';
 $selectedChapter = trim((string)($_GET['chapter'] ?? ''));
@@ -89,6 +114,13 @@ if ($ready) {
         GROUP BY c.id
         ORDER BY c.sort_order, c.name
     ")->fetchAll();
+    if (!$catalogReady) {
+        foreach ($categories as &$category) {
+            $category['group_name'] = null;
+            $category['chapter_count'] = 0;
+        }
+        unset($category);
+    }
     $categoryIds = array_map('strval', array_column($categories, 'id'));
     if ($selectedCategory !== 'all' && $selectedCategory !== 'none' && !in_array($selectedCategory, $categoryIds, true)) {
         $selectedCategory = 'all';
@@ -140,10 +172,24 @@ if ($ready) {
     ");
     $videoStmt->execute($params);
     $videos = $videoStmt->fetchAll();
+    $editId = (int)($_GET['edit'] ?? 0);
+    if ($editId > 0) {
+        $editStmt = $pdo->prepare("SELECT * FROM educational_videos WHERE id=?");
+        $editStmt->execute([$editId]);
+        $editVideo = $editStmt->fetch() ?: null;
+        if ($editVideo && $catalogReady) {
+            foreach ($categories as $category) {
+                if ((int)$category['id'] === (int)$editVideo['category_id']) {
+                    $editChapterLimit = (int)$category['chapter_count'];
+                    break;
+                }
+            }
+        }
+    }
 }
 
 $chapterLabel = static function (string $chapter): string {
-    return $chapter === 'none' ? 'بدون فصل' : 'فصل ' . ui_fa_digits($chapter);
+    return $chapter === 'none' ? 'بدون درس' : 'درس ' . ui_fa_digits($chapter);
 };
 $filterUrl = static function (string $category, string $chapter = ''): string {
     $query = [];
@@ -152,7 +198,7 @@ $filterUrl = static function (string $category, string $chapter = ''): string {
     return 'educational_videos.php' . ($query ? '?' . http_build_query($query) : '');
 };
 $categoryLabel = 'همهٔ ویدیوها';
-if ($selectedCategory === 'none') $categoryLabel = 'ویدیوهای بدون بخش';
+if ($selectedCategory === 'none') $categoryLabel = 'ویدیوهای بدون کتاب';
 foreach ($categories as $category) {
     if ((string)$category['id'] === $selectedCategory) $categoryLabel = $category['name'];
 }
@@ -161,6 +207,10 @@ foreach ($videos as $video) {
     $key = $video['chapter_number'] === null ? 'none' : (string)(int)$video['chapter_number'];
     $videoGroups[$key][] = $video;
 }
+$editUrlFor = static function (string $category, string $chapter, int $videoId) use ($filterUrl): string {
+    $url = $filterUrl($category, $chapter);
+    return $url . (strpos($url, '?') === false ? '?' : '&') . 'edit=' . $videoId;
+};
 
 ui_page_start('ویدیوهای آموزشی', 'dashboard.php', '../', true);
 ui_flash($flash, $errors);
@@ -239,43 +289,57 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
     <section class="ev-admin-hero">
         <div class="ev-admin-hero-kicker">مدیریت محتوای تصویری</div>
         <h2>استودیوی ویدیوهای آموزشی</h2>
-        <p>ویدیوها را در بخش‌ها و فصل‌های مرتب بچین تا مسیر یادگیری برای همه روشن و منظم باشد.</p>
+        <p>گروه، کتاب و درس‌ها را مرتب کن تا مسیر یادگیری برای همه روشن و منظم باشد.</p>
         <div class="ev-admin-stats">
             <div class="ev-admin-stat"><strong><?= ui_fa_digits((string)$stats['videos']) ?></strong><span>کل ویدیوها</span></div>
             <div class="ev-admin-stat"><strong><?= ui_fa_digits((string)$stats['published']) ?></strong><span>منتشرشده</span></div>
-            <div class="ev-admin-stat"><strong><?= ui_fa_digits((string)$stats['categories']) ?></strong><span>بخش آموزشی</span></div>
+            <div class="ev-admin-stat"><strong><?= ui_fa_digits((string)$stats['categories']) ?></strong><span>کتاب</span></div>
         </div>
     </section>
 
     <section class="ev-admin-section">
         <div class="ev-admin-heading">
             <span class="ev-admin-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"/></svg></span>
-            <div><h2>بخش‌بندی دوره‌ها</h2><p>برای هر مسیر آموزشی یک بخش بساز و ترتیب نمایش را مشخص کن</p></div>
+            <div><h2>کتاب‌ها و زیربخش‌ها</h2><p>گروه، کتاب و تعداد درس‌ها را مانند کتابخانهٔ پادکست تنظیم کن</p></div>
         </div>
-        <form method="POST" class="grid grid-cols-[1fr_64px_auto] gap-2">
+        <form method="POST" class="grid grid-cols-2 gap-2">
             <input type="hidden" name="action" value="save_category">
-            <input type="text" name="name" required maxlength="150" placeholder="نام بخش؛ مثلاً پایهٔ اول" class="ev-admin-input">
+            <input type="text" name="name" required maxlength="150" placeholder="نام کتاب؛ مثلاً Family 1" class="ev-admin-input col-span-2">
+            <?php if ($catalogReady): ?>
+            <input type="text" name="group_name" maxlength="120" list="evGroupList" placeholder="گروه زیربخش؛ مثلاً Family" class="ev-admin-input">
+            <input type="number" name="chapter_count" min="0" value="0" aria-label="آخرین شمارهٔ درس" placeholder="آخرین شمارهٔ درس" class="ev-admin-input">
+            <?php endif; ?>
             <input type="number" name="sort_order" value="0" min="0" aria-label="ترتیب" class="ev-admin-input">
-            <button type="submit" class="ev-admin-btn">افزودن</button>
+            <button type="submit" class="ev-admin-btn">افزودن کتاب</button>
         </form>
+        <?php if (!$catalogReady): ?>
+        <p class="mt-2 text-[10px] text-amber-600">برای گروه‌بندی کتاب‌ها و تعیین تعداد درس‌ها، migration شمارهٔ ۱۵ را اجرا کنید.</p>
+        <?php endif; ?>
+        <?php if ($catalogReady): ?>
+        <datalist id="evGroupList"><?php foreach (array_unique(array_filter(array_column($categories, 'group_name'))) as $groupName): ?><option value="<?= e($groupName) ?>"><?php endforeach; ?></datalist>
+        <?php endif; ?>
 
         <?php if ($categories): ?>
         <div class="ev-admin-category-list">
             <?php foreach ($categories as $category): ?>
             <article class="ev-admin-category">
-                <form method="POST">
+                <form method="POST" class="grid grid-cols-2 gap-2">
                     <input type="hidden" name="action" value="save_category">
                     <input type="hidden" name="id" value="<?= (int)$category['id'] ?>">
-                    <input type="text" name="name" required maxlength="150" value="<?= e($category['name']) ?>" aria-label="نام بخش" class="ev-admin-input">
-                    <input type="number" name="sort_order" min="0" value="<?= (int)$category['sort_order'] ?>" aria-label="ترتیب نمایش" class="ev-admin-input ev-sort">
-                    <button type="submit" class="ev-admin-btn ev-admin-btn-secondary">ذخیره</button>
+                    <input type="text" name="name" required maxlength="150" value="<?= e($category['name']) ?>" aria-label="نام کتاب" class="ev-admin-input col-span-2">
+                    <input type="number" name="sort_order" min="0" value="<?= (int)$category['sort_order'] ?>" aria-label="ترتیب نمایش" class="ev-admin-input">
+                    <?php if ($catalogReady): ?>
+                    <input type="text" name="group_name" maxlength="120" list="evGroupList" value="<?= e((string)($category['group_name'] ?? '')) ?>" placeholder="گروه زیربخش" class="ev-admin-input">
+                    <input type="number" name="chapter_count" min="0" value="<?= (int)$category['chapter_count'] ?>" aria-label="آخرین شمارهٔ درس" class="ev-admin-input">
+                    <?php endif; ?>
+                    <button type="submit" class="ev-admin-btn ev-admin-btn-secondary col-span-2">ذخیرهٔ کتاب و درس‌ها</button>
                 </form>
                 <div class="flex items-center justify-between gap-2">
                     <p class="ev-admin-category-meta"><?= ui_fa_digits((string)$category['video_count']) ?> ویدیو · <?= ui_fa_digits((string)$category['published_count']) ?> منتشرشده</p>
-                    <form method="POST" onsubmit="return confirm('این بخش حذف شود؟ ویدیوهایش بدون بخش باقی می‌مانند.')">
+                    <form method="POST" onsubmit="return confirm('این کتاب حذف شود؟ ویدیوهایش بدون کتاب باقی می‌مانند.')">
                         <input type="hidden" name="action" value="delete_category">
                         <input type="hidden" name="id" value="<?= (int)$category['id'] ?>">
-                        <button type="submit" class="text-[9px] font-bold text-rose-500">حذف بخش</button>
+                        <button type="submit" class="text-[9px] font-bold text-rose-500">حذف کتاب</button>
                     </form>
                 </div>
             </article>
@@ -289,26 +353,28 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
     <section class="ev-admin-section">
         <div class="ev-admin-heading">
             <span class="ev-admin-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
-            <div><h2>افزودن ویدیو</h2><p>لینک آپارات را وارد کن و جایگاه فصل را تعیین کن</p></div>
+            <div><h2><?= $editVideo ? 'ویرایش ویدیو' : 'افزودن ویدیو' ?></h2><p>ویدیو را به کتاب و درس مناسب پیوند بده</p></div>
         </div>
         <form method="POST" class="space-y-2.5">
             <input type="hidden" name="action" value="save_video">
-            <input type="text" name="title" required maxlength="200" placeholder="عنوان ویدیو" class="ev-admin-input">
-            <textarea name="aparat_url" required dir="ltr" rows="3" placeholder="لینک ویدیو یا کد embed آپارات" class="ev-admin-input"></textarea>
-            <select name="category_id" class="ev-admin-input">
-                <option value="0">بدون بخش</option>
+            <input type="hidden" name="id" value="<?= (int)($editVideo['id'] ?? 0) ?>">
+            <input type="text" name="title" required maxlength="200" value="<?= e((string)($editVideo['title'] ?? '')) ?>" placeholder="عنوان ویدیو" class="ev-admin-input">
+            <textarea name="aparat_url" required dir="ltr" rows="3" placeholder="لینک ویدیو یا کد embed آپارات" class="ev-admin-input"><?= e((string)($editVideo['aparat_url'] ?? '')) ?></textarea>
+            <select name="category_id" id="evVideoBook" class="ev-admin-input">
+                <option value="0">بدون کتاب</option>
                 <?php foreach ($categories as $category): ?>
-                <option value="<?= (int)$category['id'] ?>"><?= e($category['name']) ?></option>
+                <option value="<?= (int)$category['id'] ?>" data-chapters="<?= (int)$category['chapter_count'] ?>" <?= (int)($editVideo['category_id'] ?? 0) === (int)$category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option>
                 <?php endforeach; ?>
             </select>
             <div class="grid grid-cols-2 gap-2">
-                <input type="number" name="chapter_number" min="1" placeholder="شمارهٔ فصل" class="ev-admin-input">
-                <input type="number" name="sort_order" min="0" value="0" placeholder="ترتیب نمایش" class="ev-admin-input">
+                <input type="number" name="chapter_number" id="evVideoLesson" min="0" <?= $catalogReady ? 'max="' . $editChapterLimit . '"' : '' ?> value="<?= $editVideo && $editVideo['chapter_number'] !== null ? (int)$editVideo['chapter_number'] : '' ?>" placeholder="شمارهٔ درس" class="ev-admin-input">
+                <input type="number" name="sort_order" min="0" value="<?= (int)($editVideo['sort_order'] ?? 0) ?>" placeholder="ترتیب نمایش" class="ev-admin-input">
             </div>
             <label class="flex items-center gap-2 text-[10px] text-zinc-600 dark:text-zinc-300">
-                <input type="checkbox" name="is_published" value="1" checked class="accent-violet-600"> هم‌زمان منتشر شود
+                <input type="checkbox" name="is_published" value="1" <?= !$editVideo || $editVideo['is_published'] ? 'checked' : '' ?> class="accent-violet-600"> منتشر باشد
             </label>
-            <button type="submit" class="ev-admin-btn w-full">ذخیره ویدیو در کتابخانه</button>
+            <button type="submit" class="ev-admin-btn w-full"><?= $editVideo ? 'ذخیرهٔ تغییرات ویدیو' : 'ذخیره ویدیو در کتابخانه' ?></button>
+            <?php if ($editVideo): ?><a href="<?= e($filterUrl($selectedCategory, $selectedChapter)) ?>" class="block text-center text-xs text-zinc-500">لغو ویرایش</a><?php endif; ?>
         </form>
     </section>
 
@@ -318,16 +384,16 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
             <div><h2>کتابخانهٔ ویدیوها</h2><p><?= e($categoryLabel) ?> · <?= ui_fa_digits((string)count($videos)) ?> ویدیو</p></div>
         </div>
 
-        <div class="ev-admin-filter" aria-label="فیلتر بر اساس بخش">
+        <div class="ev-admin-filter" aria-label="فیلتر بر اساس کتاب">
             <a href="<?= e($filterUrl('all')) ?>" class="ev-admin-chip <?= $selectedCategory === 'all' ? 'is-active' : '' ?>">همه <small><?= ui_fa_digits((string)$stats['videos']) ?></small></a>
-            <a href="<?= e($filterUrl('none')) ?>" class="ev-admin-chip <?= $selectedCategory === 'none' ? 'is-active' : '' ?>">بدون بخش</a>
+            <a href="<?= e($filterUrl('none')) ?>" class="ev-admin-chip <?= $selectedCategory === 'none' ? 'is-active' : '' ?>">بدون کتاب</a>
             <?php foreach ($categories as $category): ?>
             <a href="<?= e($filterUrl((string)$category['id'])) ?>" class="ev-admin-chip <?= $selectedCategory === (string)$category['id'] ? 'is-active' : '' ?>"><?= e($category['name']) ?><small><?= ui_fa_digits((string)$category['video_count']) ?></small></a>
             <?php endforeach; ?>
         </div>
         <?php if ($chapterValues): ?>
-        <div class="ev-admin-filter" aria-label="فیلتر بر اساس فصل">
-            <a href="<?= e($filterUrl($selectedCategory)) ?>" class="ev-admin-chip <?= $selectedChapter === '' ? 'is-active' : '' ?>">همهٔ فصل‌ها</a>
+        <div class="ev-admin-filter" aria-label="فیلتر بر اساس درس">
+            <a href="<?= e($filterUrl($selectedCategory)) ?>" class="ev-admin-chip <?= $selectedChapter === '' ? 'is-active' : '' ?>">همهٔ درس‌ها</a>
             <?php foreach ($chapterValues as $chapter): ?>
             <a href="<?= e($filterUrl($selectedCategory, $chapter)) ?>" class="ev-admin-chip <?= $selectedChapter === $chapter ? 'is-active' : '' ?>"><?= e($chapterLabel($chapter)) ?></a>
             <?php endforeach; ?>
@@ -347,7 +413,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
                             <span class="ev-admin-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
                             <div class="min-w-0 flex-1">
                                 <h3><?= e($video['title']) ?></h3>
-                                <p class="ev-admin-video-meta"><?= e($video['category_name'] ?: 'بدون بخش') ?> · <?= e($chapterLabel($video['chapter_number'] === null ? 'none' : (string)(int)$video['chapter_number'])) ?></p>
+                                <p class="ev-admin-video-meta"><?= e($video['category_name'] ?: 'بدون کتاب') ?> · <?= e($chapterLabel($video['chapter_number'] === null ? 'none' : (string)(int)$video['chapter_number'])) ?></p>
                             </div>
                             <span class="ev-admin-status <?= $video['is_published'] ? 'is-live' : 'is-hidden' ?>"><?= $video['is_published'] ? 'منتشر' : 'پیش‌نویس' ?></span>
                         </div>
@@ -357,6 +423,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
                                 <input type="hidden" name="id" value="<?= (int)$video['id'] ?>">
                                 <button type="submit" class="text-violet-600 dark:text-violet-300"><?= $video['is_published'] ? 'مخفی‌کردن' : 'انتشار' ?></button>
                             </form>
+                            <a href="<?= e($editUrlFor($selectedCategory, $selectedChapter, (int)$video['id'])) ?>" class="text-[9px] font-bold text-blue-500">ویرایش</a>
                             <form method="POST" onsubmit="return confirm('این ویدیو حذف شود؟')">
                                 <input type="hidden" name="action" value="delete_video">
                                 <input type="hidden" name="id" value="<?= (int)$video['id'] ?>">
@@ -371,4 +438,18 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
         <?php endif; ?>
     </section>
 </main>
+<script>
+(() => {
+    const book = document.getElementById('evVideoBook');
+    const lesson = document.getElementById('evVideoLesson');
+    if (!book || !lesson) return;
+    const syncLessonLimit = () => {
+        const selected = book.options[book.selectedIndex];
+        if (selected && selected.dataset.chapters !== undefined) lesson.max = selected.dataset.chapters;
+        else lesson.removeAttribute('max');
+    };
+    book.addEventListener('change', syncLessonLimit);
+    syncLessonLimit();
+})();
+</script>
 <?php ui_page_end(); ?>

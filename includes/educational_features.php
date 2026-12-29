@@ -14,6 +14,20 @@ function educational_features_ready(PDO $pdo): bool
     }
 }
 
+function educational_video_catalog_ready(PDO $pdo): bool
+{
+    try {
+        $count = (int)$pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'educational_video_categories'
+               AND COLUMN_NAME IN ('group_name', 'chapter_count')"
+        )->fetchColumn();
+        return $count === 2;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 function virtual_class_user_has_unlocked(PDO $pdo, string $role, int $userId, int $studentId = 0): bool
 {
     if (!educational_features_ready($pdo)) return false;

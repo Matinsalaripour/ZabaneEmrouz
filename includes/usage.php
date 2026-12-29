@@ -1,7 +1,7 @@
 <?php
 // =====================================================================
-// includes/usage.php — ثبت تاریخچه‌ی استفاده‌ی اولیا/دانش‌آموز از پادکست، جعبه‌ی لایتنر
-// و دیدن ارزشیابی روزانه. (جدول user_feature_usage — migration 11)
+// includes/usage.php — ثبت تاریخچه‌ی پادکست، ویدیو، جعبه‌ی لایتنر و ارزشیابی روزانه.
+// (جدول user_feature_usage — migration 11)
 //
 // هر ردیف = «یک کاربر + یک فرزند + یک ویژگی + یک روز». هیچ‌وقت خودکار پاک نمی‌شود.
 //   opens   = چند بار آن روز صفحه را باز کرد
@@ -9,7 +9,7 @@
 // فقط نقش «اولیا» ثبت می‌شود؛ استفاده‌ی معلم/مدیر از همان صفحه‌ها ثبت نمی‌شود.
 // =====================================================================
 
-const USAGE_FEATURES = ['podcast', 'leitner', 'evaluation'];
+const USAGE_FEATURES = ['podcast', 'video', 'leitner', 'evaluation'];
 
 function usage_track(PDO $pdo, int $userId, int $studentId, string $feature, int $seconds = 0, bool $open = false): void
 {
@@ -43,26 +43,39 @@ function usage_podcast_union_sql(string $in): string
               AND (SELECT COUNT(*) FROM student_parent x WHERE x.parent_user_id = u.user_id) = 1";
 }
 
+function usage_video_union_sql(string $in): string
+{
+    return "SELECT u.student_id AS sid, u.usage_date, u.opens, u.seconds, u.last_at
+            FROM user_feature_usage u
+            WHERE u.feature = 'video' AND u.student_id > 0 AND u.student_id IN ($in)
+            UNION ALL
+            SELECT sp.student_id AS sid, u.usage_date, u.opens, u.seconds, u.last_at
+            FROM user_feature_usage u JOIN student_parent sp ON sp.parent_user_id = u.user_id
+            WHERE u.feature = 'video' AND u.student_id = 0 AND sp.student_id IN ($in)
+              AND (SELECT COUNT(*) FROM student_parent x WHERE x.parent_user_id = u.user_id) = 1";
+}
+
 const USAGE_KEEP_DAYS = 60;   // فقط عملکرد دو ماه اخیر نگه داشته می‌شود
 
-/** حذف عملکرد پادکست/لایتنر قدیمی‌تر از ۶۰ روز. (آخرین دیدن ارزشیابی نگه داشته می‌شود تا «هنوز ندیده» غلط نشان داده نشود.) */
+/** حذف عملکرد پادکست/ویدیو/لایتنر قدیمی‌تر از ۶۰ روز. */
 function usage_purge_old(PDO $pdo): void
 {
     try {
-        $pdo->prepare("DELETE FROM user_feature_usage WHERE feature IN ('podcast','leitner') AND usage_date < ?")
+        $pdo->prepare("DELETE FROM user_feature_usage WHERE feature IN ('podcast','video','leitner') AND usage_date < ?")
             ->execute([date('Y-m-d', strtotime('-' . USAGE_KEEP_DAYS . ' days'))]);
     } catch (Throwable $e) { /* جدول اختیاری است */ }
 }
 
 /** اسکریپت ضربان: هر ۱۵ ثانیه، اگر صفحه دیده می‌شود (یا $playingExpr درست است)، ۱۵ ثانیه حضور ثبت می‌کند. */
-function usage_heartbeat_js(string $feature, int $childId, string $playingExpr = 'false'): string
+function usage_heartbeat_js(string $feature, int $childId, string $playingExpr = 'false', bool $requirePlaying = false): string
 {
     $f = json_encode($feature);
+    $gate = $requirePlaying ? '!playing' : "(document.visibilityState !== 'visible' && !playing)";
     return "<script>
 (function () {
     setInterval(function () {
         var playing = false; try { playing = !!($playingExpr); } catch (e) {}
-        if (document.visibilityState !== 'visible' && !playing) return;
+        if ($gate) return;
         fetch('../usage_ping.php', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ feature: $f, child_id: $childId, seconds: 15 }) }).catch(function () {});
     }, 15000);
