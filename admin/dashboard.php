@@ -275,7 +275,7 @@ ze_admin_layout_start(
     <section class="ze-dashboard-welcome">
         <div class="ze-dashboard-welcome-copy">
             <span class="ze-dashboard-date"><?= e(ui_jalali_dmy(date('Y-m-d'))) ?> <span aria-hidden="true">·</span> <?= e(date('H:i')) ?></span>
-            <h2>سلام، <?= e($user['full_name'] ?? 'مدیر') ?></h2>
+            <h2>روز بخیر مدیر گرامی</h2>
             <p>نمای کلی آموزشگاه و کارهای مهم امروز را از اینجا دنبال کنید.</p>
             <div class="ze-dashboard-welcome-actions">
                 <a class="ze-dashboard-hero-action" href="classes.php?pending=1">
