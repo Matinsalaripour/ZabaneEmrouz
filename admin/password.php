@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تغییر رمز عبور | <?= e($appName) ?></title>
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-desktop-scale.css" rel="stylesheet">
+    <link href="../assets/css/admin-desktop-scale.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/admin-desktop-scale.css') ?>" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>

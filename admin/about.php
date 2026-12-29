@@ -89,7 +89,7 @@ $appName  = $settings['app_name'] ?? 'آموزشگاه زبان';
     <title>درباره ما | <?= e($appName) ?></title>
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-desktop-scale.css" rel="stylesheet">
+    <link href="../assets/css/admin-desktop-scale.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/admin-desktop-scale.css') ?>" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>

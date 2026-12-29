@@ -32,7 +32,7 @@ $cancellationNoticesHtml = cancel_staff_notices_html($pdo);
     <link href="../assets/css/style.css" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
-    <link href="../assets/css/secretary-portal.css?v=5" rel="stylesheet">
+    <link href="../assets/css/secretary-portal.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/secretary-portal.css') ?>" rel="stylesheet">
 </head>
 <body class="secretary-portal-page secretary-home-page bg-zinc-100 dark:bg-zinc-950">
     <div class="secretary-home-shell max-w-md mx-auto min-h-screen bg-white dark:bg-zinc-900 pb-24">

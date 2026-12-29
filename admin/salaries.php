@@ -82,7 +82,7 @@ if ($salariesQ !== '') {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/images/icon-192.png">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-desktop-scale.css" rel="stylesheet">
+    <link href="../assets/css/admin-desktop-scale.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/admin-desktop-scale.css') ?>" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>

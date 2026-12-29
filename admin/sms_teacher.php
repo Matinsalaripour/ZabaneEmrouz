@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'send_
     <link rel="manifest" href="<?= BASE_URL ?>/manifest.php">
     <meta name="theme-color" content="#18181b">
     <link href="../assets/css/style.css" rel="stylesheet">
-    <link href="../assets/css/admin-desktop-scale.css" rel="stylesheet">
+    <link href="../assets/css/admin-desktop-scale.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/admin-desktop-scale.css') ?>" rel="stylesheet">
     <script src="../assets/js/tailwind.js"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
