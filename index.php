@@ -212,8 +212,15 @@ $appLogo  = $settings['app_logo'] ?? null;
             overflow: hidden;
             padding: 24px;
             background:
-                radial-gradient(ellipse at 12% 12%, rgba(99, 102, 241, .14), transparent 34%),
-                radial-gradient(ellipse at 88% 90%, rgba(14, 165, 233, .12), transparent 34%);
+                radial-gradient(ellipse at 12% 12%, rgba(16, 185, 129, .16), transparent 34%),
+                radial-gradient(ellipse at 88% 90%, rgba(239, 68, 68, .10), transparent 34%),
+                linear-gradient(145deg, #f3f8ff, #f8fafc 52%, #effaf5);
+        }
+        .dark .login-screen {
+            background:
+                radial-gradient(ellipse at 12% 12%, rgba(16, 185, 129, .15), transparent 34%),
+                radial-gradient(ellipse at 88% 90%, rgba(239, 68, 68, .12), transparent 34%),
+                linear-gradient(145deg, #101c2c, #111827 52%, #10231e);
         }
         .login-screen::before,
         .login-screen::after {
@@ -231,27 +238,29 @@ $appLogo  = $settings['app_logo'] ?? null;
         .login-screen::before {
             top: -110px;
             left: -70px;
-            background: #818cf8;
+            background: #34d399;
         }
         .login-screen::after {
             right: -80px;
             bottom: -120px;
-            background: #38bdf8;
+            background: #f87171;
             animation-delay: -5s;
         }
         @keyframes loginOrb {
             to { transform: translate3d(22px, 30px, 0) scale(1.12); }
         }
         .login-card {
+            position: relative;
+            z-index: 2;
             width: min(100%, 900px);
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, .88fr);
             direction: ltr;
             overflow: hidden;
-            border: 1px solid rgba(148, 163, 184, .22);
+            border: 1px solid rgba(16, 185, 129, .22);
             border-radius: 28px;
             background: rgba(255, 255, 255, .86);
-            box-shadow: 0 28px 90px rgba(15, 23, 42, .14);
+            box-shadow: 0 28px 90px rgba(15, 23, 42, .14), 0 8px 32px rgba(16, 185, 129, .08);
             backdrop-filter: blur(22px);
             animation: loginCardEnter .7s cubic-bezier(.2, .8, .2, 1) both;
         }
@@ -262,6 +271,28 @@ $appLogo  = $settings['app_logo'] ?? null;
         @keyframes loginCardEnter {
             from { opacity: 0; transform: translateY(18px) scale(.985); }
             to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .login-snowfall {
+            position: absolute;
+            z-index: 3;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .login-snowfall i {
+            position: absolute;
+            top: -12px;
+            left: var(--snow-x);
+            width: var(--snow-size);
+            height: var(--snow-size);
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .88);
+            box-shadow: 0 0 8px rgba(255, 255, 255, .75);
+            opacity: .7;
+            animation: snowFall var(--snow-speed) linear var(--snow-delay) infinite;
+        }
+        @keyframes snowFall {
+            to { transform: translate3d(var(--snow-drift), 110vh, 0); }
         }
         .login-main,
         .login-info {
@@ -290,6 +321,17 @@ $appLogo  = $settings['app_logo'] ?? null;
             padding: 20px;
             border-radius: 20px;
         }
+        .login-form input:focus {
+            border-color: #16a34a;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, .13);
+        }
+        .login-form button[type="submit"] {
+            background: linear-gradient(110deg, #14532d, #166534 58%, #b91c1c);
+            box-shadow: 0 8px 18px rgba(22, 101, 52, .18);
+        }
+        .login-form button[type="submit"]:hover {
+            box-shadow: 0 10px 24px rgba(22, 101, 52, .25);
+        }
         .login-form input { min-height: 44px; }
         .login-theme {
             margin: 16px auto 0;
@@ -303,8 +345,8 @@ $appLogo  = $settings['app_logo'] ?? null;
             justify-content: center;
             padding: 28px;
             overflow: hidden;
-            background: linear-gradient(145deg, rgba(238, 242, 255, .78), rgba(224, 242, 254, .55));
-            border-right: 1px solid rgba(148, 163, 184, .18);
+            background: linear-gradient(145deg, rgba(220, 252, 231, .66), rgba(254, 242, 242, .52));
+            border-right: 1px solid rgba(16, 185, 129, .16);
         }
         .login-info::before,
         .login-info::after {
@@ -331,7 +373,7 @@ $appLogo  = $settings['app_logo'] ?? null;
             box-shadow: 0 0 0 18px rgba(14, 165, 233, .035), 0 0 0 38px rgba(14, 165, 233, .025);
         }
         .dark .login-info {
-            background: linear-gradient(145deg, rgba(49, 46, 129, .24), rgba(8, 47, 73, .24));
+            background: linear-gradient(145deg, rgba(20, 83, 45, .28), rgba(127, 29, 29, .16));
         }
         .login-info-content,
         .login-credit {
@@ -534,11 +576,13 @@ $appLogo  = $settings['app_logo'] ?? null;
             .login-screen::before,
             .login-screen::after,
             .login-card,
-            .login-credit {
+            .login-credit,
+            .login-snowfall i {
                 animation: none !important;
             }
         }
     </style>
+    <link href="assets/css/login-holiday.css" rel="stylesheet">
 </head>
 <body class="bg-zinc-100 dark:bg-zinc-950">
 
@@ -555,9 +599,10 @@ $appLogo  = $settings['app_logo'] ?? null;
                 </defs>
             </svg>
             <?php if ($appLogo): ?>
-                <img src="<?= e($appLogo) ?>" class="splash-logo-core" style="object-fit:cover;" alt="<?= e($appName) ?>">
+                <img src="<?= e($appLogo) ?>" class="splash-logo-core" style="object-fit:cover;" alt="<?= e($appName) ?>" onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+                <div class="splash-logo-core" hidden><?= e(mb_substr($appName, 0, 1)) ?></div>
             <?php else: ?>
-                <div class="splash-logo-core">ز</div>
+                <div class="splash-logo-core"><?= e(mb_substr($appName, 0, 1)) ?></div>
             <?php endif; ?>
         </div>
         <div class="splash-title">زبان امروز</div>
@@ -566,11 +611,23 @@ $appLogo  = $settings['app_logo'] ?? null;
     </div>
 
     <main class="login-screen">
+      <div class="login-snowfall" aria-hidden="true">
+        <i style="--snow-x: 5%; --snow-size: 4px; --snow-speed: 9s; --snow-delay: -2s; --snow-drift: 28px"></i>
+        <i style="--snow-x: 14%; --snow-size: 3px; --snow-speed: 12s; --snow-delay: -7s; --snow-drift: -18px"></i>
+        <i style="--snow-x: 25%; --snow-size: 5px; --snow-speed: 10s; --snow-delay: -4s; --snow-drift: 24px"></i>
+        <i style="--snow-x: 38%; --snow-size: 3px; --snow-speed: 13s; --snow-delay: -9s; --snow-drift: -25px"></i>
+        <i style="--snow-x: 51%; --snow-size: 4px; --snow-speed: 11s; --snow-delay: -1s; --snow-drift: 20px"></i>
+        <i style="--snow-x: 63%; --snow-size: 3px; --snow-speed: 14s; --snow-delay: -6s; --snow-drift: -22px"></i>
+        <i style="--snow-x: 74%; --snow-size: 5px; --snow-speed: 10s; --snow-delay: -3s; --snow-drift: 17px"></i>
+        <i style="--snow-x: 86%; --snow-size: 3px; --snow-speed: 12s; --snow-delay: -8s; --snow-drift: -20px"></i>
+        <i style="--snow-x: 96%; --snow-size: 4px; --snow-speed: 9s; --snow-delay: -5s; --snow-drift: 25px"></i>
+      </div>
       <div class="login-card">
         <section class="login-main">
         <div class="login-brand">
             <?php if ($appLogo): ?>
-                <img src="<?= e($appLogo) ?>" class="login-brand-logo object-cover" alt="logo">
+                <img src="<?= e($appLogo) ?>" class="login-brand-logo object-cover" alt="<?= e($appName) ?>" onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+                <span class="login-brand-logo login-brand-fallback" hidden><?= e(mb_substr($appName, 0, 1)) ?></span>
             <?php else: ?>
                 <div class="login-brand-logo bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-xl font-bold">
                     <?= e(mb_substr($appName, 0, 1)) ?>
