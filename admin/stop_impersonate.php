@@ -9,4 +9,8 @@ if (is_impersonating()) {
     stop_impersonation();
 }
 
-redirect($wasRole === 'parent' ? 'admin/students.php' : 'admin/teachers.php');
+redirect(
+    $wasRole === 'parent' ? 'admin/students.php'
+    : ($wasRole === 'secretary' ? 'admin/secretaries.php'
+    : 'admin/teachers.php')
+);

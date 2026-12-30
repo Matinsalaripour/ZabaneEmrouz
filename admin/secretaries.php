@@ -127,15 +127,23 @@ $secretaries = $pdo->query("SELECT * FROM users WHERE role='secretary' ORDER BY 
             <?php endif; ?>
             <div class="space-y-2">
                 <?php foreach ($secretaries as $sec): ?>
-                <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4 flex items-center justify-between">
+                <div class="bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-700 p-4 flex items-center justify-between gap-3">
                     <div>
                         <p class="text-sm font-medium text-zinc-900 dark:text-white"><?= e($sec['full_name']) ?></p>
                         <p class="text-[11px] text-zinc-500 dark:text-zinc-400" dir="ltr">@<?= e($sec['username']) ?><?= $sec['phone'] ? ' · ' . e($sec['phone']) : '' ?></p>
                     </div>
-                    <a href="?toggle=<?= (int)$sec['id'] ?>" onclick="return confirm('وضعیت فعال/غیرفعال این منشی تغییر کند؟')"
-                        class="text-[11px] px-3 py-1.5 rounded-lg <?= $sec['is_active'] ? 'bg-red-50 dark:bg-red-900/20 text-red-500' : 'bg-green-50 dark:bg-green-900/20 text-green-500' ?>">
-                        <?= $sec['is_active'] ? 'غیرفعال کردن' : 'فعال کردن' ?>
-                    </a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <?php if ($sec['is_active']): ?>
+                        <a href="impersonate_secretary.php?secretary_user_id=<?= (int)$sec['id'] ?>"
+                            class="text-[11px] px-3 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-900/20 text-violet-600 dark:text-violet-400">
+                            ورود به پنل منشی
+                        </a>
+                        <?php endif; ?>
+                        <a href="?toggle=<?= (int)$sec['id'] ?>" onclick="return confirm('وضعیت فعال/غیرفعال این منشی تغییر کند؟')"
+                            class="text-[11px] px-3 py-1.5 rounded-lg <?= $sec['is_active'] ? 'bg-red-50 dark:bg-red-900/20 text-red-500' : 'bg-green-50 dark:bg-green-900/20 text-green-500' ?>">
+                            <?= $sec['is_active'] ? 'غیرفعال کردن' : 'فعال کردن' ?>
+                        </a>
+                    </div>
                 </div>
                 <?php endforeach; ?>
             </div>
