@@ -42,6 +42,21 @@ function educational_video_uploads_ready(PDO $pdo): bool
     }
 }
 
+function educational_video_covers_ready(PDO $pdo): bool
+{
+    try {
+        $count = (int)$pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND ((TABLE_NAME = 'educational_video_categories' AND COLUMN_NAME = 'cover_path')
+                 OR (TABLE_NAME = 'educational_videos' AND COLUMN_NAME = 'cover_path'))"
+        )->fetchColumn();
+        return $count === 2;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 function educational_video_save_upload(array $file): array
 {
     $fail = static fn(string $message): array => ['ok' => false, 'path' => '', 'mime' => '', 'size' => 0, 'error' => $message];
@@ -86,6 +101,55 @@ function educational_video_save_upload(array $file): array
         return $fail('ذخیرهٔ ویدیو روی سرور ناموفق بود.');
     }
     return ['ok' => true, 'path' => $relativeDirectory . '/' . $name, 'mime' => $types[$extension], 'size' => $size, 'error' => ''];
+}
+
+function educational_video_save_cover_upload(array $file): array
+{
+    $fail = static fn(string $message): array => ['ok' => false, 'path' => '', 'size' => 0, 'error' => $message];
+    $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($error !== UPLOAD_ERR_OK) {
+        return $fail(match ($error) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'حجم تصویر از سقف آپلود سرور بیشتر است.',
+            UPLOAD_ERR_PARTIAL => 'آپلود تصویر کامل نشد؛ دوباره تلاش کنید.',
+            UPLOAD_ERR_NO_FILE => 'تصویری انتخاب نشده است.',
+            default => 'خطا در آپلود تصویر (کد ' . $error . ').',
+        });
+    }
+    $temporaryPath = (string)($file['tmp_name'] ?? '');
+    if ($temporaryPath === '' || !is_uploaded_file($temporaryPath)) return $fail('تصویر آپلودشده معتبر نیست.');
+
+    $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+    $extension = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!isset($types[$extension])) return $fail('فرمت تصویر مجاز نیست؛ فقط jpg، png و webp پشتیبانی می‌شوند.');
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0) return $fail('فایل تصویر خالی است.');
+    if ($size > 5 * 1024 * 1024) return $fail('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');
+
+    $imageInfo = @getimagesize($temporaryPath);
+    if ($imageInfo === false || ($imageInfo['mime'] ?? '') !== $types[$extension]) {
+        return $fail('تصویر معتبر نیست یا محتوای آن با پسوند فایل مطابقت ندارد.');
+    }
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? (string)finfo_file($finfo, $temporaryPath) : '';
+        if ($finfo) finfo_close($finfo);
+        if ($mime !== $types[$extension]) {
+            return $fail('محتوای فایل، تصویر معتبری با فرمت انتخاب‌شده نیست.');
+        }
+    }
+
+    $relativeDirectory = 'assets/uploads/educational-videos/covers';
+    $absoluteDirectory = dirname(__DIR__) . '/' . $relativeDirectory;
+    if (!is_dir($absoluteDirectory) && !@mkdir($absoluteDirectory, 0755, true) && !is_dir($absoluteDirectory)) {
+        return $fail('پوشهٔ ذخیره‌سازی کاور ساخته نشد.');
+    }
+    if (!is_writable($absoluteDirectory)) return $fail('پوشهٔ ذخیره‌سازی کاور قابل نوشتن نیست.');
+
+    $name = 'cover_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
+    if (!move_uploaded_file($temporaryPath, $absoluteDirectory . '/' . $name)) {
+        return $fail('ذخیرهٔ کاور روی سرور ناموفق بود.');
+    }
+    return ['ok' => true, 'path' => $relativeDirectory . '/' . $name, 'size' => $size, 'error' => ''];
 }
 
 function educational_video_delete_file(?string $relativePath): void
