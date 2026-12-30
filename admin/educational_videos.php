@@ -285,6 +285,8 @@ $editUrlFor = static function (string $category, string $chapter, int $videoId) 
     $url = $filterUrl($category, $chapter);
     return $url . (strpos($url, '?') === false ? '?' : '&') . 'edit=' . $videoId;
 };
+$phpMaxUpload = ini_get('upload_max_filesize');
+$phpMaxPost = ini_get('post_max_size');
 
 ui_page_start('ویدیوهای آموزشی', 'dashboard.php', '../', true);
 ui_flash($flash, $errors);
@@ -430,7 +432,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
             <div><h2><?= $editVideo ? 'ویرایش ویدیو' : 'افزودن ویدیو' ?></h2><p>دوره، کتاب و درس را به‌ترتیب انتخاب کن و فایل را بارگذاری کن</p></div>
         </div>
         <?php if (!$uploadsReady): ?><p class="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">برای بارگذاری مستقیم فایل ویدیو، migration شمارهٔ ۱۶ را اجرا کنید. تا آن زمان می‌توانید لینک آپارات ثبت کنید.</p><?php endif; ?>
-        <form method="POST" enctype="multipart/form-data" class="space-y-2.5">
+        <form method="POST" enctype="multipart/form-data" class="space-y-2.5" id="evVideoForm">
             <input type="hidden" name="action" value="save_video">
             <input type="hidden" name="id" value="<?= (int)($editVideo['id'] ?? 0) ?>">
             <input type="text" name="title" required maxlength="200" value="<?= e((string)($editVideo['title'] ?? '')) ?>" placeholder="عنوان ویدیو" class="ev-admin-input">
@@ -462,6 +464,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
             <?php endif; ?>
             <label class="block text-[10px] font-bold text-zinc-600 dark:text-zinc-300">بارگذاری فایل ویدیو (mp4، webm یا ogv؛ حداکثر ۵۰۰ مگابایت)</label>
             <input type="file" name="video" accept="video/mp4,video/webm,video/ogg,.ogv" class="ev-admin-input" <?= $uploadsReady ? '' : 'disabled' ?>>
+            <p class="text-[9px] leading-5 text-zinc-400">سقف آپلود هاست: <?= e((string)$phpMaxUpload) ?> (حداکثر درخواست: <?= e((string)$phpMaxPost) ?>).</p>
             <?php if ($uploadsReady && !empty($editVideo['video_path'])): ?><p class="text-[9px] text-emerald-600">فایل فعلی ذخیره شده است؛ برای جایگزینی فایل تازه انتخاب کنید.</p><?php endif; ?>
             <label class="block text-[10px] font-bold text-zinc-600 dark:text-zinc-300">یا لینک آپارات (اختیاری)</label>
             <textarea name="aparat_url" dir="ltr" rows="2" placeholder="لینک ویدیو یا کد embed آپارات" class="ev-admin-input"><?= e((string)($editVideo['aparat_url'] ?? '')) ?></textarea>
@@ -471,7 +474,11 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
             <label class="flex items-center gap-2 text-[10px] text-zinc-600 dark:text-zinc-300">
                 <input type="checkbox" name="is_published" value="1" <?= !$editVideo || $editVideo['is_published'] ? 'checked' : '' ?> class="accent-violet-600"> منتشر باشد
             </label>
-            <button type="submit" class="ev-admin-btn w-full"><?= $editVideo ? 'ذخیرهٔ تغییرات ویدیو' : 'ذخیره ویدیو در کتابخانه' ?></button>
+            <div id="evVideoUploadProgress" class="hidden">
+                <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"><div id="evVideoUploadBar" class="h-full w-0 bg-violet-500 transition-all"></div></div>
+                <p id="evVideoUploadStatus" class="mt-1 text-center text-[10px] text-zinc-400">در حال بارگذاری ویدیو…</p>
+            </div>
+            <button type="submit" id="evVideoSubmit" class="ev-admin-btn w-full"><?= $editVideo ? 'ذخیرهٔ تغییرات ویدیو' : 'ذخیره ویدیو در کتابخانه' ?></button>
             <?php if ($editVideo): ?><a href="<?= e($filterUrl($selectedCategory, $selectedChapter)) ?>" class="block text-center text-xs text-zinc-500">لغو ویرایش</a><?php endif; ?>
         </form>
     </section>
@@ -541,6 +548,50 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
 </main>
 <script>
 (() => {
+    const form = document.getElementById('evVideoForm');
+    const fileInput = form && form.querySelector('input[name="video"]');
+    const progress = document.getElementById('evVideoUploadProgress');
+    const bar = document.getElementById('evVideoUploadBar');
+    const status = document.getElementById('evVideoUploadStatus');
+    const submit = document.getElementById('evVideoSubmit');
+    if (form && fileInput && progress && bar && status && submit) {
+        form.addEventListener('submit', event => {
+            if (!fileInput.files || !fileInput.files.length || !window.XMLHttpRequest || !window.FormData) return;
+            event.preventDefault();
+            submit.disabled = true;
+            progress.classList.remove('hidden');
+            status.textContent = 'در حال بارگذاری ویدیو…';
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', location.href);
+            xhr.upload.onprogress = uploadEvent => {
+                if (!uploadEvent.lengthComputable) return;
+                const percent = Math.round(uploadEvent.loaded / uploadEvent.total * 100);
+                bar.style.width = percent + '%';
+                status.textContent = percent + '٪ بارگذاری شد…';
+            };
+            xhr.upload.onload = () => {
+                status.textContent = 'ویدیو ارسال شد؛ در حال ذخیره‌سازی…';
+            };
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+                    document.open();
+                    document.write(xhr.responseText);
+                    document.close();
+                } else {
+                    submit.disabled = false;
+                    status.textContent = xhr.status
+                        ? 'ذخیرهٔ ویدیو ناموفق بود (خطای ' + xhr.status + ')؛ دوباره تلاش کنید.'
+                        : 'پاسخی از سرور دریافت نشد؛ دوباره تلاش کنید.';
+                }
+            };
+            xhr.onerror = () => {
+                submit.disabled = false;
+                status.textContent = 'خطا در ارتباط با سرور؛ دوباره تلاش کنید.';
+            };
+            xhr.send(new FormData(form));
+        });
+    }
+
     const course = document.getElementById('evVideoCourse');
     const book = document.getElementById('evVideoBook');
     const lesson = document.getElementById('evVideoLesson');
