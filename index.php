@@ -584,7 +584,7 @@ $appLogo  = $settings['app_logo'] ?? null;
     </style>
     <link href="assets/css/login-holiday.css" rel="stylesheet">
 </head>
-<body class="bg-zinc-100 dark:bg-zinc-950">
+<body class="ze-login-page bg-zinc-100 dark:bg-zinc-950">
 
     <div id="app-splash">
         <div class="splash-logo-ring">

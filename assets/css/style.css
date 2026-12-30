@@ -222,3 +222,54 @@ html.dark body:not(.ze-admin-page) textarea:focus {
     outline-color: #8b7cf6;
     box-shadow: 0 0 0 3px rgb(139 124 246 / 18%);
 }
+
+body:not(.ze-login-page)::before,
+body:not(.ze-login-page)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    background-repeat: repeat;
+    will-change: background-position;
+}
+
+body:not(.ze-login-page)::before {
+    opacity: .48;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, .95) 0 1px, rgba(147, 197, 253, .72) 1.35px, transparent 1.9px),
+        radial-gradient(circle, rgba(255, 255, 255, .88) 0 1px, rgba(186, 230, 253, .7) 1.3px, transparent 1.8px),
+        radial-gradient(circle, rgba(255, 255, 255, .9) 0 1.1px, rgba(191, 219, 254, .7) 1.4px, transparent 2px);
+    background-size: 260px 260px, 320px 320px, 390px 390px;
+    background-position: 0 0, 70px 90px, 170px 190px;
+    animation: sharedPanelSnowfall 16s linear infinite;
+}
+
+body:not(.ze-login-page)::after {
+    opacity: .32;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, .92) 0 1.5px, rgba(186, 230, 253, .62) 1.9px, transparent 2.7px),
+        radial-gradient(circle, rgba(255, 255, 255, .84) 0 1.2px, rgba(147, 197, 253, .6) 1.7px, transparent 2.4px);
+    background-size: 430px 430px, 520px 520px;
+    background-position: 100px 40px, 280px 170px;
+    animation: sharedPanelSnowfallDrift 24s linear infinite;
+}
+
+.dark body:not(.ze-login-page)::before { opacity: .72; }
+.dark body:not(.ze-login-page)::after { opacity: .5; }
+
+@keyframes sharedPanelSnowfall {
+    to { background-position: 0 260px, 70px 410px, 170px 580px; }
+}
+
+@keyframes sharedPanelSnowfallDrift {
+    to { background-position: 100px 470px, 280px 690px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ze-login-page)::before,
+    body:not(.ze-login-page)::after {
+        animation: none !important;
+        will-change: auto;
+    }
+}
