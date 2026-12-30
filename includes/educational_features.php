@@ -28,6 +28,73 @@ function educational_video_catalog_ready(PDO $pdo): bool
     }
 }
 
+function educational_video_uploads_ready(PDO $pdo): bool
+{
+    try {
+        $count = (int)$pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'educational_videos'
+               AND COLUMN_NAME IN ('video_path', 'video_mime', 'file_size')"
+        )->fetchColumn();
+        return $count === 3;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+function educational_video_save_upload(array $file): array
+{
+    $fail = static fn(string $message): array => ['ok' => false, 'path' => '', 'mime' => '', 'size' => 0, 'error' => $message];
+    $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($error !== UPLOAD_ERR_OK) {
+        return $fail(match ($error) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'حجم فایل از سقف آپلود سرور بیشتر است.',
+            UPLOAD_ERR_PARTIAL => 'آپلود ویدیو کامل نشد؛ دوباره تلاش کنید.',
+            UPLOAD_ERR_NO_FILE => 'فایلی انتخاب نشده است.',
+            default => 'خطا در آپلود ویدیو (کد ' . $error . ').',
+        });
+    }
+    if (!is_uploaded_file((string)($file['tmp_name'] ?? ''))) return $fail('فایل آپلودشده معتبر نیست.');
+
+    $types = [
+        'mp4' => 'video/mp4',
+        'webm' => 'video/webm',
+        'ogv' => 'video/ogg',
+    ];
+    $size = (int)($file['size'] ?? 0);
+    if ($size <= 0) return $fail('فایل ویدیو خالی است.');
+    if ($size > 500 * 1024 * 1024) return $fail('حجم ویدیو نباید بیشتر از ۵۰۰ مگابایت باشد.');
+    $extension = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!isset($types[$extension])) return $fail('فرمت ویدیو مجاز نیست؛ فقط mp4، webm و ogv پشتیبانی می‌شوند.');
+
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? (string)finfo_file($finfo, (string)$file['tmp_name']) : '';
+        if ($finfo) finfo_close($finfo);
+        if ($mime !== $types[$extension]) return $fail('محتوای فایل با فرمت ویدیوی انتخاب‌شده مطابقت ندارد.');
+    }
+
+    $relativeDirectory = 'assets/uploads/educational-videos';
+    $absoluteDirectory = dirname(__DIR__) . '/' . $relativeDirectory;
+    if (!is_dir($absoluteDirectory) && !@mkdir($absoluteDirectory, 0755, true) && !is_dir($absoluteDirectory)) {
+        return $fail('پوشهٔ ذخیره‌سازی ویدیو ساخته نشد.');
+    }
+    if (!is_writable($absoluteDirectory)) return $fail('پوشهٔ ذخیره‌سازی ویدیو قابل نوشتن نیست.');
+
+    $name = 'video_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
+    if (!move_uploaded_file((string)$file['tmp_name'], $absoluteDirectory . '/' . $name)) {
+        return $fail('ذخیرهٔ ویدیو روی سرور ناموفق بود.');
+    }
+    return ['ok' => true, 'path' => $relativeDirectory . '/' . $name, 'mime' => $types[$extension], 'size' => $size, 'error' => ''];
+}
+
+function educational_video_delete_file(?string $relativePath): void
+{
+    if (!$relativePath || !str_starts_with($relativePath, 'assets/uploads/educational-videos/') || str_contains($relativePath, '..')) return;
+    $absolutePath = dirname(__DIR__) . '/' . $relativePath;
+    if (is_file($absolutePath)) @unlink($absolutePath);
+}
+
 function virtual_class_user_has_unlocked(PDO $pdo, string $role, int $userId, int $studentId = 0): bool
 {
     if (!educational_features_ready($pdo)) return false;

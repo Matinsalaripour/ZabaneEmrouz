@@ -32,6 +32,11 @@ if ($leitnerRole === 'teacher') {
 $selectedChild = $children[0];
 foreach ($children as $c) if ((int)$c['id'] === (int)($_GET['child_id'] ?? $_POST['child_id'] ?? 0)) $selectedChild = $c;
 $studentId = (int)$selectedChild['id'];
+$personalMode = $leitnerRole === 'parent' && !is_shared_student_user()
+    && isset($_GET['personal']) && leitner_personal_ready($pdo);
+$personalCount = $personalMode || ($leitnerRole === 'parent' && !is_shared_student_user())
+    ? leitner_personal_count($pdo, $studentId)
+    : 0;
 
 // ثبت «سر زدن به جعبه لایتنر» (فقط اولیا، فقط باز شدن صفحه — نه درخواست‌های API)
 if ($leitnerRole === 'parent' && !is_shared_student_user() && !isset($_GET['api'])) usage_track($pdo, (int)$user['id'], $studentId, 'leitner', 0, true);
@@ -43,6 +48,26 @@ $lessonParam = isset($_GET['lesson']) && $_GET['lesson'] !== '' ? (string)$_GET[
 // ---------------------------------------------------------------------
 if (isset($_GET['api'])) {
     header('Content-Type: application/json; charset=utf-8');
+    if (isset($_GET['personal'])) {
+        if ($leitnerRole !== 'parent' || is_shared_student_user() || !leitner_personal_ready($pdo)) {
+            http_response_code(404); echo json_encode(['error' => 'not_found']); exit;
+        }
+        $count = leitner_personal_count($pdo, $studentId);
+        $index = $count > 0 ? max(0, min((int)($_GET['index'] ?? 0), $count - 1)) : 0;
+        $st = $pdo->prepare("SELECT * FROM leitner_personal_words WHERE student_id=? ORDER BY id LIMIT 1 OFFSET ?");
+        $st->bindValue(1, $studentId, PDO::PARAM_INT);
+        $st->bindValue(2, $index, PDO::PARAM_INT);
+        $st->execute();
+        $w = $st->fetch() ?: null;
+        echo json_encode([
+            'word' => $w ? ['id' => (int)$w['id'], 'word' => $w['word'], 'phonetic' => $w['phonetic'], 'meaning' => $w['meaning'],
+                            'sentence' => $w['sentence'], 'sentence_fa' => $w['sentence_fa'], 'lesson' => $w['lesson'],
+                            'synonym' => $w['synonym'], 'antonym' => $w['antonym'], 'definition' => $w['definition']] : null,
+            'stats' => ['total' => $count, 'known' => $index + ($w ? 1 : 0)],
+            'index' => $index,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if (!leitner_ready($pdo)) { echo json_encode(['error' => 'not_ready']); exit; }
     $bookId = (int)($_GET['book_id'] ?? 0);
     if (is_shared_student_user() && !shared_student_is_school_book($pdo, $bookId)) {
@@ -84,46 +109,51 @@ $ready  = leitner_ready($pdo);
 $groups = []; $books = []; $book = null; $group = null; $lessons = [];
 
 if ($ready) {
-    $bookId = (int)($_GET['book_id'] ?? 0);
-    if ($bookId) {
-        $st = $pdo->prepare("SELECT b.*, g.name AS group_name FROM leitner_books b JOIN leitner_groups g ON g.id=b.group_id
-                             WHERE b.id=? AND EXISTS (SELECT 1 FROM leitner_words w WHERE w.book_id=b.id)"
-                             . (is_shared_student_user() ? " AND LOWER(g.name) LIKE '%مدرسه%'" : ""));
-        $st->execute([$bookId]);
-        $book = $st->fetch() ?: null;
-    }
-    if ($book) {
-        $lessons = leitner_lessons($pdo, (int)$book['id']);
-        if ($lessonParam !== null && !in_array($lessonParam, array_column($lessons, 'lesson'), true)) $lessonParam = null;
-    } elseif (isset($_GET['group'])) {
-        $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?"
-                            . (is_shared_student_user() ? " AND LOWER(name) LIKE '%مدرسه%'" : ""));
-        $st->execute([(int)$_GET['group']]);
-        $group = $st->fetch() ?: null;
-        if ($group) {
-            $st = $pdo->prepare("
-                SELECT b.id, b.title, COUNT(w.id) AS word_count,
-                       (SELECT COUNT(*) FROM leitner_progress p WHERE p.student_id=? AND p.book_id=b.id AND p.status='known') AS known_count
-                FROM leitner_books b JOIN leitner_words w ON w.book_id = b.id
-                WHERE b.group_id = ? GROUP BY b.id, b.title ORDER BY b.sort_order, b.title
-            ");
-            $st->execute([$studentId, $group['id']]);
-            $books = $st->fetchAll();
+    if ($personalMode) {
+        $book = ['id' => 0, 'title' => 'لایتنر شخصی', 'group_id' => 0];
+    } else {
+        $bookId = (int)($_GET['book_id'] ?? 0);
+        if ($bookId) {
+            $st = $pdo->prepare("SELECT b.*, g.name AS group_name FROM leitner_books b JOIN leitner_groups g ON g.id=b.group_id
+                                 WHERE b.id=? AND EXISTS (SELECT 1 FROM leitner_words w WHERE w.book_id=b.id)"
+                                 . (is_shared_student_user() ? " AND LOWER(g.name) LIKE '%مدرسه%'" : ""));
+            $st->execute([$bookId]);
+            $book = $st->fetch() ?: null;
         }
-    }
-    if (!$book && !$group) {
-        $groups = $pdo->query("
-            SELECT g.id, g.name, COUNT(DISTINCT b.id) AS book_count, COUNT(w.id) AS word_count
-            FROM leitner_groups g JOIN leitner_books b ON b.group_id = g.id JOIN leitner_words w ON w.book_id = b.id
-            " . (is_shared_student_user() ? "WHERE LOWER(g.name) LIKE '%مدرسه%' " : "") . "
-            GROUP BY g.id, g.name ORDER BY g.sort_order, g.id
-        ")->fetchAll();
+        if ($book) {
+            $lessons = leitner_lessons($pdo, (int)$book['id']);
+            if ($lessonParam !== null && !in_array($lessonParam, array_column($lessons, 'lesson'), true)) $lessonParam = null;
+        } elseif (isset($_GET['group'])) {
+            $st = $pdo->prepare("SELECT * FROM leitner_groups WHERE id=?"
+                                . (is_shared_student_user() ? " AND LOWER(name) LIKE '%مدرسه%'" : ""));
+            $st->execute([(int)$_GET['group']]);
+            $group = $st->fetch() ?: null;
+            if ($group) {
+                $st = $pdo->prepare("
+                    SELECT b.id, b.title, COUNT(w.id) AS word_count,
+                           (SELECT COUNT(*) FROM leitner_progress p WHERE p.student_id=? AND p.book_id=b.id AND p.status='known') AS known_count
+                    FROM leitner_books b JOIN leitner_words w ON w.book_id = b.id
+                    WHERE b.group_id = ? GROUP BY b.id, b.title ORDER BY b.sort_order, b.title
+                ");
+                $st->execute([$studentId, $group['id']]);
+                $books = $st->fetchAll();
+            }
+        }
+        if (!$book && !$group) {
+            $groups = $pdo->query("
+                SELECT g.id, g.name, COUNT(DISTINCT b.id) AS book_count, COUNT(w.id) AS word_count
+                FROM leitner_groups g JOIN leitner_books b ON b.group_id = g.id JOIN leitner_words w ON w.book_id = b.id
+                " . (is_shared_student_user() ? "WHERE LOWER(g.name) LIKE '%مدرسه%' " : "") . "
+                GROUP BY g.id, g.name ORDER BY g.sort_order, g.id
+            ")->fetchAll();
+        }
     }
 }
 
 $childQ = count($children) > 1 ? '&child_id=' . $studentId : '';
-$back = $book ? $self . '?group=' . (int)$book['group_id'] . $childQ
-      : ($group ? $self . ($childQ ? '?' . ltrim($childQ, '&') : '') : 'dashboard.php');
+$back = $personalMode ? $self . ($childQ ? '?' . ltrim($childQ, '&') : '')
+      : ($book ? $self . '?group=' . (int)$book['group_id'] . $childQ
+      : ($group ? $self . ($childQ ? '?' . ltrim($childQ, '&') : '') : 'dashboard.php'));
 
 ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="stylesheet" href="../assets/css/leitner.css?v=1">');
 ?>
@@ -141,13 +171,13 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
     <!-- ================= مرحله ۳: کارت کلمه ================= -->
     <div class="leitner-intro flex items-center justify-between mb-3">
         <div>
-            <span class="leitner-eyebrow">وقت یک مرور کوتاهه ✨</span>
+            <span class="leitner-eyebrow"><?= $personalMode ? 'واژه‌هایی که برای مرور نگه داشته‌ای ✨' : 'وقت یک مرور کوتاهه ✨' ?></span>
             <h2 class="text-lg font-bold text-zinc-900 dark:text-white" dir="auto"><?= e($book['title']) ?></h2>
         </div>
         <span id="progressText" class="text-[11px] text-zinc-400"></span>
     </div>
 
-    <?php if ($lessons): ?>
+    <?php if (!$personalMode && $lessons): ?>
     <div class="flex gap-1.5 overflow-x-auto pb-2 mb-2">
         <a href="<?= $self ?>?book_id=<?= (int)$book['id'] ?><?= $childQ ?>" class="shrink-0 text-[11px] px-3 py-1.5 rounded-full <?= $lessonParam === null ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300' ?>">همه‌ی درس‌ها</a>
         <?php foreach ($lessons as $l): ?>
@@ -165,7 +195,7 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
         <div id="card" class="leitner-word-card rounded-3xl p-6 text-center shadow-lg text-white">
             <div class="leitner-card-glow" aria-hidden="true"></div>
             <div class="leitner-sparks" id="leitnerSparks" aria-hidden="true"></div>
-            <span class="leitner-card-kicker">کلمه‌ی بعدی شما</span>
+            <span class="leitner-card-kicker"><?= $personalMode ? 'کارت لایتنر شخصی' : 'کلمه‌ی بعدی شما' ?></span>
             <span id="wLesson" dir="auto" class="hidden inline-block mb-3 text-[10px] bg-white/20 rounded-full px-3 py-1"></span>
             <div class="flex items-center justify-center gap-3">
                 <h3 id="wWord" dir="ltr" class="text-3xl font-bold break-words"></h3>
@@ -174,6 +204,9 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
                 </button>
             </div>
             <p id="wPhonetic" dir="ltr" class="text-base text-white/80 mt-2"></p>
+
+            <button type="button" id="showBtn" onclick="showMeaning()" class="leitner-reveal-button mt-5 bg-white text-violet-700 rounded-xl px-6 py-2.5 text-sm font-bold active:scale-95">نمایش معنی</button>
+            <p id="wMeaning" dir="auto" class="hidden mt-3 text-xl font-bold"></p>
 
             <!-- مترادف / متضاد / تعریف: فقط برای کلمه‌هایی که مدیر پر کرده آیکون نمایش داده می‌شود -->
             <div id="extrasRow" class="hidden mt-3 flex items-center justify-center gap-2">
@@ -196,35 +229,46 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
                 <button type="button" id="sentFaBtn" onclick="showSentFa()" class="hidden mt-3 text-sm font-medium underline text-white/90">نمایش معنی جمله</button>
                 <p id="wSentFa" dir="auto" class="hidden mt-3 text-lg font-bold leading-9 text-white"></p>
             </div>
-
-            <button type="button" id="showBtn" onclick="showMeaning()" class="leitner-reveal-button mt-5 bg-white text-violet-700 rounded-xl px-6 py-2.5 text-sm font-bold active:scale-95">نمایش معنی</button>
-            <p id="wMeaning" dir="auto" class="hidden mt-5 text-xl font-bold"></p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 mt-5 leitner-answer-actions">
+        <div id="answerActions" class="grid grid-cols-2 gap-3 mt-5 leitner-answer-actions <?= $personalMode ? 'hidden' : '' ?>">
             <button type="button" onclick="answer(false)" class="leitner-answer leitner-answer-learning bg-red-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95"><span aria-hidden="true">↻</span> بلد نبودم</button>
             <button type="button" onclick="answer(true)" class="leitner-answer leitner-answer-known bg-green-500 text-white rounded-2xl py-3.5 text-sm font-bold active:scale-95"><span aria-hidden="true">✓</span> بلد بودم</button>
         </div>
-        <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5"><?= is_shared_student_user() ? 'پاسخ‌های این حساب ذخیره نمی‌شود.' : '«بلد بودم» کلمه را بایگانی می‌کند. «بلد نبودم» کلمه را بعد از ۱۰ کلمه‌ی بعدی دوباره نشان می‌دهد.' ?></p>
+        <?php if ($personalMode): ?>
+        <div class="grid grid-cols-2 gap-3 mt-5">
+            <button type="button" onclick="stepPersonal(-1)" class="border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-200 rounded-2xl py-3 text-sm font-bold">کارت قبلی</button>
+            <button type="button" onclick="stepPersonal(1)" class="bg-violet-600 text-white rounded-2xl py-3 text-sm font-bold">کارت بعدی</button>
+        </div>
+        <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5">این واژه‌ها در لایتنر شخصی می‌مانند و از این بخش حذف نمی‌شوند.</p>
+        <?php else: ?>
+        <p class="text-[10px] text-zinc-400 text-center mt-3 leading-5"><?= is_shared_student_user() ? 'پاسخ‌های این حساب ذخیره نمی‌شود.' : '«بلد بودم» کلمه را بایگانی می‌کند. «بلد نبودم» کلمه را بعد از ۱۰ کلمه‌ی بعدی دوباره نشان می‌دهد و به لایتنر شخصی اضافه می‌کند.' ?></p>
+        <?php endif; ?>
     </div>
 
     <div id="doneBox" class="hidden leitner-done-state text-center py-12">
         <div class="leitner-done-icon text-5xl mb-3">🎉</div>
-        <p class="text-base font-bold text-zinc-900 dark:text-white">آفرین! همه‌ی کلمه‌های این بخش را یاد گرفتی.</p>
+        <p class="text-base font-bold text-zinc-900 dark:text-white"><?= $personalMode ? 'هنوز واژه‌ای به لایتنر شخصی اضافه نشده است.' : 'آفرین! همه‌ی کلمه‌های این بخش را یاد گرفتی.' ?></p>
         <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2">یک قدم بزرگ به سوی تسلط! 🌟</p>
     </div>
 
     <!-- مرور از ابتدا: پایین هر بخش -->
+    <?php if (!$personalMode): ?>
     <div class="mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-700 text-center">
         <button type="button" onclick="resetSection()" class="border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-200 rounded-xl px-6 py-2.5 text-sm font-medium active:scale-95">
             🔄 مرور از ابتدا
         </button>
         <p class="text-[10px] text-zinc-400 mt-2"><?= $lessonParam !== null ? 'فقط این درس از اول شروع می‌شود.' : 'همه‌ی کلمه‌های این کتاب دوباره نمایش داده می‌شود.' ?></p>
     </div>
+    <?php endif; ?>
 
     <script>
     const API = '<?= $self ?>?api=';
-    const Q = 'book_id=<?= (int)$book['id'] ?>&child_id=<?= $studentId ?><?= $lessonParam !== null ? '&lesson=' . urlencode($lessonParam) : '' ?>';
+    const PERSONAL = <?= $personalMode ? 'true' : 'false' ?>;
+    let personalIndex = 0;
+    const Q = PERSONAL
+        ? 'personal=1&child_id=<?= $studentId ?>&index='
+        : 'book_id=<?= (int)$book['id'] ?>&child_id=<?= $studentId ?><?= $lessonParam !== null ? '&lesson=' . urlencode($lessonParam) : '' ?>';
     let cur = null, busy = false;
     const $ = id => document.getElementById(id);
 
@@ -333,8 +377,13 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
 
     function render(data) {
         const s = data.stats;
-        $('progressText').textContent = s.known + ' از ' + s.total + ' کلمه یاد گرفته شد';
-        $('progressBar').style.width = (s.total ? Math.round(s.known * 100 / s.total) : 0) + '%';
+        if (PERSONAL) {
+            personalIndex = data.index || 0;
+            $('progressText').textContent = s.total ? (personalIndex + 1) + ' از ' + s.total + ' کارت' : '۰ کارت';
+        } else {
+            $('progressText').textContent = s.known + ' از ' + s.total + ' کلمه یاد گرفته شد';
+        }
+        $('progressBar').style.width = (s.total ? Math.round((PERSONAL ? personalIndex + 1 : s.known) * 100 / s.total) : 0) + '%';
         cur = data.word;
         if (!cur) { $('cardWrap').classList.add('hidden'); $('doneBox').classList.remove('hidden'); return; }
         $('cardWrap').classList.remove('hidden'); $('doneBox').classList.add('hidden');
@@ -364,9 +413,21 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
         $('wMeaning').classList.add('hidden');
         $('showBtn').classList.remove('hidden');
     }
-    async function load() { render(await (await fetch(API + 'next&' + Q)).json()); }
+    async function load() {
+        const url = API + 'next&' + (PERSONAL ? Q + personalIndex : Q);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('کارت‌ها بارگذاری نشدند.');
+        render(await response.json());
+    }
+    async function stepPersonal(delta) {
+        if (!PERSONAL || busy) return;
+        const total = <?= (int)$personalCount ?>;
+        if (!total) return;
+        personalIndex = (personalIndex + delta + total) % total;
+        await load();
+    }
     async function answer(known) {
-        if (!cur || busy) return;
+        if (PERSONAL || !cur || busy) return;
         busy = true;
         try {
             const r = await fetch(API + 'answer&' + Q, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -449,6 +510,15 @@ ui_page_start('جعبه لایتنر', $back, '../', false, '<link rel="styleshe
         <p class="text-xs text-white/85 leading-6">گروه را انتخاب کن، کتابت را باز کن و با مرورهای کوتاه واژه‌ها را برای همیشه به خاطر بسپار.</p>
         <div class="leitner-hero-foot"><span>✨ یادگیری با تکرار هوشمند</span><span>شروع کن ←</span></div>
     </div>
+    <?php if ($leitnerRole === 'parent' && !is_shared_student_user() && leitner_personal_ready($pdo)): ?>
+    <a href="<?= $self ?>?personal=1<?= $childQ ?>" class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-white p-4 shadow-sm transition hover:border-violet-400 dark:border-violet-800 dark:bg-zinc-800">
+        <span class="flex items-center gap-3">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xl text-white">⭐</span>
+            <span><strong class="block text-sm text-zinc-900 dark:text-white">لایتنر شخصی</strong><small class="text-[10px] text-zinc-500 dark:text-zinc-400">واژه‌هایی که بلد نبودی، همیشه اینجا می‌مانند</small></span>
+        </span>
+        <span class="text-xs font-bold text-violet-600 dark:text-violet-300"><?= ui_fa_digits((string)$personalCount) ?> واژه ←</span>
+    </a>
+    <?php endif; ?>
     <div class="grid grid-cols-2 gap-3 leitner-groups-grid">
         <?php foreach ($groups as $groupIndex => $g): ?>
         <a href="<?= $self ?>?group=<?= (int)$g['id'] ?><?= $childQ ?>" class="leitner-group-choice bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-4 flex flex-col items-center gap-2 active:scale-95 transition" style="--card-index:<?= (int)$groupIndex ?>">

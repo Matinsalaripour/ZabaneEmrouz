@@ -9,6 +9,7 @@ $role = (string)current_user()['role'];
 $back = $role === 'teacher' ? '../teacher/dashboard.php' : ($role === 'secretary' ? '../secretary/dashboard.php' : 'dashboard.php');
 $ready = educational_features_ready($pdo);
 $catalogReady = $ready && educational_video_catalog_ready($pdo);
+$uploadsReady = $ready && educational_video_uploads_ready($pdo);
 $sharedStudent = is_shared_student_user();
 $videoChildren = [];
 $videoChildId = 0;
@@ -26,7 +27,6 @@ $categories = [];
 $videos = [];
 $chapters = [];
 $groups = [];
-$chapterValues = [];
 $stats = ['videos' => 0, 'categories' => 0];
 $selectedCategory = (int)($_GET['category_id'] ?? 0);
 $selectedChapter = trim((string)($_GET['chapter'] ?? ''));
@@ -45,22 +45,27 @@ if ($ready) {
             WHERE is_published=1
             GROUP BY category_id
         ) vc ON vc.category_id=c.id
-        WHERE $schoolCategoryFilter
+        WHERE $schoolCategoryFilter AND COALESCE(vc.video_count, 0) > 0
         ORDER BY c.sort_order, c.name
     ")->fetchAll();
     if (!$catalogReady) foreach ($categories as &$category) { $category['group_name'] = null; $category['chapter_count'] = 0; }
     unset($category);
-    $categoryIds = array_map('intval', array_column($categories, 'id'));
-    if ($selectedCategory > 0 && !in_array($selectedCategory, $categoryIds, true)) {
-        $selectedCategory = 0;
-    }
-    $groups = array_values(array_unique(array_filter(array_map(static fn($category) => trim((string)$category['group_name']), $categories))));
+    $courseForCategory = static fn(array $category): string => trim((string)$category['group_name']) !== ''
+        ? trim((string)$category['group_name'])
+        : trim((string)$category['name']);
+    $groups = array_values(array_unique(array_map($courseForCategory, $categories)));
     if (!in_array($selectedGroup, $groups, true)) $selectedGroup = '';
-    if ($selectedCategory > 0 && $selectedGroup !== '') {
-        $selectedCategoryGroup = '';
-        foreach ($categories as $category) if ((int)$category['id'] === $selectedCategory) $selectedCategoryGroup = trim((string)$category['group_name']);
-        if ($selectedCategoryGroup !== $selectedGroup) $selectedCategory = 0;
+    $selectedCategoryRow = null;
+    if ($selectedGroup !== '') {
+        foreach ($categories as $category) {
+            if ($courseForCategory($category) === $selectedGroup && (int)$category['id'] === $selectedCategory) {
+                $selectedCategoryRow = $category;
+                break;
+            }
+        }
     }
+    if (!$selectedCategoryRow) $selectedCategory = 0;
+    if ($selectedGroup === '') $selectedChapter = '';
 
     $stats['categories'] = count($categories);
     $schoolVideoFilter = $sharedStudent
@@ -69,64 +74,40 @@ if ($ready) {
     $stats['videos'] = (int)$pdo->query("SELECT COUNT(*) FROM educational_videos v LEFT JOIN educational_video_categories c ON c.id=v.category_id
                                          WHERE v.is_published=1" . $schoolVideoFilter)->fetchColumn();
 
-    $chapterSql = "SELECT DISTINCT v.chapter_number FROM educational_videos v LEFT JOIN educational_video_categories c ON c.id=v.category_id WHERE v.is_published=1";
-    $chapterParams = [];
     if ($selectedCategory > 0) {
-        $chapterSql .= " AND v.category_id=?";
-        $chapterParams[] = $selectedCategory;
-    } elseif ($selectedGroup !== '') {
-        $chapterSql .= " AND c.group_name=?";
-        $chapterParams[] = $selectedGroup;
-    }
-    if ($sharedStudent) $chapterSql .= $schoolVideoFilter;
-    $chapterSql .= " ORDER BY chapter_number";
-    $chapterStmt = $pdo->prepare($chapterSql);
-    $chapterStmt->execute($chapterParams);
-    $chapters = $chapterStmt->fetchAll(PDO::FETCH_COLUMN);
-    $chapterValues = array_map(static function ($chapter) {
-        return $chapter === null ? 'none' : (string)(int)$chapter;
-    }, $chapters);
-    if ($selectedChapter !== '' && !in_array($selectedChapter, $chapterValues, true)) {
+        $chapterSql = "SELECT DISTINCT chapter_number FROM educational_videos WHERE is_published=1 AND category_id=? AND chapter_number IS NOT NULL";
+        $chapterParams = [$selectedCategory];
+        if ($sharedStudent) {
+            $chapterSql .= " AND EXISTS (SELECT 1 FROM educational_video_categories c WHERE c.id=educational_videos.category_id AND $schoolCategoryFilter)";
+        }
+        $chapterSql .= " ORDER BY chapter_number";
+        $chapterStmt = $pdo->prepare($chapterSql);
+        $chapterStmt->execute($chapterParams);
+        $chapters = $chapterStmt->fetchAll(PDO::FETCH_COLUMN);
+        $chapterValues = array_map(static fn($chapter) => (string)(int)$chapter, $chapters);
+        if ($selectedChapter !== '' && !in_array($selectedChapter, $chapterValues, true)) $selectedChapter = '';
+    } else {
         $selectedChapter = '';
     }
 
-    $sql = "
-        SELECT v.*, c.name AS category_name, " . ($catalogReady ? 'c.group_name' : 'NULL AS group_name') . "
-        FROM educational_videos v
-        LEFT JOIN educational_video_categories c ON c.id=v.category_id
-        WHERE v.is_published=1
-    ";
-    $params = [];
-    if ($selectedCategory > 0) {
-        $sql .= " AND v.category_id=?";
-        $params[] = $selectedCategory;
-    } elseif ($selectedGroup !== '') {
-        $sql .= " AND c.group_name=?";
-        $params[] = $selectedGroup;
+    if ($selectedCategory > 0 && $selectedChapter !== '') {
+        $sql = "
+            SELECT v.*, c.name AS category_name, " . ($catalogReady ? 'c.group_name' : 'NULL AS group_name') . "
+            FROM educational_videos v
+            JOIN educational_video_categories c ON c.id=v.category_id
+            WHERE v.is_published=1 AND v.category_id=? AND v.chapter_number=?
+        ";
+        $params = [$selectedCategory, (int)$selectedChapter];
+        if ($sharedStudent) $sql .= " AND $schoolCategoryFilter";
+        $sql .= " ORDER BY v.sort_order, v.created_at DESC, v.id DESC";
+        $st = $pdo->prepare($sql);
+        $st->execute($params);
+        $videos = $st->fetchAll();
     }
-    if ($sharedStudent) $sql .= $schoolVideoFilter;
-    if ($selectedChapter === 'none') {
-        $sql .= " AND v.chapter_number IS NULL";
-    } elseif ($selectedChapter !== '') {
-        $sql .= " AND v.chapter_number=?";
-        $params[] = (int)$selectedChapter;
-    }
-    $sql .= " ORDER BY v.chapter_number IS NULL, v.chapter_number, v.sort_order, v.created_at DESC, v.id DESC";
-    $st = $pdo->prepare($sql);
-    $st->execute($params);
-    $videos = $st->fetchAll();
 }
 
 $chapterLabel = static function (string $chapter): string {
     return $chapter === 'none' ? 'بدون درس' : 'درس ' . ui_fa_digits($chapter);
-};
-$filterUrl = static function (int $category, string $chapter = '', string $group = ''): string {
-    $query = [];
-    if ($category > 0) $query['category_id'] = $category;
-    if ($chapter !== '') $query['chapter'] = $chapter;
-    if ($group !== '') $query['group'] = $group;
-    if (isset($_GET['child_id'])) $query['child_id'] = (int)$_GET['child_id'];
-    return 'educational_videos.php' . ($query ? '?' . http_build_query($query) : '');
 };
 if ($role === 'parent' && !$sharedStudent && $videoChildId > 0) {
     usage_track($pdo, (int)current_user()['id'], $videoChildId, 'video', 0, true);
@@ -186,7 +167,7 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
 .ev-player-close{display:grid;width:34px;height:34px;place-items:center;border:1px solid #3f3f46;border-radius:11px;color:#e4e4e7;background:#27272a}
 .ev-player-close svg{width:17px;height:17px}
 .ev-player-frame{position:relative;aspect-ratio:16/9;background:#09090b}
-.ev-player-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ev-player-frame iframe,.ev-player-frame video{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media(max-width:360px){.ev-hero{padding-inline:15px}.ev-hero-art{left:8px;transform:scale(.82) rotate(-7deg)}.ev-hero h2,.ev-hero p{max-width:78%}}
 @media(prefers-reduced-motion:reduce){.ev-row{transition:none}}
 </style>
@@ -230,53 +211,54 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
     </section>
 
     <?php if ($categories): ?>
-    <section aria-label="دسته‌بندی ویدیوها">
-        <?php if ($groups): ?>
-        <div class="ev-category-row">
-            <a href="<?= e($filterUrl(0)) ?>" class="ev-chip <?= $selectedGroup === '' ? 'is-active' : '' ?>">همهٔ گروه‌ها</a>
-            <?php foreach ($groups as $group): ?>
-            <a href="<?= e($filterUrl(0, '', $group)) ?>" class="ev-chip <?= $selectedGroup === $group ? 'is-active' : '' ?>">
-                <span><?= e($group) ?></span>
-            </a>
-            <?php endforeach; ?>
+    <form method="GET" class="ev-chapter-filter space-y-3" aria-label="انتخاب دوره، کتاب و درس">
+        <?php if ($role === 'parent' && $videoChildId > 0): ?><input type="hidden" name="child_id" value="<?= $videoChildId ?>"><?php endif; ?>
+        <div>
+            <label for="evCourseFilter">۱. انتخاب دوره</label>
+            <select id="evCourseFilter" name="group" onchange="this.form.submit()">
+                <option value="">انتخاب دوره</option>
+                <?php foreach ($groups as $course): ?>
+                <option value="<?= e($course) ?>" <?= $selectedGroup === $course ? 'selected' : '' ?>><?= e($course) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <?php if ($selectedGroup !== ''): ?>
+        <div>
+            <label for="evBookFilter">۲. انتخاب کتاب</label>
+            <select id="evBookFilter" name="category_id" onchange="this.form.submit()">
+                <option value="">انتخاب کتاب</option>
+                <?php foreach ($categories as $category): ?>
+                    <?php if ($courseForCategory($category) !== $selectedGroup) continue; ?>
+                <option value="<?= (int)$category['id'] ?>" <?= $selectedCategory === (int)$category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <?php endif; ?>
-        <div class="ev-category-row">
-            <a href="<?= e($filterUrl(0, '', $selectedGroup)) ?>" class="ev-chip <?= $selectedCategory === 0 ? 'is-active' : '' ?>">
-                <span><?= $selectedGroup !== '' ? 'همهٔ کتاب‌های گروه' : 'همهٔ ویدیوها' ?></span>
-            </a>
-            <?php foreach ($categories as $category): ?>
-            <?php if ($selectedGroup !== '' && trim((string)$category['group_name']) !== $selectedGroup) continue; ?>
-            <a href="<?= e($filterUrl((int)$category['id'], '', $selectedGroup)) ?>" class="ev-chip <?= $selectedCategory === (int)$category['id'] ? 'is-active' : '' ?>">
-                <span><?= e($category['name']) ?></span><small><?= ui_fa_digits((string)$category['video_count']) ?></small>
-            </a>
-            <?php endforeach; ?>
-        </div>
-    </section>
-    <?php endif; ?>
-
-    <?php if ($chapters): ?>
-    <form method="GET" class="ev-chapter-filter">
-        <?php if ($selectedCategory > 0): ?><input type="hidden" name="category_id" value="<?= $selectedCategory ?>"><?php endif; ?>
-        <?php if ($selectedGroup !== ''): ?><input type="hidden" name="group" value="<?= e($selectedGroup) ?>"><?php endif; ?>
-        <?php if ($role === 'parent' && $videoChildId > 0): ?><input type="hidden" name="child_id" value="<?= $videoChildId ?>"><?php endif; ?>
-        <label for="evChapterFilter">فیلتر بر اساس درس</label>
-        <select id="evChapterFilter" name="chapter" onchange="this.form.submit()">
-            <option value="">همهٔ درس‌ها</option>
-            <?php foreach ($chapters as $chapter): ?>
-                <?php $chapterKey = $chapter === null ? 'none' : (string)(int)$chapter; ?>
+        <?php if ($selectedCategory > 0): ?>
+        <div>
+            <label for="evChapterFilter">۳. انتخاب درس</label>
+            <select id="evChapterFilter" name="chapter" onchange="this.form.submit()">
+                <option value="">انتخاب درس</option>
+                <?php foreach ($chapters as $chapter): $chapterKey = (string)(int)$chapter; ?>
                 <option value="<?= e($chapterKey) ?>" <?= $selectedChapter === $chapterKey ? 'selected' : '' ?>><?= e($chapterLabel($chapterKey)) ?></option>
-            <?php endforeach; ?>
-        </select>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <?php endif; ?>
     </form>
     <?php endif; ?>
 
     <section aria-labelledby="evLibraryTitle">
         <div class="ev-section-heading">
-            <div><h2 id="evLibraryTitle">کتابخانه‌ی ویدیوها</h2><p>یک درس انتخاب کن و تماشا را شروع کن</p></div>
+            <div><h2 id="evLibraryTitle">کتابخانه‌ی ویدیوها</h2><p>دوره، کتاب و درس را به‌ترتیب انتخاب کن</p></div>
             <span class="ev-count"><?= ui_fa_digits((string)count($videos)) ?> ویدیو</span>
         </div>
-        <?php if (!$videos): ?>
+        <?php if ($selectedGroup === '' || $selectedCategory < 1 || $selectedChapter === ''): ?>
+        <div class="ev-empty">
+            <h2>ویدیوهای درس اینجا نمایش داده می‌شوند</h2>
+            <p>ابتدا دوره، سپس کتاب و در پایان درس را انتخاب کن.</p>
+        </div>
+        <?php elseif (!$videos): ?>
         <div class="ev-empty">
             <h2>ویدیویی در این فهرست نیست</h2>
             <p>گروه، کتاب یا درس دیگری را انتخاب کن.</p>
@@ -284,13 +266,16 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
         <?php else: ?>
         <div class="ev-list">
             <?php foreach ($videos as $video): ?>
-                <?php $embed = aparat_embed_url((string)$video['aparat_url']); ?>
-                <?php if ($embed === null) continue; ?>
-            <button type="button" class="ev-row" data-video-url="<?= e($embed) ?>" data-video-title="<?= e($video['title']) ?>">
+                <?php
+                $isUploadedVideo = $uploadsReady && !empty($video['video_path']);
+                $videoUrl = $isUploadedVideo ? '../educational_videos/media.php?id=' . (int)$video['id'] : (aparat_embed_url((string)($video['aparat_url'] ?? '')) ?? '');
+                ?>
+                <?php if ($videoUrl === '') continue; ?>
+            <button type="button" class="ev-row" data-video-type="<?= $isUploadedVideo ? 'file' : 'aparat' ?>" data-video-url="<?= e($videoUrl) ?>" data-video-title="<?= e($video['title']) ?>">
                 <span class="ev-row-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
                 <span class="ev-row-copy">
                     <strong><?= e($video['title']) ?></strong>
-                    <small><?= e($video['category_name'] ?: 'بدون کتاب') ?><?= $video['chapter_number'] !== null ? ' · ' . e($chapterLabel((string)(int)$video['chapter_number'])) : '' ?></small>
+                    <small><?= e($video['group_name'] ?: $video['category_name']) ?> · <?= e($video['category_name']) ?><?= $video['chapter_number'] !== null ? ' · ' . e($chapterLabel((string)(int)$video['chapter_number'])) : '' ?></small>
                 </span>
                 <span class="ev-row-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
             </button>
@@ -310,6 +295,7 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
         </div>
         <div class="ev-player-frame">
             <iframe id="evVideoFrame" src="about:blank" allow="autoplay; fullscreen" allowfullscreen title="پخش ویدیوی آموزشی"></iframe>
+            <video id="evVideoLocal" class="hidden" controls playsinline preload="metadata"></video>
         </div>
     </section>
 </div>
@@ -317,6 +303,7 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
 (() => {
     const player = document.getElementById('evVideoPlayer');
     const frame = document.getElementById('evVideoFrame');
+    const localVideo = document.getElementById('evVideoLocal');
     const title = document.getElementById('evVideoTitle');
     if (!player || !frame || !title) return;
 
@@ -325,6 +312,11 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
     const closePlayer = () => {
         window.evVideoIsPlaying = false;
         frame.src = 'about:blank';
+        localVideo.pause();
+        localVideo.removeAttribute('src');
+        localVideo.load();
+        localVideo.classList.add('hidden');
+        frame.classList.remove('hidden');
         player.hidden = true;
         player.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('overflow-hidden');
@@ -336,8 +328,21 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
         button.addEventListener('click', () => {
             activeButton = button;
             title.textContent = button.dataset.videoTitle || '';
-            frame.src = button.dataset.videoUrl;
-            window.evVideoIsPlaying = true;
+            if (button.dataset.videoType === 'file') {
+                frame.src = 'about:blank';
+                frame.classList.add('hidden');
+                localVideo.classList.remove('hidden');
+                localVideo.src = button.dataset.videoUrl;
+                window.evVideoIsPlaying = false;
+                localVideo.play().catch(() => { window.evVideoIsPlaying = false; });
+            } else {
+                localVideo.pause();
+                localVideo.removeAttribute('src');
+                localVideo.classList.add('hidden');
+                frame.classList.remove('hidden');
+                frame.src = button.dataset.videoUrl;
+                window.evVideoIsPlaying = true;
+            }
             player.hidden = false;
             player.setAttribute('aria-hidden', 'false');
             document.body.classList.add('overflow-hidden');
@@ -347,6 +352,9 @@ ui_page_start('ویدیوهای آموزشی', $back, '../', false);
     player.addEventListener('click', event => {
         if (event.target === player || event.target.closest('[data-video-close]')) closePlayer();
     });
+    localVideo.addEventListener('play', () => { window.evVideoIsPlaying = true; });
+    localVideo.addEventListener('pause', () => { window.evVideoIsPlaying = false; });
+    localVideo.addEventListener('ended', () => { window.evVideoIsPlaying = false; });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !player.hidden) closePlayer();
     });

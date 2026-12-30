@@ -31,6 +31,30 @@ function leitner_ready(PDO $pdo): bool
     catch (Throwable $e) { return false; }
 }
 
+function leitner_personal_ready(PDO $pdo): bool
+{
+    static $ready = null;
+    if ($ready !== null) return $ready;
+    try {
+        $st = $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leitner_personal_words'"
+        );
+        $ready = (int)$st->fetchColumn() === 1;
+    } catch (Throwable $e) {
+        $ready = false;
+    }
+    return $ready;
+}
+
+function leitner_personal_count(PDO $pdo, int $studentId): int
+{
+    if ($studentId <= 0 || !leitner_personal_ready($pdo)) return 0;
+    $st = $pdo->prepare("SELECT COUNT(*) FROM leitner_personal_words WHERE student_id=?");
+    $st->execute([$studentId]);
+    return (int)$st->fetchColumn();
+}
+
 /** آیا این کاربرِ معلم همان معلمی است که مدیر برای جعبه‌ی لایتنر انتخاب کرده؟ */
 function teacher_has_leitner_access(PDO $pdo, int $userId): bool
 {
@@ -339,6 +363,15 @@ function leitner_answer(PDO $pdo, int $studentId, int $bookId, int $wordId, bool
             $pdo->prepare("INSERT INTO leitner_progress (student_id, word_id, book_id, status, due_at) VALUES (?,?,?,'known',0)
                            ON DUPLICATE KEY UPDATE status='known', due_at=0")->execute([$studentId, $wordId, $bookId]);
         } else {
+            if ($studentId > 0 && leitner_personal_ready($pdo)) {
+                $extraColumns = leitner_has_extras($pdo) ? 'synonym, antonym, definition' : 'NULL, NULL, NULL';
+                $pdo->prepare("
+                    INSERT IGNORE INTO leitner_personal_words
+                        (student_id, source_word_id, word, phonetic, meaning, sentence, sentence_fa, lesson, synonym, antonym, definition)
+                    SELECT ?, id, word, phonetic, meaning, sentence, sentence_fa, lesson, $extraColumns
+                    FROM leitner_words WHERE id=? AND book_id=?
+                ")->execute([$studentId, $wordId, $bookId]);
+            }
             // بعد از ۱۰ کلمه‌ی دیگر: اکنون n پاسخ داده شده، این پاسخ n+1 می‌شود و ۱۰ پاسخ بعدی تا n+11
             $pdo->prepare("INSERT INTO leitner_progress (student_id, word_id, book_id, status, due_at, wrong_count) VALUES (?,?,?,'learning',?,1)
                            ON DUPLICATE KEY UPDATE status='learning', due_at=VALUES(due_at), wrong_count=wrong_count+1")
