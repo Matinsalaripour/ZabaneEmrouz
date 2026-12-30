@@ -121,6 +121,7 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'save_video') {
         $id = (int)($_POST['id'] ?? 0);
         $categoryId = (int)($_POST['category_id'] ?? 0);
+        $categoryGroup = mb_substr(trim((string)($_POST['category_group'] ?? '')), 0, 120);
         $title = mb_substr(trim((string)($_POST['title'] ?? '')), 0, 200);
         $url = trim((string)($_POST['aparat_url'] ?? ''));
         $embedUrl = $url !== '' ? aparat_embed_url($url) : null;
@@ -150,6 +151,8 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$category) {
                 $errors[] = 'کتاب ویدیو معتبر نیست.';
             } else {
+                $expectedGroup = trim((string)($category['group_name'] ?? '')) ?: trim((string)$category['name']);
+                if ($categoryGroup === '' || $categoryGroup !== $expectedGroup) $errors[] = 'دسته‌بندی انتخاب‌شده با کتاب انتخابی مطابقت ندارد.';
                 if ($catalogReady && $chapterNumber !== null && $chapterNumber > (int)$category['chapter_count']) $errors[] = 'شمارهٔ درس خارج از محدودهٔ درس‌های این کتاب است.';
             }
         } else {
@@ -352,6 +355,12 @@ foreach ($categories as $category) {
     if (!isset($categoryGroups[$key])) $categoryGroups[$key] = ['name' => $group, 'items' => []];
     $categoryGroups[$key]['items'][] = $category;
 }
+$videoCategoryNames = [];
+foreach ($categories as $category) {
+    $name = trim((string)($category['group_name'] ?? '')) ?: trim((string)$category['name']);
+    if ($name !== '' && !in_array($name, $videoCategoryNames, true)) $videoCategoryNames[] = $name;
+}
+usort($videoCategoryNames, 'strnatcasecmp');
 foreach ($categoryGroups as &$categoryGroup) {
     usort($categoryGroup['items'], static fn($a, $b) => strnatcasecmp((string)$a['name'], (string)$b['name']));
 }
@@ -440,6 +449,7 @@ html.dark .ev-admin-category-title{color:#fafafa}
 .ev-admin-modal-card{width:100%;max-width:448px;max-height:92vh;overflow-y:auto;border-radius:28px 28px 0 0;background:#fff;padding:20px}
 html.dark .ev-admin-modal-card{background:#18181b}
 .ev-admin-cover-preview{display:block;width:74px;height:74px;object-fit:cover;border-radius:15px}
+.ev-admin-cover-preview.hidden{display:none}
 .ev-admin-btn{min-height:40px;padding:0 14px;border:0;border-radius:13px;color:#fff;background:linear-gradient(115deg,#7c3aed,#c026d3);font-size:10px;font-weight:800;box-shadow:0 5px 13px rgba(126,34,206,.17)}
 .ev-admin-btn-secondary{color:#6b21a8;background:#f3e8ff;box-shadow:none}
 html.dark .ev-admin-btn-secondary{color:#e9d5ff;background:#3b0764}
@@ -504,7 +514,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
 
     <section class="mt-6 px-1">
         <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-sm font-black text-zinc-800 dark:text-white">کتاب‌ها</h2>
+            <h2 class="text-sm font-black text-zinc-800 dark:text-white">دسته‌بندی‌ها</h2>
             <button type="button" onclick="openCategory()" class="text-xs font-bold text-fuchsia-600 dark:text-fuchsia-400">+ کتاب جدید</button>
         </div>
         <?php if ($catalogReady): ?>
@@ -531,7 +541,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
             <?php endforeach; ?>
         </div>
         <?php else: ?>
-        <p class="ev-admin-empty mt-3">هنوز کتابی نساخته‌اید. با «کتاب جدید» شروع کنید.</p>
+        <p class="ev-admin-empty mt-3">هنوز دسته‌بندی یا کتابی نساخته‌اید. ابتدا یک کتاب اضافه کنید.</p>
         <?php endif; ?>
     </section>
 
@@ -632,7 +642,7 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
                 <input type="number" name="chapter_count" id="evCategoryChapterCount" min="0" step="1" value="0" required class="ev-admin-input">
             </div>
             <div>
-                <label class="mb-1.5 block text-xs text-zinc-500">گروه (اختیاری) — مثلاً Family برای Family 1، Family 2، ...</label>
+                <label class="mb-1.5 block text-xs text-zinc-500">دسته‌بندی (اختیاری) — مثلاً Family برای Family 1، Family 2، ...</label>
                 <input type="text" name="group_name" id="evCategoryGroup" maxlength="120" dir="auto" list="evGroupList" autocomplete="off" class="ev-admin-input" placeholder="Family">
                 <p class="mt-1 text-[10px] text-zinc-400">کتاب‌هایی که گروه یکسان دارند زیر یک دکمهٔ گروه جمع می‌شوند.</p>
             </div>
@@ -666,11 +676,21 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
                 <input type="text" name="title" id="evVideoName" required maxlength="200" dir="auto" class="ev-admin-input" placeholder="Lesson 1 – Greetings">
             </div>
             <div>
+                <label class="mb-1.5 block text-xs text-zinc-500">دسته‌بندی</label>
+                <select name="category_group" id="evVideoGroup" required class="ev-admin-input">
+                    <option value="">انتخاب دسته‌بندی</option>
+                    <?php foreach ($videoCategoryNames as $categoryName): ?>
+                    <option value="<?= e($categoryName) ?>"><?= e($categoryName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
                 <label class="mb-1.5 block text-xs text-zinc-500">کتاب</label>
-                <select name="category_id" id="evVideoCategory" required class="ev-admin-input">
+                <select name="category_id" id="evVideoCategory" required class="ev-admin-input" disabled>
                     <option value="0">ابتدا کتاب را انتخاب کنید</option>
                     <?php foreach ($categories as $category): ?>
-                    <option value="<?= (int)$category['id'] ?>" data-chapters="<?= (int)$category['chapter_count'] ?>"><?= e((string)$category['name']) ?></option>
+                    <?php $categoryGroup = trim((string)($category['group_name'] ?? '')) ?: trim((string)$category['name']); ?>
+                    <option value="<?= (int)$category['id'] ?>" data-group="<?= e($categoryGroup) ?>" data-chapters="<?= (int)$category['chapter_count'] ?>"><?= e((string)$category['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -717,7 +737,8 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
     const videoModal = document.getElementById('evVideoModal');
     const categoryForm = document.getElementById('evCategoryForm');
     const videoForm = document.getElementById('evVideoForm');
-    const category = document.getElementById('evVideoCategory');
+    const categoryGroup = document.getElementById('evVideoGroup');
+    const book = document.getElementById('evVideoCategory');
     const chapter = document.getElementById('evVideoChapter');
     const currentCategory = <?= $selectedCategory !== null && ctype_digit($selectedCategory) ? (int)$selectedCategory : 0 ?>;
     const chaptersReady = <?= $catalogReady ? 'true' : 'false' ?>;
@@ -758,9 +779,9 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
 
     function updateChapterOptions(selectedChapter) {
         if (!chapter || chapter.tagName !== 'SELECT') return;
-        const selectedOption = category.options[category.selectedIndex];
+        const selectedOption = book.options[book.selectedIndex];
         chapter.innerHTML = '';
-        if (!selectedOption || category.value === '0') {
+        if (!selectedOption || book.value === '0') {
             chapter.add(new Option('ابتدا کتاب را انتخاب کنید', ''));
             chapter.disabled = true;
             return;
@@ -774,6 +795,24 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
         chapter.value = selectedChapter === null || selectedChapter === undefined ? '' : String(selectedChapter);
     }
 
+    function updateBooks(selectedBook) {
+        Array.from(book.options).forEach(option => {
+            if (option.value === '0') {
+                option.hidden = false;
+                return;
+            }
+            option.hidden = !categoryGroup.value || option.dataset.group !== categoryGroup.value;
+        });
+        const matchingBooks = Array.from(book.options).filter(option => option.value !== '0' && !option.hidden);
+        book.disabled = !categoryGroup.value || matchingBooks.length === 0;
+        if (selectedBook && matchingBooks.some(option => option.value === String(selectedBook))) {
+            book.value = String(selectedBook);
+        } else if (!matchingBooks.some(option => option.value === book.value)) {
+            book.value = '0';
+        }
+        updateChapterOptions(null);
+    }
+
     function openVideo(item) {
         videoForm.reset();
         document.getElementById('evVideoTitle').textContent = item ? 'ویرایش ویدیو' : 'ویدیوی جدید';
@@ -782,11 +821,16 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
         document.getElementById('evVideoSort').value = item ? item.sort_order : 0;
         document.getElementById('evVideoAparat').value = item && item.aparat_url ? item.aparat_url : '';
         document.getElementById('evVideoPublished').checked = item ? String(item.is_published) === '1' : true;
-        category.value = item && item.category_id ? String(item.category_id) : (currentCategory ? String(currentCategory) : '0');
+        const defaultBook = item && item.category_id ? String(item.category_id) : (currentCategory ? String(currentCategory) : '0');
+        const bookOption = Array.from(book.options).find(option => option.value === defaultBook);
+        categoryGroup.value = item && item.category_id
+            ? (bookOption ? bookOption.dataset.group : '')
+            : (currentCategory && bookOption ? bookOption.dataset.group : '');
+        updateBooks(defaultBook);
         updateChapterOptions(item ? item.chapter_number : null);
         if (chapter && chapter.tagName !== 'SELECT') {
             chapter.value = item && item.chapter_number !== null ? item.chapter_number : '';
-            if (chaptersReady && category.selectedOptions.length) chapter.max = category.selectedOptions[0].dataset.chapters || '0';
+            if (chaptersReady && book.selectedOptions.length) chapter.max = book.selectedOptions[0].dataset.chapters || '0';
         }
         document.getElementById('evVideoFile').value = '';
         document.getElementById('evVideoCover').value = '';
@@ -808,7 +852,8 @@ html.dark .ev-admin-chapter-head strong{color:#fafafa}html.dark .ev-admin-chapte
     window.closeVideoModals = closeVideoModals;
     window.openCategory = openCategory;
     window.openVideo = openVideo;
-    category.addEventListener('change', () => updateChapterOptions(null));
+    categoryGroup.addEventListener('change', () => updateBooks('0'));
+    book.addEventListener('change', () => updateChapterOptions(null));
     document.querySelectorAll('.ev-admin-modal').forEach(modal => {
         modal.addEventListener('click', event => {
             if (event.target === modal) closeVideoModals();
